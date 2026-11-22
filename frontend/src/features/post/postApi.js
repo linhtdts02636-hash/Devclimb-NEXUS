@@ -30,3 +30,14 @@ export async function setPostPinned(postId, pinned) {
   const { data } = pinned ? await apiClient.put(`/posts/${postId}/pin`) : await apiClient.delete(`/posts/${postId}/pin`)
   return data
 }
+
+// Dùng apiClient để interceptor tự gắn Firebase ID token.
+export async function setPostReaction(postId, type) {
+  const { data } = await apiClient.put(`/posts/${postId}/reaction`, { type })
+  return data
+}
+
+export async function removePostReaction(postId) {
+  const { data } = await apiClient.delete(`/posts/${postId}/reaction`)
+  return data
+}

@@ -16,6 +16,8 @@ import com.devclimb.community.Community;
 import com.devclimb.community.CommunityRepository;
 import com.devclimb.community.UserCommunityId;
 import com.devclimb.community.UserCommunityRepository;
+import com.devclimb.reaction.ReactionService;
+import com.devclimb.reaction.ReactionSummaryDTO;
 import com.devclimb.role.CommunityAccessService;
 import com.devclimb.role.CommunityPermission;
 import com.devclimb.role.MemberRoleDTO;
@@ -34,16 +36,19 @@ public class PostService {
 	private final AuthenticationService authenticationService;
 	private final CommunityAccessService communityAccessService;
 	private final RoleService roleService;
+	private final ReactionService reactionService;
 
 	public PostService(PostRepository postRepository, CommunityRepository communityRepository,
 			UserCommunityRepository userCommunityRepository, AuthenticationService authenticationService,
-			CommunityAccessService communityAccessService, RoleService roleService) {
+			CommunityAccessService communityAccessService, RoleService roleService,
+			ReactionService reactionService) {
 		this.postRepository = postRepository;
 		this.communityRepository = communityRepository;
 		this.userCommunityRepository = userCommunityRepository;
 		this.authenticationService = authenticationService;
 		this.communityAccessService = communityAccessService;
 		this.roleService = roleService;
+		this.reactionService = reactionService;
 	}
 
 	@Transactional
@@ -52,7 +57,7 @@ public class PostService {
 		Community community = findActiveCommunity(communityId);
 		requireMembership(author, communityId);
 		Post post = new Post(author, community, validateTitle(request.title()), requireContent(request.content()));
-		return withAuthorRole(PostDTO.of(postRepository.save(post)));
+		return withAuthorRole(PostDTO.of(postRepository.save(post)), author.getId());
 	}
 
 	@Transactional
@@ -67,11 +72,11 @@ public class PostService {
 		// Không đánh dấu "đã chỉnh sửa" nếu nội dung gửi lên không thay đổi.
 		if (Objects.equals(post.getTitle(), trimmedTitle)
 				&& Objects.equals(post.getContent(), trimmedContent)) {
-			return withAuthorRole(PostDTO.of(post));
+			return withAuthorRole(PostDTO.of(post), user.getId());
 		}
 
 		post.update(trimmedTitle, trimmedContent);
-		return withAuthorRole(PostDTO.of(postRepository.save(post)));
+		return withAuthorRole(PostDTO.of(postRepository.save(post)), user.getId());
 	}
 
 	@Transactional
@@ -80,7 +85,7 @@ public class PostService {
 		Post post = findPost(postId);
 		communityAccessService.requirePermission(user.getId(), post.getCommunity().getId(), CommunityPermission.PIN_POSTS);
 		post.setPinned(pinned);
-		return withAuthorRole(PostDTO.of(postRepository.save(post)));
+		return withAuthorRole(PostDTO.of(postRepository.save(post)), user.getId());
 	}
 
 	@Transactional
@@ -97,7 +102,7 @@ public class PostService {
 
 	@Transactional(readOnly = true)
 	public PostPageDTO listFeed(AuthenticatedFirebaseUser firebaseUser, Integer communityId, Integer before) {
-		requireReadable(firebaseUser, communityId);
+		User user = requireReadable(firebaseUser, communityId);
 
 		int beforeId = before == null ? Integer.MAX_VALUE : before;
 		// Lấy dư một bài để biết còn trang sau hay không mà không cần đếm.
@@ -106,31 +111,39 @@ public class PostService {
 		List<PostDTO> page = hasMore ? fetched.subList(0, PAGE_SIZE) : fetched;
 
 		Integer nextCursor = hasMore ? page.get(page.size() - 1).id() : null;
-		return new PostPageDTO(withAuthorRoles(page, communityId), nextCursor);
+		return new PostPageDTO(withAuthorRoles(page, communityId, user.getId()), nextCursor);
 	}
 
 	@Transactional(readOnly = true)
 	public List<PostDTO> listPinned(AuthenticatedFirebaseUser firebaseUser, Integer communityId) {
-		requireReadable(firebaseUser, communityId);
-		return withAuthorRoles(postRepository.findPinned(communityId), communityId);
+		User user = requireReadable(firebaseUser, communityId);
+		return withAuthorRoles(postRepository.findPinned(communityId), communityId, user.getId());
 	}
 
-	private void requireReadable(AuthenticatedFirebaseUser firebaseUser, Integer communityId) {
+	private User requireReadable(AuthenticatedFirebaseUser firebaseUser, Integer communityId) {
 		User user = authenticationService.findCurrentUser(firebaseUser);
 		Community community = findActiveCommunity(communityId);
 		if (!community.isPublic()) {
 			requireMembership(user, communityId);
 		}
+		return user;
 	}
 
-	private List<PostDTO> withAuthorRoles(List<PostDTO> posts, Integer communityId) {
+	// Gắn vai trò tác giả và reaction cho cả trang chỉ bằng một lượt truy vấn mỗi loại, không truy vấn từng bài.
+	private List<PostDTO> withAuthorRoles(List<PostDTO> posts, Integer communityId, Integer viewerId) {
+		if (posts.isEmpty()) {
+			return posts;
+		}
 		Map<Integer, MemberRoleDTO> displayRoles = roleService.displayRolesByMemberOf(communityId);
-		return posts.stream().map(post -> post.withAuthorRole(displayRoles.get(post.author().userId()))).toList();
+		Map<Integer, ReactionSummaryDTO> reactions = reactionService.summariesFor(posts.stream().map(PostDTO::id).toList(), viewerId);
+		return posts.stream()
+				.map(post -> post.withAuthorRole(displayRoles.get(post.author().userId()))
+						.withReaction(reactions.get(post.id())))
+				.toList();
 	}
 
-	private PostDTO withAuthorRole(PostDTO post) {
-		return post.withAuthorRole(
-				roleService.displayRolesByMemberOf(post.communityId()).get(post.author().userId()));
+	private PostDTO withAuthorRole(PostDTO post, Integer viewerId) {
+		return withAuthorRoles(List.of(post), post.communityId(), viewerId).get(0);
 	}
 
 	private void requireMembership(User user, Integer communityId) {
