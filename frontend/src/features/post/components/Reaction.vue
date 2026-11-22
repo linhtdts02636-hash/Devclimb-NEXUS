@@ -1,9 +1,11 @@
 <script setup>
-import { computed, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { describeApiError } from '../../../config/apiClient'
 import { removePostReaction, setPostReaction } from '../postApi'
 
 const REACTION_ERROR = 'Your reaction could not be saved. Try again.'
+// Chờ người dùng ngừng bấm rồi mới gửi, để bấm liên tục chỉ tốn một request.
+const SEND_DELAY_MS = 300
 
 const props = defineProps({
   postId: {
@@ -16,90 +18,92 @@ const props = defineProps({
   },
 })
 
-const upvotes = ref(0)
-const downvotes = ref(0)
-const myReaction = ref(null)
-const pending = ref(false)
+// confirmed: lần cuối server xác nhận. desired: điều người dùng đang chọn, hiện ngay trên màn hình.
+const confirmed = ref({ upvotes: 0, downvotes: 0, myReaction: null })
+const desired = ref(null)
+const inFlight = ref(false)
 const error = ref('')
 const errorDetail = ref('')
+let sendTimer = null
 
-function syncFromReaction(value) {
-  upvotes.value = Number.isFinite(value?.upvotes) ? value.upvotes : 0
-  downvotes.value = Number.isFinite(value?.downvotes) ? value.downvotes : 0
-  myReaction.value = value?.myReaction === 'LIKE' || value?.myReaction === 'DISLIKE'
-    ? value.myReaction
-    : null
+function normalize(value) {
+  return {
+    upvotes: Number.isFinite(value?.upvotes) ? value.upvotes : 0,
+    downvotes: Number.isFinite(value?.downvotes) ? value.downvotes : 0,
+    myReaction: value?.myReaction === 'LIKE' || value?.myReaction === 'DISLIKE' ? value.myReaction : null,
+  }
 }
 
+const isIdle = () => !inFlight.value && sendTimer === null
+
+// Đang bấm dở thì không để dữ liệu từ cha ghi đè lựa chọn trên màn hình.
 watch(
   () => props.reaction,
-  syncFromReaction,
+  (value) => {
+    if (!isIdle()) return
+    confirmed.value = normalize(value)
+    desired.value = confirmed.value.myReaction
+  },
   { immediate: true, deep: true },
 )
 
-const upvoteActive = computed(() => myReaction.value === 'LIKE')
-const downvoteActive = computed(() => myReaction.value === 'DISLIKE')
-// Khi đang gửi request thì khoá cả hai nút để tránh bấm liên tục.
-const buttonsDisabled = computed(() => pending.value)
-
-// Cập nhật tức thời trước khi server phản hồi.
-function applyOptimisticReaction(nextReaction) {
-  let nextUpvotes = upvotes.value
-  let nextDownvotes = downvotes.value
-
-  if (myReaction.value === 'LIKE') nextUpvotes -= 1
-  if (myReaction.value === 'DISLIKE') nextDownvotes -= 1
-  if (nextReaction === 'LIKE') nextUpvotes += 1
-  if (nextReaction === 'DISLIKE') nextDownvotes += 1
-
-  upvotes.value = Math.max(0, nextUpvotes)
-  downvotes.value = Math.max(0, nextDownvotes)
-  myReaction.value = nextReaction
+// Số hiển thị suy ra từ số đã xác nhận cộng phần chênh do lựa chọn hiện tại, nên không bao giờ lệch dần.
+function shownCount(kind, type) {
+  const base = kind === 'up' ? confirmed.value.upvotes : confirmed.value.downvotes
+  const delta = (desired.value === type ? 1 : 0) - (confirmed.value.myReaction === type ? 1 : 0)
+  return Math.max(0, base + delta)
 }
+const upvotes = computed(() => shownCount('up', 'LIKE'))
+const downvotes = computed(() => shownCount('down', 'DISLIKE'))
+const upvoteActive = computed(() => desired.value === 'LIKE')
+const downvoteActive = computed(() => desired.value === 'DISLIKE')
 
-async function chooseReaction(type) {
-  if (buttonsDisabled.value) return
+// Mỗi lúc chỉ có một request bay; xong thì gửi tiếp nếu người dùng đã đổi ý. Nhờ vậy request không bao giờ đến server sai thứ tự.
+async function flush() {
+  sendTimer = null
+  if (inFlight.value || desired.value === confirmed.value.myReaction) return
 
-  const previous = {
-    upvotes: upvotes.value,
-    downvotes: downvotes.value,
-    myReaction: myReaction.value,
-  }
-  // Bấm lại đúng nút đang chọn nghĩa là bỏ reaction hiện tại.
-  const nextReaction = myReaction.value === type ? null : type
-
-  applyOptimisticReaction(nextReaction)
-  pending.value = true
-  error.value = ''
-  errorDetail.value = ''
-
+  const sent = desired.value
+  inFlight.value = true
   try {
-    const summary = nextReaction === null
-      ? await removePostReaction(props.postId)
-      : await setPostReaction(props.postId, nextReaction)
-    syncFromReaction(summary)
+    const summary = sent === null ? await removePostReaction(props.postId) : await setPostReaction(props.postId, sent)
+    confirmed.value = normalize(summary)
   } catch (requestError) {
-    // Khôi phục snapshot cũ rồi hiện lỗi cố định kèm chi tiết từ backend.
-    upvotes.value = previous.upvotes
-    downvotes.value = previous.downvotes
-    myReaction.value = previous.myReaction
+    // Quay về trạng thái server đã xác nhận rồi báo lỗi.
+    desired.value = confirmed.value.myReaction
     error.value = REACTION_ERROR
     const detail = describeApiError(requestError).message
     errorDetail.value = detail && detail !== REACTION_ERROR ? detail : ''
   } finally {
-    pending.value = false
+    inFlight.value = false
   }
+  if (desired.value !== confirmed.value.myReaction) flush()
 }
+
+function chooseReaction(type) {
+  // Bấm lại đúng nút đang chọn nghĩa là bỏ reaction hiện tại.
+  desired.value = desired.value === type ? null : type
+  error.value = ''
+  errorDetail.value = ''
+  window.clearTimeout(sendTimer)
+  sendTimer = window.setTimeout(flush, SEND_DELAY_MS)
+}
+
+// Rời trang khi còn lựa chọn chưa gửi thì gửi ngay, tránh mất lần bấm cuối.
+onBeforeUnmount(() => {
+  if (sendTimer === null) return
+  window.clearTimeout(sendTimer)
+  flush()
+})
 </script>
 
 <template>
-  <div class="reaction" :aria-busy="pending">
+  <div class="reaction" :aria-busy="inFlight">
     <div class="reaction__buttons" role="group" aria-label="Post reaction">
       <button
         type="button"
         class="reaction__button reaction__button--up"
         :class="{ 'is-active': upvoteActive }"
-        :disabled="buttonsDisabled"
         :aria-pressed="upvoteActive"
         :aria-label="`Upvote, ${upvotes} ${upvotes === 1 ? 'vote' : 'votes'}`"
         @click="chooseReaction('LIKE')"
@@ -115,7 +119,6 @@ async function chooseReaction(type) {
         type="button"
         class="reaction__button reaction__button--down"
         :class="{ 'is-active': downvoteActive }"
-        :disabled="buttonsDisabled"
         :aria-pressed="downvoteActive"
         :aria-label="`Downvote, ${downvotes} ${downvotes === 1 ? 'vote' : 'votes'}`"
         @click="chooseReaction('DISLIKE')"

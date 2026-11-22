@@ -35,6 +35,7 @@ import {
 } from '@codemirror/autocomplete'
 import { highlightSelectionMatches, searchKeymap } from '@codemirror/search'
 import { tags as t } from '@lezer/highlight'
+import { DEFAULT_FUNCTION_HEADERS } from './defaultHeaders'
 import { java } from '@codemirror/lang-java'
 import { javascript } from '@codemirror/lang-javascript'
 import { php } from '@codemirror/lang-php'
@@ -145,6 +146,9 @@ const codeTheme = EditorView.theme(
     },
     '.cm-scroller': {
       overflow: 'auto',
+      // Thanh cuộn thừa hưởng màu --line2 (tối) từ .editor-scroll nên hiện thành vệt tối trên nền code.
+      scrollbarColor: 'color-mix(in srgb, var(--code-tx) 25%, transparent) transparent',
+      scrollbarWidth: 'thin',
       fontFamily: 'var(--f-mono)',
       fontSize: '13px',
       lineHeight: '1.65',
@@ -173,11 +177,16 @@ const codeTheme = EditorView.theme(
       color: 'var(--tx2)',
       backgroundColor: 'transparent',
     },
-    '&.cm-focused .cm-selectionBackground, .cm-selectionBackground, .cm-content ::selection': {
+    '&.cm-focused .cm-selectionBackground, .cm-selectionBackground': {
       backgroundColor: 'color-mix(in srgb, var(--ac) 30%, transparent) !important',
     },
+    // ::selection toàn cục (base.css) tô chữ theo --tx, tối ở theme sáng; nền editor luôn tối nên phải ép chữ sáng.
+    '.cm-content ::selection, .cm-content::selection': {
+      backgroundColor: 'color-mix(in srgb, var(--ac) 30%, transparent) !important',
+      color: 'var(--code-tx) !important',
+    },
     '.cm-cursor, .cm-dropCursor': {
-      borderLeftColor: 'var(--tx)',
+      borderLeftColor: 'var(--code-tx)',
     },
     '.cm-panels': {
       color: 'var(--tx)',
@@ -363,10 +372,11 @@ export function getEditorLanguage(id) {
   return getLanguage(id)
 }
 
-// Header chỉ là chữ ký nên phải thêm thân hàm tối thiểu để code chạy được ngay.
 export function buildStarter(languageId, functionHeader) {
-  const header = functionHeader?.trim()
-  if (!header) return getLanguage(languageId).starter
+  // Header chỉ là chữ ký hàm; phải thêm thân hàm tối thiểu để code chạy được ngay.
+  // Nếu API không trả header, dùng placeholder chung thay vì sample "two sum".
+  const header = functionHeader?.trim() || DEFAULT_FUNCTION_HEADERS[languageId]?.trim()
+  if (!header) return ''
   if (header.includes('\n') || header.endsWith('}')) return header
 
   switch (languageId) {
@@ -377,6 +387,6 @@ export function buildStarter(languageId, functionHeader) {
     case 'java':
       return `import java.util.*;\n\nclass Solution {\n    ${header}\n        // TODO\n        throw new UnsupportedOperationException("Not implemented");\n    }\n}`
     default:
-      return getLanguage(languageId).starter
+      return header
   }
 }
