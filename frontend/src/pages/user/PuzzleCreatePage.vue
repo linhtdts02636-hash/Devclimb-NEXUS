@@ -391,7 +391,7 @@ async function handleCreate() {
 
   const testsValid = validateTestcases()
   errors.title = titleMissing ? 'Title is required.' : ''
-  errors.content = contentMissing ? 'Problem statement is required.' : ''
+  errors.content = contentMissing ? 'Puzzle statement is required.' : ''
   languageError.value = languagesMissing ? 'Select at least one language.' : ''
   headerErrors.value = nextHeaderErrors
 
@@ -704,7 +704,7 @@ onBeforeUnmount(() => {
             </div>
 
             <div class="field">
-              <label for="puzzle-content">Problem statement</label>
+              <label for="puzzle-content">Puzzle statement</label>
               <textarea
                 id="puzzle-content"
                 v-model="form.content"
@@ -1094,7 +1094,7 @@ onBeforeUnmount(() => {
 }
 
 .field-meta {
-  color: var(--tx3);
+  color: var(--tx2);
   font: 400 10px var(--f-mono);
 }
 
@@ -1117,7 +1117,7 @@ onBeforeUnmount(() => {
 
 .field input:not(.title-input)::placeholder,
 .field textarea::placeholder {
-  color: var(--tx3);
+  color: var(--tx2);
 }
 
 .field input:not(.title-input):focus,
@@ -1153,7 +1153,7 @@ onBeforeUnmount(() => {
 }
 
 .field input.title-input::placeholder {
-  color: var(--tx3);
+  color: var(--tx2);
 }
 
 .field input.title-input:focus {
@@ -1177,7 +1177,7 @@ onBeforeUnmount(() => {
 
 .field-hint {
   margin: 0;
-  color: var(--tx3);
+  color: var(--tx2);
   font: 400 11px var(--f-head);
 }
 
@@ -1446,7 +1446,7 @@ onBeforeUnmount(() => {
 }
 
 .menu input::placeholder {
-  color: var(--tx3);
+  color: var(--tx2);
 }
 
 .menu input:focus {
@@ -1503,7 +1503,7 @@ onBeforeUnmount(() => {
 .tag-count {
   flex: none;
   margin-left: auto;
-  color: var(--tx3);
+  color: var(--tx2);
   font-family: var(--f-mono);
   font-size: 11px;
   font-variant-numeric: tabular-nums;
@@ -1540,7 +1540,7 @@ onBeforeUnmount(() => {
 .menu-empty {
   margin: 0;
   padding: 8px 6px;
-  color: var(--tx3);
+  color: var(--tx2);
   font: 400 11px var(--f-head);
 }
 
@@ -1675,7 +1675,7 @@ onBeforeUnmount(() => {
   min-width: 16px;
   height: 16px;
   padding: 0 4px;
-  color: var(--tx3);
+  color: var(--tx2);
   background: var(--s2);
   border-radius: 999px;
   font: 400 10px var(--f-mono);
@@ -1826,7 +1826,7 @@ onBeforeUnmount(() => {
 
 .status-metrics {
   overflow: hidden;
-  color: var(--tx3);
+  color: var(--tx2);
   font-size: 10px;
   text-overflow: ellipsis;
   white-space: nowrap;

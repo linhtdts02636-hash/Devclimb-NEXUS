@@ -740,7 +740,7 @@ onBeforeUnmount(() => {
   margin-top: var(--s-5);
   padding-top: var(--s-3);
   border-top: 1px solid var(--line);
-  color: var(--tx3);
+  color: var(--tx2);
   font: 400 10px var(--f-mono);
   text-transform: uppercase;
   letter-spacing: 0.08em;
@@ -904,7 +904,7 @@ onBeforeUnmount(() => {
 }
 
 .tests-count {
-  color: var(--tx3);
+  color: var(--tx2);
   font: 400 10px var(--f-mono);
 }
 
@@ -1163,7 +1163,7 @@ onBeforeUnmount(() => {
 }
 
 .metric-dot {
-  color: var(--tx3);
+  color: var(--tx2);
 }
 
 .verdict-actions {

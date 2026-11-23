@@ -32,8 +32,11 @@ onBeforeUnmount(() => unmountLandingAnimations?.())
   <span class="corner-l" id="cl3">[ .PY ]</span><span class="corner-l" id="cl4">[ .JAVA ]</span>
   <div class="hero-in" id="heroIn">
     <pre class="ascii l" id="asL" aria-hidden="true"></pre><pre class="ascii r" id="asR" aria-hidden="true"></pre>
-    <h1 id="h1"><span class="l1">Climb with your</span><span class="l2">coding community</span></h1>
-    <p class="sub">Solve problems, run contests and grow a shared problem library with the people you code with.</p>
+    <h1 id="h1">
+      <span class="l1">Climb with your</span>
+      <span class="l2">coding community</span>
+    </h1>
+    <p class="sub">Solve puzzles, run contests and grow a shared puzzle library with the people you code with.</p>
     <div class="cta-row"><RouterLink class="btn p" to="/login">Start climbing</RouterLink><a class="btn" href="#communities">Browse communities</a></div>
   </div>
 </header>
@@ -41,10 +44,13 @@ onBeforeUnmount(() => unmountLandingAnimations?.())
 <!-- =================== QUÉT CẤU TRÚC TRANG =================== -->
 <section class="anat" id="anat" aria-label="Anatomy of the DevClimb solve page">
   <div class="browser" data-ui>
-    <div class="chrome"><span class="d"><i></i><i></i><i></i></span><span class="url">devclimb.app/problems/two-sum</span></div>
+    <div class="chrome">
+      <span class="d"><i></i><i></i><i></i></span>
+      <span class="url">devclimb.app/puzzles/two-sum</span>
+    </div>
     <div class="page" id="page">
       <div class="el top" data-tag="Navigation"><span class="tag"></span><span class="sk brand-bar"></span><span class="navs"><span class="sk"></span><span class="sk"></span><span class="sk"></span></span><span class="ava"></span></div>
-      <div class="el prob" data-tag="Problem"><span class="tag"></span><span class="sk w60"></span><span class="sk w90"></span><span class="sk w75"></span><span class="sk w90"></span><span class="sk w45"></span><br><span class="sk w30"></span><span class="sk w75"></span></div>
+      <div class="el prob" data-tag="Puzzle"><span class="tag"></span><span class="sk w60"></span><span class="sk w90"></span><span class="sk w75"></span><span class="sk w90"></span><span class="sk w45"></span><br><span class="sk w30"></span><span class="sk w75"></span></div>
       <div class="el edit" data-tag="Editor · python"><span class="tag"></span><span class="sk k w30"></span><span class="sk w60 indent-1"></span><span class="sk k w45 indent-1"></span><span class="sk w75 indent-2"></span><span class="sk w60 indent-3"></span><span class="sk w45 indent-2"></span><span class="sk k w30 indent-1"></span><span class="sk w60 indent-1"></span></div>
       <div class="el tests-el" data-tag="Test cases"><span class="tag"></span><div class="tests" id="tcs"><div><i></i><span class="sk w60"></span></div><div><i></i><span class="sk w75"></span></div><div><i></i><span class="sk w45"></span></div><div><i></i><span class="sk w60"></span></div><div><i></i><span class="sk w75"></span></div></div></div>
       <div class="el verdict" data-tag="Verdict"><span class="tag"></span><span class="pillok"></span><span class="sk w30 flush"></span><span class="sk verdict-meta"></span></div>
@@ -106,7 +112,20 @@ onBeforeUnmount(() => unmountLandingAnimations?.())
   <div class="bento">
     <article class="card tall rv"><h3>Live leaderboard</h3><p>Ranks move on every accepted run, per contest or across a whole community.</p><div class="viz"><div class="cap2">fpt-algo-club · weekly round 12</div><div class="lb" id="lb"></div></div></article>
     <article class="card rv"><h3>Contests on a timer</h3><p>Set a window and a problem list. Entries are scored as they arrive.</p><div class="viz"><div class="clock" id="clock">01:24:37<small>left</small></div><div class="tl probs"><div><b>A</b>two-sum<small>38 solved</small></div><div><b>B</b>merge-intervals<small>21 solved</small></div><div><b>C</b>word-ladder<small>4 solved</small></div></div></div></article>
-    <article class="card rv"><h3>Discussion after you pass</h3><p>A problem's thread opens once your code passes every test, so nobody spoils it.</p><div class="viz lockv"><svg viewBox="0 0 24 24" id="lock" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path id="shackle" d="M8 11V7a4 4 0 0 1 8 0v4"/></svg><div class="bub" id="bub"><span>one pass with a map is enough</span><span>watch the [3,3] case</span></div></div></article>
+    <article class="card rv">
+      <h3>Discussion after you pass</h3>
+      <p>A puzzle's thread opens once your code passes every test, so nobody spoils it.</p>
+      <div class="viz lockv">
+        <svg viewBox="0 0 24 24" id="lock" aria-hidden="true">
+          <rect x="5" y="11" width="14" height="10" rx="2" />
+          <path id="shackle" d="M8 11V7a4 4 0 0 1 8 0v4" />
+        </svg>
+        <div class="bub" id="bub">
+          <span>one pass with a map is enough</span>
+          <span>watch the [3,3] case</span>
+        </div>
+      </div>
+    </article>
   </div>
   <p class="note">sample data for illustration</p>
 </section>
@@ -131,7 +150,10 @@ onBeforeUnmount(() => unmountLandingAnimations?.())
     <div class="stick"><div class="label"><b>[ 05 / 05 ]</b> faq</div><h2 class="rv">Questions, <span class="ac">answered</span></h2></div>
     <div class="rv">
       <div class="qa open"><button aria-expanded="true">Which languages can I use?<i>+</i></button><div class="a"><div><p>Python, JavaScript, Java, C# and PHP.</p></div></div></div>
-      <div class="qa"><button aria-expanded="false">Do failed submissions count?<i>+</i></button><div class="a"><div><p>Every submission is saved to your history. A problem counts as solved once all of its tests pass.</p></div></div></div>
+      <div class="qa">
+        <button aria-expanded="false">Do failed submissions count?<i>+</i></button>
+        <div class="a"><div><p>Every submission is saved to your history. A puzzle counts as solved once all of its tests pass.</p></div></div>
+      </div>
       <div class="qa"><button aria-expanded="false">Who can add problems to a community?<i>+</i></button><div class="a"><div><p>Any member can submit a new problem or suggest an edit. A moderator reviews it before it joins the library.</p></div></div></div>
       <div class="qa"><button aria-expanded="false">How do I sign in?<i>+</i></button><div class="a"><div><p>With email and password, Google, or GitHub.</p></div></div></div>
     </div>

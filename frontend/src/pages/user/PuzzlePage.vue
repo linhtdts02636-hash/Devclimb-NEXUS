@@ -224,7 +224,7 @@ onBeforeUnmount(() => clearTimeout(searchTimer))
 }
 
 .dot {
-  color: var(--tx3);
+  color: var(--tx2);
 }
 
 .muted {

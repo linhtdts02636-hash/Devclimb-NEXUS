@@ -46,8 +46,20 @@ h2 .ac{color:var(--ac)}
 .hero-in{position:relative;z-index:3;text-align:center;padding:var(--s-8) var(--s-5);max-width:900px}
 .ascii{position:absolute;bottom:58px;font:400 9px/1.05 var(--f-mono);color:var(--tx3);white-space:pre;pointer-events:none;z-index:-1;letter-spacing:.5px}
 .ascii.l{right:calc(50% + 230px)}.ascii.r{left:calc(50% + 230px)}
-.hero h1{font:500 var(--t-xxl)/1.04 var(--f-head);letter-spacing:-.035em}
-.hero h1 .l2{color:var(--ac);display:block}
+.hero h1 {
+  font: 500 var(--t-xxl) / 1.15 var(--f-head);
+  letter-spacing: -0.035em;
+}
+
+.hero h1 span {
+  display: block;
+  padding-bottom: 0.08em;
+  margin-bottom: -0.08em;
+}
+
+.hero h1 .l2 {
+  color: var(--ac);
+}
 .hero .sub{font-size:var(--t-lg);color:var(--tx2);max-width:46ch;margin:var(--s-5) auto var(--s-6)}
 .cta-row{display:flex;gap:var(--s-3);justify-content:center;flex-wrap:wrap}
 /* ---------- quét cấu trúc trang ---------- */

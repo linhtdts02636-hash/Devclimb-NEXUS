@@ -118,7 +118,7 @@ function handleAction() {
 }
 
 .challenge-card:hover {
-  border-color: var(--tx3);
+  border-color: var(--tx2);
 }
 
 /* Khu vực phía trên chân thẻ lấp đầy từ đỉnh thẻ đến vạch kẻ card-foot */
@@ -293,7 +293,7 @@ function handleAction() {
 }
 
 .dot {
-  color: var(--tx3);
+  color: var(--tx2);
 }
 
 .register-btn {
