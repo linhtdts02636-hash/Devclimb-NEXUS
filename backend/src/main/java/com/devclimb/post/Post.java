@@ -6,6 +6,7 @@ import org.hibernate.annotations.Generated;
 import org.hibernate.generator.EventType;
 
 import com.devclimb.community.Community;
+import com.devclimb.puzzle.Puzzle;
 import com.devclimb.user.User;
 
 import jakarta.persistence.Column;
@@ -31,9 +32,13 @@ public class Post {
 	@JoinColumn(name = "user_id", nullable = false)
 	private User author;
 
-	@ManyToOne(fetch = FetchType.LAZY, optional = false)
-	@JoinColumn(name = "comm_id", nullable = false)
+	@ManyToOne(fetch = FetchType.LAZY)
+	@JoinColumn(name = "comm_id")
 	private Community community;
+
+	@ManyToOne(fetch = FetchType.LAZY)
+	@JoinColumn(name = "puzz_id")
+	private Puzzle puzzle;
 
 	@ManyToOne(fetch = FetchType.LAZY)
 	@JoinColumn(name = "post_parentid")
@@ -65,6 +70,14 @@ public class Post {
 		this.content = content;
 	}
 
+	// Bài thảo luận gắn với puzzle không thuộc feed cộng đồng nên comm_id để null.
+	public Post(User author, Puzzle puzzle, String title, String content) {
+		this.author = author;
+		this.puzzle = puzzle;
+		this.title = title;
+		this.content = content;
+	}
+
 	public void update(String title, String content) {
 		this.title = title;
 		this.content = content;
@@ -85,6 +98,10 @@ public class Post {
 
 	public Community getCommunity() {
 		return community;
+	}
+
+	public Puzzle getPuzzle() {
+		return puzzle;
 	}
 
 	public Post getParent() {

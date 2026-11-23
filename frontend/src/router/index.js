@@ -22,7 +22,7 @@ export const router = createRouter({
     { path: '/contest/:id', name: 'contest-detail', component: () => import('../pages/user/ContestDetailPage.vue'), meta: { requiresAuth: true } },
     { path: '/c/:name', redirect: (destination) => `/community/${destination.params.name}` },
     { path: '/c/:name/settings', redirect: (destination) => `/community/${destination.params.name}/settings` },
-    { path: '/:pathMatch(.*)*', redirect: '/' },
+    { path: '/:pathMatch(.*)*', name: 'not-found', component: () => import('../pages/common/NotFoundPage.vue') },
   ],
   scrollBehavior(destination) {
     return destination.hash ? { el: destination.hash } : { top: 0 }

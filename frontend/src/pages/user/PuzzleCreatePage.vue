@@ -1621,7 +1621,7 @@ onBeforeUnmount(() => {
 .header-editor {
   height: 148px;
   overflow: hidden;
-  background: var(--code-bg);
+  background: var(--editor-bg);
   border-top: 1px solid var(--line2);
 }
 
@@ -1724,9 +1724,9 @@ onBeforeUnmount(() => {
   width: 100%;
   min-height: 56px;
   padding: 8px;
-  color: var(--code-tx);
-  background: var(--code-bg);
-  border: 0;
+  color: var(--editor-tx);
+  background: var(--editor-bg);
+  border: 1px solid var(--line);
   border-radius: 6px;
   font: 400 11px/1.55 var(--f-mono);
   outline: none;
@@ -1735,15 +1735,15 @@ onBeforeUnmount(() => {
 }
 
 .test-field::placeholder {
-  color: var(--syn-c);
+  color: var(--editor-syn-c);
 }
 
 .test-field:focus {
-  background: color-mix(in srgb, var(--code-bg) 88%, var(--s3));
+  background: color-mix(in srgb, var(--editor-bg) 88%, var(--s3));
 }
 
 .test-field.invalid {
-  background: color-mix(in srgb, var(--bad) 12%, var(--code-bg));
+  background: color-mix(in srgb, var(--bad) 12%, var(--editor-bg));
 }
 
 .create-panel {

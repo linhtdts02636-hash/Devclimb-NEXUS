@@ -25,7 +25,8 @@ public record PostDTO(
 	}
 
 	public static PostDTO of(Post post) {
-		return new PostDTO(post.getId(), post.getCommunity().getId(), AuthorDTO.of(post.getAuthor()),
+		Integer communityId = post.getCommunity() != null ? post.getCommunity().getId() : null;
+		return new PostDTO(post.getId(), communityId, AuthorDTO.of(post.getAuthor()),
 				post.getTitle(), post.getContent(), List.of(), post.getCreatedAt(), post.getUpdatedAt(),
 				post.isPinned(), ReactionSummaryDTO.empty());
 	}

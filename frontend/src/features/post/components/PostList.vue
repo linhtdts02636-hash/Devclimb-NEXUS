@@ -1,5 +1,5 @@
 <script setup>
-import Post from './Post.vue'
+import PostCard from '../../../components/common/PostCard.vue'
 
 defineProps({
   posts: {
@@ -64,7 +64,7 @@ defineEmits(['retry', 'edit', 'delete', 'pin'])
     </div>
 
     <template v-else>
-      <Post
+      <PostCard
         v-for="post in posts"
         :key="post.id"
         :post="post"
