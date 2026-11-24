@@ -717,7 +717,7 @@ const filteredLeaderboard = computed(() => {
 
 .btn.joined {
   background: var(--s3);
-  color: var(--tx3);
+  color: var(--tx2);
   cursor: default;
   box-shadow: none;
   opacity: 0.85;
@@ -755,7 +755,7 @@ const filteredLeaderboard = computed(() => {
 }
 
 .dot {
-  color: var(--tx3);
+  color: var(--tx2);
 }
 
 /* Huy hiệu và Bộ đếm thời gian */

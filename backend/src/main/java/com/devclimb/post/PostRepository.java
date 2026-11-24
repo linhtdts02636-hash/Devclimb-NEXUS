@@ -29,4 +29,16 @@ public interface PostRepository extends JpaRepository<Post, Integer> {
 			order by p.id desc
 			""")
 	List<PostDTO> findPinned(@Param("communityId") Integer communityId);
+
+	// Phân trang cuộn vô hạn cho thảo luận puzzle theo con trỏ beforeId giảm dần.
+	@Query("""
+			select new com.devclimb.post.PostDTO(p.id, c.id, p.author.id, p.author.name, p.author.imageUrl,
+				p.title, p.content, p.createdAt, p.updatedAt, p.pinned)
+			from Post p
+			left join p.community c
+			where p.puzzle.id = :puzzleId and p.parent is null and p.id < :beforeId
+			order by p.id desc
+			""")
+	List<PostDTO> findPuzzleDiscussions(@Param("puzzleId") Integer puzzleId, @Param("beforeId") Integer beforeId,
+			Pageable pageable);
 }

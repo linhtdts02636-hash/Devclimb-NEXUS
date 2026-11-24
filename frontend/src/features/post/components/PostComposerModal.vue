@@ -1,7 +1,7 @@
 <script setup>
 import { computed, nextTick, ref, watch } from 'vue'
 import BaseModal from '../../../components/common/BaseModal.vue'
-import { createPost, updatePost } from '../postApi'
+import { createPost, createPuzzlePost, updatePost } from '../postApi'
 import { describeApiError } from '../../../config/apiClient'
 
 const props = defineProps({
@@ -11,7 +11,11 @@ const props = defineProps({
   },
   communityId: {
     type: Number,
-    required: true,
+    default: null,
+  },
+  puzzleId: {
+    type: Number,
+    default: null,
   },
   // Có post nghĩa là đang sửa; không có post nghĩa là tạo mới.
   post: {
@@ -30,6 +34,8 @@ const titleInputRef = ref(null)
 const textareaRef = ref(null)
 
 const isEditing = computed(() => Number.isInteger(props.post?.id))
+const hasCommunityTarget = computed(() => Number.isInteger(props.communityId) && props.communityId > 0)
+const hasPuzzleTarget = computed(() => Number.isInteger(props.puzzleId) && props.puzzleId > 0)
 const trimmedTitle = computed(() => title.value.trim())
 const trimmedContent = computed(() => content.value.trim())
 const canSubmit = computed(() => {
@@ -41,7 +47,7 @@ const canSubmit = computed(() => {
     return true
   }
 
-  return Number.isInteger(props.communityId) && props.communityId > 0
+  return hasCommunityTarget.value || hasPuzzleTarget.value
 })
 
 function resetForm() {
@@ -100,8 +106,8 @@ async function submit() {
     return
   }
 
-  if (!Number.isInteger(props.communityId) || props.communityId <= 0) {
-    error.value = 'Invalid community.'
+  if (!hasCommunityTarget.value && !hasPuzzleTarget.value) {
+    error.value = 'Invalid target.'
     return
   }
 
@@ -109,10 +115,15 @@ async function submit() {
   error.value = ''
 
   try {
-    const post = await createPost(props.communityId, {
-      title: trimmedTitle.value,
-      content: trimmedContent.value,
-    })
+    const post = hasPuzzleTarget.value
+      ? await createPuzzlePost(props.puzzleId, {
+          title: trimmedTitle.value,
+          content: trimmedContent.value,
+        })
+      : await createPost(props.communityId, {
+          title: trimmedTitle.value,
+          content: trimmedContent.value,
+        })
     emit('created', post)
     emit('update:open', false)
   } catch (requestError) {

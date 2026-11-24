@@ -3,6 +3,8 @@ package com.devclimb.contest;
 import java.util.List;
 import java.util.Optional;
 
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Slice;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
@@ -12,9 +14,12 @@ public interface ContestRepository extends JpaRepository<Contest, Integer> {
 
 	List<Contest> findByCommunityId(Integer communityId);
 
-	// Nạp trước thông tin cộng đồng (LEFT JOIN FETCH) để tránh lỗi LazyInitializationException và loại bỏ N+1 query
-	@Query("SELECT c FROM Contest c LEFT JOIN FETCH c.community ORDER BY c.startTime DESC")
-	List<Contest> findAllOrdered();
+	// Phân trang cuộc thi theo thời gian bắt đầu giảm dần (JOIN FETCH community là @ManyToOne nên JPA phân trang bằng SQL).
+	@Query("SELECT c FROM Contest c LEFT JOIN FETCH c.community ORDER BY c.startTime DESC, c.id DESC")
+	Slice<Contest> findPageOrdered(Pageable pageable);
+
+	@Query("SELECT c FROM Contest c LEFT JOIN FETCH c.community WHERE c.community.id = :communityId ORDER BY c.startTime DESC, c.id DESC")
+	Slice<Contest> findPageByCommunityIdOrdered(@Param("communityId") Integer communityId, Pageable pageable);
 
 	// Lấy chi tiết cuộc thi kèm dữ liệu cộng đồng
 	@Query("SELECT c FROM Contest c LEFT JOIN FETCH c.community WHERE c.id = :id")

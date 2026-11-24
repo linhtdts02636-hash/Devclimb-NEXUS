@@ -12,13 +12,11 @@ import java.util.function.Function;
 import java.util.stream.Collectors;
 
 import org.springframework.data.domain.PageRequest;
-import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionTemplate;
 import org.springframework.util.StringUtils;
-import org.springframework.web.server.ResponseStatusException;
 
 import com.devclimb.auth.AuthenticationService;
 import com.devclimb.common.exception.ApiException;
@@ -107,10 +105,10 @@ public class PuzzleService {
 	@Transactional(readOnly = true)
 	public List<PuzzleDTO> findPuzzles(String query, String difficulty, int page, int size) {
 		if (page < 0) {
-			throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "page must be 0 or greater.");
+			throw new ApiException(ErrorCode.INVALID_REQUEST);
 		}
 		if (!ALLOWED_PAGE_SIZES.contains(size)) {
-			throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "size must be 10, 30, or 50.");
+			throw new ApiException(ErrorCode.INVALID_REQUEST);
 		}
 
 		List<String> nameParts = new ArrayList<>();
@@ -213,7 +211,7 @@ public class PuzzleService {
 						ptagPuzzleRepository.findTagNamesByPuzzleIds(List.of(id)).stream()
 								.map(row -> (String) row[1])
 								.toList()))
-				.orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Puzzle not found."));
+				.orElseThrow(() -> new ApiException(ErrorCode.PUZZLE_NOT_FOUND));
 	}
 
 	public PuzzleDTO createPuzzle(CreatePuzzleRequest request, AuthenticatedFirebaseUser firebaseUser) {
@@ -378,7 +376,7 @@ public class PuzzleService {
 		try {
 			return PuzzleDifficulty.valueOf(difficulty.trim().toUpperCase(Locale.ROOT)).name();
 		} catch (IllegalArgumentException exception) {
-			throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "difficulty must be EASY, MEDIUM, or HARD.");
+			throw new ApiException(ErrorCode.INVALID_REQUEST);
 		}
 	}
 }
