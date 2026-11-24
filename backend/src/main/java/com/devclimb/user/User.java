@@ -34,7 +34,7 @@ public class User {
 	private String imageUrl;
 
 	@Column(name = "user_bio")
-	private String biography;
+	private String bio;
 
 	@Column(name = "user_banner")
 	private String bannerUrl;
@@ -81,8 +81,8 @@ public class User {
 		return imageUrl;
 	}
 
-	public String getBiography() {
-		return biography;
+	public String getBio() {
+		return bio;
 	}
 
 	public String getBannerUrl() {
@@ -105,8 +105,8 @@ public class User {
 		this.imageUrl = imageUrl;
 	}
 
-	public void setBiography(String biography) {
-		this.biography = biography;
+	public void setBio(String bio) {
+		this.bio = bio;
 	}
 
 	public void setBannerUrl(String bannerUrl) {

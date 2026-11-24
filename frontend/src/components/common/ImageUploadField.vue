@@ -1,7 +1,7 @@
 <script setup>
 import { ref, useId } from 'vue'
-import { describeApiError } from '../../../config/apiClient'
-import { uploadCommunityImage } from '../communityApi'
+import { describeApiError } from '../../config/apiClient'
+import { uploadImage } from '../../config/uploadApi'
 import ImageCropDialog from './ImageCropDialog.vue'
 
 const props = defineProps({
@@ -23,7 +23,7 @@ const MAXIMUM_BYTES = {
   BANNER: 5 * 1024 * 1024,
   CONTEST_BANNER: 5 * 1024 * 1024,
   AVATAR: 2 * 1024 * 1024,
-  PROFILE_BANNER: 5 * 1024 * 1024,
+  USER_BANNER: 5 * 1024 * 1024,
 }
 // Ảnh chọn từ máy được cắt và thu về đúng kích thước này trong hộp thoại cắt trước khi tải lên, nên ảnh gốc có thể lớn hơn giới hạn của server.
 const MAXIMUM_SOURCE_BYTES = 20 * 1024 * 1024
@@ -32,7 +32,7 @@ const TARGET_SIZES = {
   BANNER: { width: 1200, height: 176 },
   CONTEST_BANNER: { width: 1200, height: 280 },
   AVATAR: { width: 400, height: 400 },
-  PROFILE_BANNER: { width: 1500, height: 500 },
+  USER_BANNER: { width: 1500, height: 500 },
 }
 const SQUARE_PURPOSES = ['IMAGE', 'AVATAR']
 const SIZE_HINT = `Any size works. You choose the visible part, and it is saved as ${TARGET_SIZES[props.purpose].width} × ${TARGET_SIZES[props.purpose].height}.`
@@ -67,7 +67,7 @@ async function uploadCroppedImage(croppedImage) {
   }
   isUploading.value = true
   try {
-    emit('update:modelValue', await uploadCommunityImage(props.purpose, croppedImage))
+    emit('update:modelValue', await uploadImage(props.purpose, croppedImage))
   } catch (error) {
     errorMessage.value = describeApiError(error).message
   } finally {

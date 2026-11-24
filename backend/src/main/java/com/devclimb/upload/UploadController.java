@@ -22,17 +22,10 @@ public class UploadController {
 		this.imageUploadService = imageUploadService;
 	}
 
-	@PostMapping("/community-image")
-	public ImageUploadDTO createCommunityImageUpload(
+	@PostMapping("/image")
+	public ImageUploadDTO createImageUpload(
 			@RequestAttribute(FirebaseAuthenticationFilter.AUTHENTICATED_USER_ATTRIBUTE) AuthenticatedFirebaseUser firebaseUser,
 			@RequestBody ImageUploadRequest request) {
-		return imageUploadService.createCommunityImageUpload(authenticationService.findCurrentUser(firebaseUser), request);
-	}
-
-	@PostMapping("/profile-image")
-	public ImageUploadDTO createProfileImageUpload(
-			@RequestAttribute(FirebaseAuthenticationFilter.AUTHENTICATED_USER_ATTRIBUTE) AuthenticatedFirebaseUser firebaseUser,
-			@RequestBody ImageUploadRequest request) {
-		return imageUploadService.createProfileImageUpload(authenticationService.findCurrentUser(firebaseUser), request);
+		return imageUploadService.createImageUpload(authenticationService.findCurrentUser(firebaseUser), request);
 	}
 }

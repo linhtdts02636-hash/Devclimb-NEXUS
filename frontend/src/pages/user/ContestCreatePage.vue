@@ -7,7 +7,7 @@ import SiteFooter from '../../components/layouts/SiteFooter.vue'
 import UserNavbar from '../../components/layouts/user/UserNavbar.vue'
 import { describeApiError } from '../../config/apiClient'
 import { fetchCommunity } from '../../features/community/communityApi'
-import ImageUploadField from '../../features/community/components/ImageUploadField.vue'
+import ImageUploadField from '../../components/common/ImageUploadField.vue'
 import {
   createContest,
   fetchContest,
