@@ -1,6 +1,7 @@
 <script setup>
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import Avatar from '../../../components/common/Avatar.vue'
+import PostFiles from './PostFiles.vue'
 import PostImages from './PostImages.vue'
 import Reaction from './Reaction.vue'
 import { formatFullDate, formatRelativeTime } from '../../../composables/useRelativeTime'
@@ -20,6 +21,11 @@ const props = defineProps({
     type: Boolean,
     default: false,
   },
+  // True khi người xem có quyền WARN_MEMBERS: được cảnh cáo tác giả của bài (trừ bài của chính mình).
+  canWarn: {
+    type: Boolean,
+    default: false,
+  },
   // True khi người xem có quyền REMOVE_CONTENT trong cộng đồng: được xoá bài của người khác nhưng không được sửa.
   canRemoveOthers: {
     type: Boolean,
@@ -30,9 +36,14 @@ const props = defineProps({
     type: Array,
     default: () => [],
   },
+  // File đính kèm không phải ảnh, lấy từ PostDTO.files.
+  files: {
+    type: Array,
+    default: () => [],
+  },
 })
 
-defineEmits(['edit', 'delete', 'pin'])
+defineEmits(['edit', 'delete', 'pin', 'warn'])
 
 const menuOpen = ref(false)
 const rootElement = ref(null)
@@ -68,7 +79,8 @@ const isAuthor = computed(
     props.currentUserId === props.post.author?.userId,
 )
 const canDelete = computed(() => isAuthor.value || props.canRemoveOthers)
-const hasActions = computed(() => canDelete.value || props.canPin)
+const canWarnAuthor = computed(() => props.canWarn && !isAuthor.value)
+const hasActions = computed(() => canDelete.value || props.canPin || canWarnAuthor.value)
 const authorRole = computed(() => props.post.author?.role ?? null)
 </script>
 
@@ -95,6 +107,7 @@ const authorRole = computed(() => props.post.author?.role ?? null)
         <div v-show="menuOpen" class="post__menu" role="menu">
           <button v-if="canPin" type="button" role="menuitem" @click="menuOpen = false; $emit('pin', post)">{{ post.isPinned ? 'Unpin' : 'Pin' }}</button>
           <button v-if="isAuthor" type="button" role="menuitem" @click="menuOpen = false; $emit('edit', post)">Edit</button>
+          <button v-if="canWarnAuthor" type="button" role="menuitem" @click="menuOpen = false; $emit('warn', post)">Warn author</button>
           <button v-if="canDelete" type="button" role="menuitem" class="post__menu-danger" @click="menuOpen = false; $emit('delete', post)">Delete</button>
         </div>
       </div>
@@ -104,6 +117,7 @@ const authorRole = computed(() => props.post.author?.role ?? null)
     <p v-if="post.content" class="post__content">{{ post.content }}</p>
 
     <PostImages v-if="images?.length" :images="images" />
+    <PostFiles :files="files" />
 
     <!-- Reaction tự quản lý state hiển thị; Post.vue không mutate post.reaction. -->
     <Reaction

@@ -76,6 +76,12 @@ public class RoleService {
 		assignSystemRole(userId, communityId, RoleType.DEFAULT_ROLE_NAME);
 	}
 
+	// Rời, bị kick hoặc bị ban giữ lại dòng user_community nên các dòng vai trò không còn tự bị xoá theo.
+	@Transactional
+	public void clearRolesOf(Integer userId, Integer communityId) {
+		userCommunityRoleRepository.deleteByIdUserIdAndIdCommunityId(userId, communityId);
+	}
+
 	// Dòng vai trò tuỳ chỉnh không có khoá ngoại tới community nên phải xoá trước dòng community.
 	@Transactional
 	public void deleteCustomRolesOf(Integer communityId) {
@@ -261,8 +267,11 @@ public class RoleService {
 		}
 		requireChangeableMember(community, targetUserId);
 		requireWithin(actorPermissions, communityAccessService.permissionsOf(targetUserId, community.getId()));
-		// Các dòng user_community_role bị xoá theo tư cách thành viên nhờ ON DELETE CASCADE.
-		userCommunityRepository.deleteById(new UserCommunityId(targetUserId, community.getId()));
+		UserCommunity membership = userCommunityRepository.findById(new UserCommunityId(targetUserId, community.getId()))
+				.orElseThrow(() -> new ApiException(ErrorCode.MEMBER_NOT_FOUND));
+		membership.leave();
+		userCommunityRepository.save(membership);
+		clearRolesOf(targetUserId, community.getId());
 	}
 
 	private void assignSystemRole(Integer userId, Integer communityId, String roleName) {
@@ -284,7 +293,8 @@ public class RoleService {
 	private Community requireVisibleCommunity(String name, User user) {
 		Community community = communityRepository.findByNameAndActiveTrue(name)
 				.orElseThrow(() -> new ApiException(ErrorCode.COMMUNITY_NOT_FOUND));
-		boolean isMember = userCommunityRepository.existsById(new UserCommunityId(user.getId(), community.getId()));
+		boolean isMember = userCommunityRepository.existsByIdUserIdAndIdCommunityIdAndMemberTrue(user.getId(),
+				community.getId());
 		if (!community.isPublic() && !isMember) {
 			throw new ApiException(ErrorCode.COMMUNITY_NOT_FOUND);
 		}
@@ -294,7 +304,7 @@ public class RoleService {
 	private Community requireOwnedCommunity(String name, User user) {
 		Community community = requireVisibleCommunity(name, user);
 		boolean isOwner = userCommunityRepository.findById(new UserCommunityId(user.getId(), community.getId()))
-				.map(UserCommunity::isOwner).orElse(false);
+				.filter(UserCommunity::isMember).map(UserCommunity::isOwner).orElse(false);
 		if (!isOwner) {
 			throw new ApiException(ErrorCode.COMMUNITY_FORBIDDEN);
 		}
@@ -311,7 +321,7 @@ public class RoleService {
 
 	private void requireChangeableMember(Community community, Integer targetUserId) {
 		UserCommunity membership = userCommunityRepository.findById(new UserCommunityId(targetUserId, community.getId()))
-				.orElseThrow(() -> new ApiException(ErrorCode.MEMBER_NOT_FOUND));
+				.filter(UserCommunity::isMember).orElseThrow(() -> new ApiException(ErrorCode.MEMBER_NOT_FOUND));
 		if (membership.isOwner()) {
 			throw new ApiException(ErrorCode.MEMBER_PROTECTED);
 		}

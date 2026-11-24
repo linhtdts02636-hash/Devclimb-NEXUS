@@ -83,6 +83,43 @@ export async function removeMember(name, userId) {
   await apiClient.delete(`${communityPath(name)}/members/${userId}`)
 }
 
+/** Trả về { activeWarns, maxWarns, banned }; banned = true nghĩa là lần cảnh cáo này đã vượt giới hạn và thành viên bị cấm. */
+export async function warnMember(name, userId, { content, durationDays, postId = null }) {
+  const { data } = await apiClient.post(`${communityPath(name)}/members/${userId}/warnings`, { content, durationDays, postId })
+  return data
+}
+
+/** Cảnh cáo còn hiệu lực của chính người đang đăng nhập: { content, warnerName, postId, postTitle, startDate, endDate }. */
+export async function fetchMyWarnings(name) {
+  const { data } = await apiClient.get(`${communityPath(name)}/warnings/mine`)
+  return data
+}
+
+export async function banMember(name, userId) {
+  await apiClient.post(`${communityPath(name)}/members/${userId}/ban`)
+}
+
+export async function unbanMember(name, userId) {
+  await apiClient.delete(`${communityPath(name)}/members/${userId}/ban`)
+}
+
+export async function fetchBannedMembers(name) {
+  const { data } = await apiClient.get(`${communityPath(name)}/bans`)
+  return data
+}
+
+/** Những ai đang có nhiều cảnh cáo còn hiệu lực hơn giới hạn mới, kèm từng cảnh cáo để chủ chọn gỡ. */
+export async function fetchOverLimitMembers(name, maxWarns) {
+  const { data } = await apiClient.get(`${communityPath(name)}/max-warns/over-limit`, { params: { maxWarns } })
+  return data
+}
+
+/** Gỡ các cảnh cáo đã chọn rồi đổi giới hạn; ai còn vượt giới hạn bị ban ngay. Trả về { maxWarns, bannedMembers }. */
+export async function changeMaxWarns(name, { maxWarns, endedWarnIds }) {
+  const { data } = await apiClient.put(`${communityPath(name)}/max-warns`, { maxWarns, endedWarnIds })
+  return data
+}
+
 /** Xin link ký sẵn từ backend rồi đẩy thẳng file lên R2; trả về URL công khai để lưu vào cộng đồng. */
 export async function uploadCommunityImage(purpose, file) {
   const response = await apiClient.post('/uploads/community-image', {

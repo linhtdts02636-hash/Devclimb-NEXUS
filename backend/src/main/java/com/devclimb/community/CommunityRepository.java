@@ -17,9 +17,10 @@ public interface CommunityRepository extends JpaRepository<Community, Integer> {
 	// Một câu lệnh lấy cộng đồng, số thành viên và quan hệ của người xem; mỗi lần gọi tới Aiven tốn ~77 ms nên gộp lại.
 	@Query("""
 			select new com.devclimb.community.CommunityDTO(c.id, c.name, c.imageUrl, c.bannerUrl, c.shoutout,
-				c.publicCommunity, (select count(m) from UserCommunity m where m.id.communityId = c.id),
-				(case when uc.id.userId is not null then true else false end),
-				(case when uc.owner = true then true else false end), c.createdAt)
+				c.publicCommunity, (select count(m) from UserCommunity m where m.id.communityId = c.id and m.member = true),
+				(case when uc.member = true then true else false end),
+				(case when uc.owner = true then true else false end), c.createdAt,
+				(case when uc.banned = true then true else false end), c.maxWarns)
 			from Community c left join UserCommunity uc on uc.id.communityId = c.id and uc.id.userId = :userId
 			where c.name = :name and c.active = true
 			""")
@@ -29,20 +30,21 @@ public interface CommunityRepository extends JpaRepository<Community, Integer> {
 	// Cộng đồng riêng tư mà người xem không phải thành viên bị loại, giống quy tắc của findViewableByName.
 	@Query("""
 			select new com.devclimb.community.CommunityDTO(c.id, c.name, c.imageUrl, c.bannerUrl, c.shoutout,
-				c.publicCommunity, (select count(m) from UserCommunity m where m.id.communityId = c.id),
-				(case when uc.id.userId is not null then true else false end),
-				(case when uc.owner = true then true else false end), c.createdAt)
+				c.publicCommunity, (select count(m) from UserCommunity m where m.id.communityId = c.id and m.member = true),
+				(case when uc.member = true then true else false end),
+				(case when uc.owner = true then true else false end), c.createdAt,
+				(case when uc.banned = true then true else false end), c.maxWarns)
 			from Community c left join UserCommunity uc on uc.id.communityId = c.id and uc.id.userId = :userId
-			where c.id in :ids and c.active = true and (c.publicCommunity = true or uc.id.userId is not null)
+			where c.id in :ids and c.active = true and (c.publicCommunity = true or uc.member = true)
 			""")
 	List<CommunityDTO> findViewableByIds(@Param("ids") List<Integer> ids, @Param("userId") Integer userId);
 
 	@Query("""
 			select new com.devclimb.community.CommunityDTO(c.id, c.name, c.imageUrl, c.bannerUrl, c.shoutout,
-				c.publicCommunity, (select count(m) from UserCommunity m where m.id.communityId = c.id), true,
-				uc.owner, c.createdAt)
+				c.publicCommunity, (select count(m) from UserCommunity m where m.id.communityId = c.id and m.member = true), true,
+				uc.owner, c.createdAt, false, c.maxWarns)
 			from Community c join UserCommunity uc on uc.id.communityId = c.id
-			where uc.id.userId = :userId and c.active = true
+			where uc.id.userId = :userId and uc.member = true and c.active = true
 			order by uc.joinedAt desc
 			""")
 	List<CommunityDTO> findJoinedBy(@Param("userId") Integer userId);
@@ -55,6 +57,10 @@ public interface CommunityRepository extends JpaRepository<Community, Integer> {
 	@Modifying
 	@Query(nativeQuery = true, value = "DELETE FROM warn WHERE comm_id = :communityId")
 	void deleteWarningsOf(@Param("communityId") Integer communityId);
+
+	@Modifying
+	@Query(nativeQuery = true, value = "DELETE FROM c_warn WHERE comm_id = :communityId")
+	void deleteCommunityWarningsOf(@Param("communityId") Integer communityId);
 
 	@Modifying
 	@Query(nativeQuery = true, value = "DELETE FROM submission WHERE puzz_id IN (SELECT puzz_id FROM puzzle WHERE comm_id = :communityId)")

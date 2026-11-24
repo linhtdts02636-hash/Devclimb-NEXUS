@@ -64,6 +64,7 @@ onBeforeUnmount(() => {
     <button v-else-if="community.isMember && activeTab === 'posts'" type="button" class="btn p" @click="emit('create')">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>Create post
     </button>
+    <span v-else-if="community.isBanned" class="pill static" title="You cannot join or post here">Banned</span>
     <button v-else-if="!community.isMember && community.isPublic" type="button" class="btn p" :disabled="busy" @click="emit('join')">Join</button>
 
     <span v-if="community.isOwner" class="pill static">Owner</span>

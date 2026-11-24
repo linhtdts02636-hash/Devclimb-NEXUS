@@ -26,13 +26,17 @@ defineProps({
     type: Boolean,
     default: false,
   },
+  canWarn: {
+    type: Boolean,
+    default: false,
+  },
   images: {
     type: Array,
     default: () => [],
   },
 })
 
-defineEmits(['retry', 'edit', 'delete', 'pin'])
+defineEmits(['retry', 'edit', 'delete', 'pin', 'warn'])
 </script>
 
 <template>
@@ -69,12 +73,15 @@ defineEmits(['retry', 'edit', 'delete', 'pin'])
         :key="post.id"
         :post="post"
         :images="post.images?.length ? post.images : images"
+        :files="post.files ?? []"
         :current-user-id="currentUserId"
         :can-remove-others="canRemoveOthers"
         :can-pin="canPin"
+        :can-warn="canWarn"
         @edit="$emit('edit', $event)"
         @delete="$emit('delete', $event)"
         @pin="$emit('pin', $event)"
+        @warn="$emit('warn', $event)"
       />
     </template>
   </div>

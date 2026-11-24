@@ -30,6 +30,16 @@ public enum ErrorCode {
 	COMMUNITY_FORBIDDEN(HttpStatus.FORBIDDEN, "Only the owner of this community can do that."),
 	ALREADY_MEMBER(HttpStatus.CONFLICT, "You are already a member of this community."),
 	NOT_A_MEMBER(HttpStatus.NOT_FOUND, "You are not a member of this community."),
+	USER_BANNED(HttpStatus.FORBIDDEN, "You are banned from this community."),
+	MAX_WARNS_INVALID(HttpStatus.BAD_REQUEST, "The warning limit must be between 1 and 20."),
+	WARN_POST_INVALID(HttpStatus.BAD_REQUEST, "That post does not exist, or it was not written by this member in this community."),
+	WARN_NOT_FOUND(HttpStatus.NOT_FOUND, "That warning does not exist or has already expired."),
+	WARN_CONTENT_EMPTY(HttpStatus.BAD_REQUEST, "Write the reason for the warning."),
+	WARN_CONTENT_TOO_LONG(HttpStatus.BAD_REQUEST, "Warning reasons can be at most 1000 characters long."),
+	WARN_DURATION_INVALID(HttpStatus.BAD_REQUEST, "A warning lasts between 1 and 365 days."),
+	MEMBER_NOT_BANNED(HttpStatus.CONFLICT, "This person is not banned."),
+	ATTACHMENT_LIMIT_REACHED(HttpStatus.BAD_REQUEST, "A post can have at most 10 attachments."),
+	ATTACHMENT_INVALID(HttpStatus.BAD_REQUEST, "One of the attachments is not valid. Upload it again."),
 	POST_NOT_FOUND(HttpStatus.NOT_FOUND, "This post does not exist."),
 	POST_FORBIDDEN(HttpStatus.FORBIDDEN, "Only the author can change this post."),
 	POST_CONTENT_EMPTY(HttpStatus.BAD_REQUEST, "The post content cannot be empty."),
@@ -52,6 +62,7 @@ public enum ErrorCode {
 	DELETE_CONFIRMATION_MISMATCH(HttpStatus.BAD_REQUEST, "Type the community name exactly to confirm."),
 	IMAGE_URL_INVALID(HttpStatus.BAD_REQUEST, "This image was not uploaded through DevClimb. Upload it again."),
 	UPLOAD_REJECTED(HttpStatus.BAD_REQUEST, "Use a JPEG, PNG or WebP image within the size limit."),
+	ATTACHMENT_REJECTED(HttpStatus.BAD_REQUEST, "This file type or size is not allowed. Images up to 5 MB, other files up to 20 MB."),
 	INTERNAL_ERROR(HttpStatus.INTERNAL_SERVER_ERROR, "Something went wrong on our side. Try again in a moment.");
 
 	private final HttpStatus httpStatus;

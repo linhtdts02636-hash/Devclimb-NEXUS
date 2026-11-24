@@ -26,7 +26,6 @@ import com.devclimb.common.exception.ErrorCode;
 import com.devclimb.common.security.AuthenticatedFirebaseUser;
 import com.devclimb.community.Community;
 import com.devclimb.community.CommunityRepository;
-import com.devclimb.community.UserCommunityId;
 import com.devclimb.community.UserCommunityRepository;
 import com.devclimb.contest.Contest;
 import com.devclimb.contest.ContestRepository;
@@ -166,7 +165,7 @@ public class PuzzleService {
 		Community community = communityRepository.findByNameAndActiveTrue(communityName)
 				.orElseThrow(() -> new ApiException(ErrorCode.COMMUNITY_NOT_FOUND));
 
-		if (!community.isPublic() && !userCommunityRepository.existsById(new UserCommunityId(user.getId(), community.getId()))) {
+		if (!community.isPublic() && !userCommunityRepository.existsByIdUserIdAndIdCommunityIdAndMemberTrue(user.getId(), community.getId())) {
 			throw new ApiException(ErrorCode.COMMUNITY_NOT_FOUND);
 		}
 

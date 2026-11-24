@@ -3,9 +3,11 @@ package com.devclimb.post;
 import java.time.Instant;
 import java.util.List;
 
+import com.devclimb.attachment.AttachmentDTO;
 import com.devclimb.reaction.ReactionSummaryDTO;
 import com.devclimb.role.MemberRoleDTO;
 
+// images là link ảnh đính kèm (giữ dạng chuỗi cho giao diện), files là các file không phải ảnh.
 public record PostDTO(
 		Integer id,
 		Integer communityId,
@@ -13,6 +15,7 @@ public record PostDTO(
 		String title,
 		String content,
 		List<String> images,
+		List<AttachmentDTO> files,
 		Instant createdAt,
 		Instant updatedAt,
 		boolean isPinned,
@@ -21,23 +24,28 @@ public record PostDTO(
 	public PostDTO(Integer id, Integer communityId, Integer authorId, String authorName, String authorImageUrl,
 			String title, String content, Instant createdAt, Instant updatedAt, boolean isPinned) {
 		this(id, communityId, new AuthorDTO(authorId, authorName, authorImageUrl), title, content, List.of(),
-				createdAt, updatedAt, isPinned, ReactionSummaryDTO.empty());
+				List.of(), createdAt, updatedAt, isPinned, ReactionSummaryDTO.empty());
 	}
 
 	public static PostDTO of(Post post) {
 		return new PostDTO(post.getId(), post.getCommunity().getId(), AuthorDTO.of(post.getAuthor()),
-				post.getTitle(), post.getContent(), List.of(), post.getCreatedAt(), post.getUpdatedAt(),
+				post.getTitle(), post.getContent(), List.of(), List.of(), post.getCreatedAt(), post.getUpdatedAt(),
 				post.isPinned(), ReactionSummaryDTO.empty());
 	}
 
 	public PostDTO withAuthorRole(MemberRoleDTO role) {
-		return new PostDTO(id, communityId, author.withRole(role), title, content, images, createdAt, updatedAt,
-				isPinned, reaction);
+		return new PostDTO(id, communityId, author.withRole(role), title, content, images, files, createdAt,
+				updatedAt, isPinned, reaction);
 	}
 
 	// Trả bản sao có summary mà không sửa DTO gốc.
 	public PostDTO withReaction(ReactionSummaryDTO reaction) {
-		return new PostDTO(id, communityId, author, title, content, images, createdAt, updatedAt, isPinned,
+		return new PostDTO(id, communityId, author, title, content, images, files, createdAt, updatedAt, isPinned,
 				reaction == null ? ReactionSummaryDTO.empty() : reaction);
+	}
+
+	public PostDTO withAttachments(List<String> images, List<AttachmentDTO> files) {
+		return new PostDTO(id, communityId, author, title, content, images, files, createdAt, updatedAt, isPinned,
+				reaction);
 	}
 }

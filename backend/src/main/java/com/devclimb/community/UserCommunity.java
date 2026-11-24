@@ -24,12 +24,20 @@ public class UserCommunity {
 	@Column(name = "ucom_joinedat", insertable = false, updatable = false)
 	private Instant joinedAt;
 
+	// Dòng được giữ lại khi rời, bị kick hoặc bị ban; thành viên thật sự chỉ khi member = true.
+	@Column(name = "ucom_ismember", nullable = false)
+	private boolean member;
+
+	@Column(name = "ucom_isbanned", nullable = false)
+	private boolean banned;
+
 	protected UserCommunity() {
 	}
 
 	public UserCommunity(Integer userId, Integer communityId, boolean owner) {
 		this.id = new UserCommunityId(userId, communityId);
 		this.owner = owner;
+		this.member = true;
 	}
 
 	public UserCommunityId getId() {
@@ -42,5 +50,32 @@ public class UserCommunity {
 
 	public Instant getJoinedAt() {
 		return joinedAt;
+	}
+
+	public boolean isMember() {
+		return member;
+	}
+
+	public boolean isBanned() {
+		return banned;
+	}
+
+	public void leave() {
+		this.member = false;
+	}
+
+	public void rejoin() {
+		this.member = true;
+	}
+
+	// Bị ban thì đồng thời không còn là thành viên, khớp ràng buộc ck_ucom_banned_not_member.
+	public void ban() {
+		this.banned = true;
+		this.member = false;
+	}
+
+	// Gỡ ban không tự đưa người đó trở lại cộng đồng; họ phải tham gia lại.
+	public void unban() {
+		this.banned = false;
 	}
 }

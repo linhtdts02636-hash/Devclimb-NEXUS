@@ -1,7 +1,14 @@
 <script setup>
 import { computed, nextTick, ref, watch } from 'vue'
 import BaseModal from '../../../components/common/BaseModal.vue'
-import { createPost, updatePost } from '../postApi'
+import { createPost, updatePost, uploadPostAttachment } from '../postApi'
+import {
+  ALL_ACCEPT,
+  IMAGE_ACCEPT,
+  MAXIMUM_ATTACHMENTS,
+  describeAttachmentProblem,
+} from '../attachmentRules'
+import { formatFileSize } from '../fileSize'
 import { describeApiError } from '../../../config/apiClient'
 
 const props = defineProps({
@@ -18,6 +25,11 @@ const props = defineProps({
     type: Object,
     default: null,
   },
+  // True khi người đăng có quyền ATTACH_FILES; không có thì chỉ được đính kèm ảnh.
+  canAttachFiles: {
+    type: Boolean,
+    default: false,
+  },
 })
 
 const emit = defineEmits(['update:open', 'created', 'updated'])
@@ -26,6 +38,10 @@ const title = ref('')
 const content = ref('')
 const error = ref('')
 const submitting = ref(false)
+const attachments = ref([])
+const attachmentProblems = ref([])
+const dragging = ref(false)
+const fileInputRef = ref(null)
 const titleInputRef = ref(null)
 const textareaRef = ref(null)
 
@@ -44,10 +60,47 @@ const canSubmit = computed(() => {
   return Number.isInteger(props.communityId) && props.communityId > 0
 })
 
+function addFiles(fileList) {
+  const problems = []
+  for (const file of fileList) {
+    if (attachments.value.length >= MAXIMUM_ATTACHMENTS) {
+      problems.push(`You can attach up to ${MAXIMUM_ATTACHMENTS} files per post.`)
+      break
+    }
+    const problem = describeAttachmentProblem(file, props.canAttachFiles)
+    if (problem) {
+      problems.push(problem)
+      continue
+    }
+    attachments.value.push(file)
+  }
+  attachmentProblems.value = problems
+}
+
+function handleFileInput(event) {
+  addFiles(Array.from(event.target.files ?? []))
+  // Xoá giá trị để chọn lại cùng một file vẫn kích hoạt sự kiện change.
+  event.target.value = ''
+}
+
+function handleDrop(event) {
+  dragging.value = false
+  if (submitting.value) return
+  addFiles(Array.from(event.dataTransfer?.files ?? []))
+}
+
+function removeAttachment(index) {
+  attachments.value.splice(index, 1)
+  attachmentProblems.value = []
+}
+
 function resetForm() {
   title.value = ''
   content.value = ''
   error.value = ''
+  attachments.value = []
+  attachmentProblems.value = []
+  dragging.value = false
   submitting.value = false
 }
 
@@ -109,9 +162,11 @@ async function submit() {
   error.value = ''
 
   try {
+    const uploaded = await Promise.all(attachments.value.map((file) => uploadPostAttachment(props.communityId, file)))
     const post = await createPost(props.communityId, {
       title: trimmedTitle.value,
       content: trimmedContent.value,
+      attachments: uploaded,
     })
     emit('created', post)
     emit('update:open', false)
@@ -134,7 +189,7 @@ async function submit() {
     <form id="post-composer-form" novalidate @submit.prevent="submit">
       <p class="composer__context">
         <template v-if="isEditing">
-          Edit the title and content. Posts have no images.
+          Edit the title and content. Attachments cannot be changed.
         </template>
         <template v-else>
           Posting in community <span class="mono">#{{ communityId }}</span>
@@ -172,6 +227,55 @@ async function submit() {
           @keydown.ctrl.enter.prevent="submit"
           @keydown.meta.enter.prevent="submit"
         ></textarea>
+      </div>
+
+      <div v-if="!isEditing" class="composer__field composer__attach">
+        <span class="composer__label">Attachments</span>
+        <div
+          class="composer__drop"
+          :class="{ 'composer__drop--over': dragging }"
+          @dragover.prevent="dragging = true"
+          @dragleave="dragging = false"
+          @drop.prevent="handleDrop"
+        >
+          <button
+            type="button"
+            class="btn btn--ghost"
+            :disabled="submitting || attachments.length >= MAXIMUM_ATTACHMENTS"
+            @click="fileInputRef?.click()"
+          >
+            {{ canAttachFiles ? 'Add photos or files' : 'Add photos' }}
+          </button>
+          <span class="composer__hint">
+            or drop here · Images up to 5 MB<template v-if="canAttachFiles">, other files up to 20 MB</template>
+          </span>
+          <input
+            ref="fileInputRef"
+            class="composer__file-input"
+            type="file"
+            multiple
+            :accept="canAttachFiles ? ALL_ACCEPT : IMAGE_ACCEPT"
+            @change="handleFileInput"
+          />
+        </div>
+        <ul v-if="attachments.length" class="composer__chips">
+          <li v-for="(file, index) in attachments" :key="`${file.name}-${index}`" class="composer__chip">
+            <span class="composer__chip-name">{{ file.name }}</span>
+            <small class="mono">{{ formatFileSize(file.size) }}</small>
+            <button
+              type="button"
+              class="composer__chip-remove"
+              :disabled="submitting"
+              :aria-label="`Remove ${file.name}`"
+              @click="removeAttachment(index)"
+            >
+              ×
+            </button>
+          </li>
+        </ul>
+        <ul v-if="attachmentProblems.length" class="composer__problems" role="alert">
+          <li v-for="problem in attachmentProblems" :key="problem">{{ problem }}</li>
+        </ul>
       </div>
 
       <div class="composer__meta">
@@ -300,6 +404,81 @@ async function submit() {
   color: var(--bad);
   font-size: 13px;
   line-height: 1.45;
+}
+
+.composer__attach {
+  margin-top: 14px;
+}
+
+.composer__drop {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  padding: 12px;
+  border: 1px dashed var(--line2);
+  border-radius: var(--r-sm);
+}
+
+.composer__drop--over {
+  border-color: var(--ac);
+  background: var(--ac-soft);
+}
+
+.composer__file-input {
+  display: none;
+}
+
+.composer__chips,
+.composer__problems {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.composer__chip {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 8px;
+  max-width: 100%;
+  padding: 4px 6px 4px 10px;
+  border: 1px solid var(--line2);
+  border-radius: var(--r-sm);
+  background: var(--bg);
+  font-size: 13px;
+}
+
+.composer__chip-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.composer__chip small {
+  line-height: inherit;
+}
+
+.composer__chip-remove {
+  border: 0;
+  background: none;
+  color: var(--tx2);
+  font-size: 16px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.composer__chip-remove:hover {
+  color: var(--bad);
+}
+
+.composer__problems {
+  flex-direction: column;
+  color: var(--bad);
+  font-size: 13px;
 }
 
 @media (max-width: 480px) {
