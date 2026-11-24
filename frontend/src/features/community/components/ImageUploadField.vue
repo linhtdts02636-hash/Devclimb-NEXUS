@@ -9,15 +9,32 @@ const props = defineProps({
   label: { type: String, required: true },
   purpose: { type: String, required: true },
   disabled: { type: Boolean, default: false },
+  // defer = true: chỉ cắt ảnh và trả File về cho form, không tải lên ngay. Form tự tạo preview và tải lên khi lưu.
+  defer: { type: Boolean, default: false },
+  // Profile không có thao tác xoá ảnh; mặc định giữ nút Remove cho các form hiện có.
+  removable: { type: Boolean, default: true },
 })
 
-const emit = defineEmits(['update:modelValue'])
+const emit = defineEmits(['update:modelValue', 'update:file'])
 
 const ALLOWED_TYPES = ['image/jpeg', 'image/png', 'image/webp']
-const MAXIMUM_BYTES = { IMAGE: 2 * 1024 * 1024, BANNER: 5 * 1024 * 1024, CONTEST_BANNER: 5 * 1024 * 1024 }
+const MAXIMUM_BYTES = {
+  IMAGE: 2 * 1024 * 1024,
+  BANNER: 5 * 1024 * 1024,
+  CONTEST_BANNER: 5 * 1024 * 1024,
+  AVATAR: 2 * 1024 * 1024,
+  PROFILE_BANNER: 5 * 1024 * 1024,
+}
 // Ảnh chọn từ máy được cắt và thu về đúng kích thước này trong hộp thoại cắt trước khi tải lên, nên ảnh gốc có thể lớn hơn giới hạn của server.
 const MAXIMUM_SOURCE_BYTES = 20 * 1024 * 1024
-const TARGET_SIZES = { IMAGE: { width: 256, height: 256 }, BANNER: { width: 1200, height: 176 }, CONTEST_BANNER: { width: 1200, height: 280 } }
+const TARGET_SIZES = {
+  IMAGE: { width: 256, height: 256 },
+  BANNER: { width: 1200, height: 176 },
+  CONTEST_BANNER: { width: 1200, height: 280 },
+  AVATAR: { width: 400, height: 400 },
+  PROFILE_BANNER: { width: 1500, height: 500 },
+}
+const SQUARE_PURPOSES = ['IMAGE', 'AVATAR']
 const SIZE_HINT = `Any size works. You choose the visible part, and it is saved as ${TARGET_SIZES[props.purpose].width} × ${TARGET_SIZES[props.purpose].height}.`
 
 const inputId = useId()
@@ -44,6 +61,10 @@ async function uploadCroppedImage(croppedImage) {
     errorMessage.value = 'This image is too detailed to upload. Try a simpler one.'
     return
   }
+  if (props.defer) {
+    emit('update:file', croppedImage)
+    return
+  }
   isUploading.value = true
   try {
     emit('update:modelValue', await uploadCommunityImage(props.purpose, croppedImage))
@@ -53,13 +74,18 @@ async function uploadCroppedImage(croppedImage) {
     isUploading.value = false
   }
 }
+
+function removeImage() {
+  emit('update:modelValue', '')
+  emit('update:file', null)
+}
 </script>
 
 <template>
   <div class="upload-field">
     <span class="label">{{ label }}</span>
     <div class="row">
-      <div class="preview" :class="purpose === 'IMAGE' ? 'image' : 'banner'">
+      <div class="preview" :class="SQUARE_PURPOSES.includes(purpose) ? 'image' : 'banner'">
         <img v-if="modelValue" :src="modelValue" alt="" />
       </div>
       <div class="actions">
@@ -74,7 +100,7 @@ async function uploadCroppedImage(croppedImage) {
           :disabled="disabled || isUploading"
           @change="handleFileChosen"
         />
-        <button v-if="modelValue" type="button" class="btn small" :disabled="disabled || isUploading" @click="emit('update:modelValue', '')">
+        <button v-if="modelValue && removable" type="button" class="btn small" :disabled="disabled || isUploading" @click="removeImage">
           Remove
         </button>
       </div>

@@ -24,6 +24,8 @@ public class CrossOriginConfiguration {
 
 		UrlBasedCorsConfigurationSource configurationSource = new UrlBasedCorsConfigurationSource();
 		configurationSource.registerCorsConfiguration("/api/**", corsConfiguration);
+		// Trang profile công khai gọi /public/** nên cần CORS cho các môi trường tách origin.
+		configurationSource.registerCorsConfiguration("/public/**", corsConfiguration);
 
 		FilterRegistrationBean<CorsFilter> registration = new FilterRegistrationBean<>(
 				new CorsFilter(configurationSource));

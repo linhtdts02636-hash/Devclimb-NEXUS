@@ -14,6 +14,7 @@ export const router = createRouter({
     { path: '/communities/new', component: () => import('../pages/user/CreateCommunityPage.vue'), meta: { requiresAuth: true } },
     { path: '/community/:name', component: () => import('../pages/user/CommunityPage.vue'), meta: { requiresAuth: true } },
     { path: '/community/:name/settings', component: () => import('../pages/user/CommunitySettingsPage.vue'), meta: { requiresAuth: true } },
+    { path: '/user/:id', name: 'user-profile', component: () => import('../pages/user/UserProfilePage.vue') },
     { path: '/resources/:slug', component: () => import('../pages/user/ResourcePage.vue'), meta: { requiresAuth: true } },
     { path: '/contest', redirect: '/contest/1' },
     { path: '/contests/new', redirect: '/communities' },

@@ -36,6 +36,9 @@ public class User {
 	@Column(name = "user_bio")
 	private String biography;
 
+	@Column(name = "user_banner")
+	private String bannerUrl;
+
 	@Column(name = "user_isactive", nullable = false)
 	private boolean active;
 
@@ -82,11 +85,31 @@ public class User {
 		return biography;
 	}
 
+	public String getBannerUrl() {
+		return bannerUrl;
+	}
+
 	public boolean isActive() {
 		return active;
 	}
 
 	public Instant getCreatedAt() {
 		return createdAt;
+	}
+
+	public void setName(String name) {
+		this.name = name;
+	}
+
+	public void setImageUrl(String imageUrl) {
+		this.imageUrl = imageUrl;
+	}
+
+	public void setBiography(String biography) {
+		this.biography = biography;
+	}
+
+	public void setBannerUrl(String bannerUrl) {
+		this.bannerUrl = bannerUrl;
 	}
 }

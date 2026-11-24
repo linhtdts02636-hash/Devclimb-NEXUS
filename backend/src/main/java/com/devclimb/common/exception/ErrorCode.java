@@ -12,6 +12,7 @@ public enum ErrorCode {
 	ACCOUNT_DISABLED(HttpStatus.FORBIDDEN, "This account has been disabled."),
 	ACCOUNT_CONFLICT(HttpStatus.CONFLICT, "An account with these details already exists."),
 	USER_NOT_FOUND(HttpStatus.NOT_FOUND, "No account found for this session. Sign in again."),
+	PROFILE_NOT_FOUND(HttpStatus.NOT_FOUND, "This user does not exist."),
 	PUZZLE_NOT_FOUND(HttpStatus.NOT_FOUND, "This puzzle does not exist."),
 	PUZZLE_DISCUSSION_LOCKED(HttpStatus.FORBIDDEN, "Pass every test to join the discussion."),
 	PUZZLE_LANGUAGE_NOT_FOUND(HttpStatus.NOT_FOUND, "This puzzle does not support the selected language."),

@@ -19,6 +19,14 @@ const props = defineProps({
     type: Boolean,
     default: true,
   },
+  closeLabel: {
+    type: String,
+    default: 'Close',
+  },
+  closeDisabled: {
+    type: Boolean,
+    default: false,
+  },
 })
 
 const emit = defineEmits(['update:open', 'close'])
@@ -64,6 +72,9 @@ function closeDialog() {
 }
 
 function close() {
+  if (props.closeDisabled) {
+    return
+  }
   closeDialog()
 }
 
@@ -84,7 +95,7 @@ function onCancel(event) {
 }
 
 function onBackdrop(event) {
-  if (props.closeOnBackdrop && event.target === dialogRef.value) {
+  if (props.closeOnBackdrop && !props.closeDisabled && event.target === dialogRef.value) {
     close()
   }
 }
@@ -121,7 +132,13 @@ onBeforeUnmount(() => {
       <div class="base-modal__panel" @click.stop>
         <header class="base-modal__header">
           <h2 :id="titleId" class="base-modal__title">{{ title }}</h2>
-          <button type="button" class="btn btn--ghost btn--icon" aria-label="Đóng" @click="close">
+          <button
+            type="button"
+            class="btn btn--ghost btn--icon"
+            :aria-label="closeLabel"
+            :disabled="closeDisabled"
+            @click="close"
+          >
             ✕
           </button>
         </header>
