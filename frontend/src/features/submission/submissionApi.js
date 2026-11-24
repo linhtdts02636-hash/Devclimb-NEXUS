@@ -24,3 +24,8 @@ export async function submitSolution({ puzzleId, languageId, code }) {
   const response = await apiClient.post('/submissions', { puzzleId, languageId, code })
   return response.data
 }
+
+export async function getPuzzleSubmissions(puzzleId) {
+  const response = await apiClient.get(`/puzzles/${puzzleId}/submissions`)
+  return response.data
+}

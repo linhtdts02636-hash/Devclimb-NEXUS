@@ -138,16 +138,15 @@ const codeTheme = EditorView.theme(
   {
     '&': {
       height: '100%',
-      color: 'var(--code-tx)',
-      backgroundColor: 'var(--code-bg)',
+      color: 'var(--editor-tx)',
+      backgroundColor: 'var(--editor-bg)',
     },
     '&.cm-focused': {
       outline: 'none',
     },
     '.cm-scroller': {
       overflow: 'auto',
-      // Thanh cuộn thừa hưởng màu --line2 (tối) từ .editor-scroll nên hiện thành vệt tối trên nền code.
-      scrollbarColor: 'color-mix(in srgb, var(--code-tx) 25%, transparent) transparent',
+      scrollbarColor: 'color-mix(in srgb, var(--editor-tx) 25%, transparent) transparent',
       scrollbarWidth: 'thin',
       fontFamily: 'var(--f-mono)',
       fontSize: '13px',
@@ -155,14 +154,14 @@ const codeTheme = EditorView.theme(
     },
     '.cm-content': {
       padding: 'var(--s-3) 0',
-      caretColor: 'var(--tx)',
+      caretColor: 'var(--editor-tx)',
     },
     '.cm-line': {
       padding: '0 var(--s-4) 0 var(--s-2)',
     },
     '.cm-gutters': {
-      color: 'var(--syn-n)',
-      backgroundColor: 'var(--code-bg)',
+      color: 'var(--editor-syn-n)',
+      backgroundColor: 'var(--editor-bg)',
       border: 'none',
       borderRight: '1px solid color-mix(in srgb, var(--line2) 55%, transparent)',
     },
@@ -171,7 +170,7 @@ const codeTheme = EditorView.theme(
       padding: '0 10px 0 12px',
     },
     '.cm-activeLine': {
-      backgroundColor: 'color-mix(in srgb, var(--tx) 4%, transparent)',
+      backgroundColor: 'color-mix(in srgb, var(--editor-tx) 4%, transparent)',
     },
     '.cm-activeLineGutter': {
       color: 'var(--tx2)',
@@ -180,13 +179,12 @@ const codeTheme = EditorView.theme(
     '&.cm-focused .cm-selectionBackground, .cm-selectionBackground': {
       backgroundColor: 'color-mix(in srgb, var(--ac) 30%, transparent) !important',
     },
-    // ::selection toàn cục (base.css) tô chữ theo --tx, tối ở theme sáng; nền editor luôn tối nên phải ép chữ sáng.
     '.cm-content ::selection, .cm-content::selection': {
       backgroundColor: 'color-mix(in srgb, var(--ac) 30%, transparent) !important',
-      color: 'var(--code-tx) !important',
+      color: 'var(--editor-tx) !important',
     },
     '.cm-cursor, .cm-dropCursor': {
-      borderLeftColor: 'var(--code-tx)',
+      borderLeftColor: 'var(--editor-tx)',
     },
     '.cm-panels': {
       color: 'var(--tx)',
@@ -203,43 +201,42 @@ const codeTheme = EditorView.theme(
       backgroundColor: 'var(--ac-soft)',
     },
   },
-  { dark: true },
 )
 
 const codeHighlight = HighlightStyle.define([
   {
     tag: [t.keyword, t.modifier, t.operatorKeyword, t.definitionKeyword, t.moduleKeyword, t.self],
-    color: 'var(--syn-k)',
+    color: 'var(--editor-syn-k)',
   },
   {
     tag: [t.typeName, t.className, t.namespace, t.tagName],
-    color: 'var(--syn-k)',
+    color: 'var(--editor-syn-k)',
   },
   {
     tag: [t.function(t.variableName), t.function(t.propertyName), t.definition(t.function(t.variableName))],
-    color: 'var(--ok)',
+    color: 'var(--editor-syn-f)',
     fontWeight: '600',
   },
   {
     tag: [t.string, t.special(t.string), t.regexp, t.attributeValue],
-    color: 'var(--syn-t)',
+    color: 'var(--editor-syn-t)',
   },
   {
     tag: [t.number, t.bool, t.null, t.atom],
-    color: 'var(--syn-t)',
+    color: 'var(--editor-syn-t)',
   },
   {
     tag: [t.comment, t.lineComment, t.blockComment, t.docComment],
-    color: 'var(--syn-c)',
+    color: 'var(--editor-syn-c)',
     fontStyle: 'italic',
   },
   {
     tag: [t.variableName, t.propertyName, t.attributeName, t.labelName],
-    color: 'var(--code-tx)',
+    color: 'var(--editor-tx)',
   },
   {
     tag: [t.operator, t.punctuation, t.bracket],
-    color: 'color-mix(in srgb, var(--code-tx) 78%, transparent)',
+    color: 'color-mix(in srgb, var(--editor-tx) 78%, transparent)',
   },
   {
     tag: [t.meta, t.processingInstruction, t.escape],
@@ -334,7 +331,11 @@ export function createCodeEditor({ parent, language = 'python', doc, onRun, onUp
       ]),
       EditorView.updateListener.of((update) => {
         if (!update.docChanged && !update.selectionSet) return
-        onUpdate?.(getCursor(update.state))
+        onUpdate?.({
+          ...getCursor(update.state),
+          docChanged: update.docChanged,
+          code: update.docChanged ? update.state.doc.toString() : undefined,
+        })
       }),
     ],
   })

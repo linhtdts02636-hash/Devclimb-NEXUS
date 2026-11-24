@@ -1,9 +1,9 @@
 <script setup>
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
-import Avatar from '../../../components/common/Avatar.vue'
-import PostImages from './PostImages.vue'
-import Reaction from './Reaction.vue'
-import { formatFullDate, formatRelativeTime } from '../../../composables/useRelativeTime'
+import Avatar from './Avatar.vue'
+import PostImages from '../../features/post/components/PostImages.vue'
+import Reaction from '../../features/post/components/Reaction.vue'
+import { formatFullDate, formatRelativeTime } from '../../composables/useRelativeTime'
 
 const props = defineProps({
   post: {
@@ -105,7 +105,7 @@ const authorRole = computed(() => props.post.author?.role ?? null)
 
     <PostImages v-if="images?.length" :images="images" />
 
-    <!-- Reaction tự quản lý state hiển thị; Post.vue không mutate post.reaction. -->
+    <!-- Reaction tự quản lý state hiển thị; PostCard không mutate post.reaction. -->
     <Reaction
       :post-id="post.id"
       :reaction="post.reaction"

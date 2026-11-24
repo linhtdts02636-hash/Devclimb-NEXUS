@@ -10,6 +10,7 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestAttribute;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -32,8 +33,11 @@ public class ContestController {
 	}
 
 	@GetMapping
-	public List<ContestDTO> listContests() {
-		return contestService.listContests();
+	public ContestPageDTO listContests(
+			@RequestParam(required = false) Integer communityId,
+			@RequestParam(defaultValue = "0") int page,
+			@RequestParam(defaultValue = "6") int size) {
+		return contestService.listContests(communityId, page, size);
 	}
 
 	@GetMapping("/{id}")

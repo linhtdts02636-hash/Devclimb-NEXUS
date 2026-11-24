@@ -8,6 +8,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionTemplate;
 
 import com.devclimb.auth.AuthenticationService;
@@ -22,6 +23,7 @@ import com.devclimb.language.PuzzleLanguage;
 import com.devclimb.language.PuzzleLanguageId;
 import com.devclimb.language.PuzzleLanguageRepository;
 import com.devclimb.puzzle.Puzzle;
+import com.devclimb.puzzle.PuzzleRepository;
 import com.devclimb.testcase.Testcase;
 import com.devclimb.testcase.TestcaseRepository;
 import com.devclimb.user.User;
@@ -41,6 +43,7 @@ public class SubmissionService {
 	private static final int LAST_RUNTIME_ERROR_STATUS_ID = 12;
 
 	private final PuzzleLanguageRepository puzzleLanguageRepository;
+	private final PuzzleRepository puzzleRepository;
 	private final TestcaseRepository testcaseRepository;
 	private final SubmissionRepository submissionRepository;
 	private final AuthenticationService authenticationService;
@@ -51,6 +54,7 @@ public class SubmissionService {
 
 	public SubmissionService(
 			PuzzleLanguageRepository puzzleLanguageRepository,
+			PuzzleRepository puzzleRepository,
 			TestcaseRepository testcaseRepository,
 			SubmissionRepository submissionRepository,
 			AuthenticationService authenticationService,
@@ -59,6 +63,7 @@ public class SubmissionService {
 			PlatformTransactionManager transactionManager,
 			EntityManager entityManager) {
 		this.puzzleLanguageRepository = puzzleLanguageRepository;
+		this.puzzleRepository = puzzleRepository;
 		this.testcaseRepository = testcaseRepository;
 		this.submissionRepository = submissionRepository;
 		this.authenticationService = authenticationService;
@@ -66,6 +71,15 @@ public class SubmissionService {
 		this.judge0Client = judge0Client;
 		this.transactionTemplate = new TransactionTemplate(transactionManager);
 		this.entityManager = entityManager;
+	}
+
+	@Transactional(readOnly = true)
+	public List<SubmissionCardDTO> listForPuzzle(Integer puzzleId, AuthenticatedFirebaseUser firebaseUser) {
+		User user = authenticationService.findCurrentUser(firebaseUser);
+		if (!puzzleRepository.existsById(puzzleId)) {
+			throw new ApiException(ErrorCode.PUZZLE_NOT_FOUND);
+		}
+		return submissionRepository.findCardsByUserAndPuzzle(user.getId(), puzzleId);
 	}
 
 	public SubmissionResult submit(SubmitCodeRequest request, AuthenticatedFirebaseUser firebaseUser) {
