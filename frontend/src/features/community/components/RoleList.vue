@@ -141,7 +141,7 @@ function removeFromCommunity(member) {
         <p v-if="actionError" class="dialog-error" role="alert">{{ actionError }}</p>
         <ul class="people">
           <li v-for="member in visibleHolders" :key="member.userId">
-            <Avatar :src="member.imageUrl" :name="member.name" :size="32" :round="true" :show-name="false" />
+            <Avatar :src="member.imageUrl" :name="member.name" :user-id="member.userId" type="user" :size="32" :round="true" :show-name="false" />
             <span class="person">{{ member.name }}</span>
             <small>since {{ dateFormat.format(new Date(member.joinedAt)) }}</small>
             <template v-if="canManageMembers && !member.isOwner">
