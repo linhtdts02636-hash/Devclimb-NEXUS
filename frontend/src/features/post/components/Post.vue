@@ -75,7 +75,7 @@ const authorRole = computed(() => props.post.author?.role ?? null)
 <template>
   <article class="post">
     <header class="post__header">
-      <Avatar :src="avatarUrl" :name="authorName" :size="26" type="user" :show-name="false" />
+      <Avatar :src="avatarUrl" :name="authorName" :user-id="post.author?.userId" :size="26" type="user" :show-name="false" />
       <strong class="post__name">{{ authorName }}</strong>
       <span v-if="authorRole" class="post__role" :style="{ '--role-color': authorRole.color }"><i></i>{{ authorRole.name }}</span>
       <time class="post__time" :datetime="post.createdAt" :title="fullDate">· {{ relativeTime }}</time>
