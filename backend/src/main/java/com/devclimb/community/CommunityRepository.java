@@ -59,7 +59,7 @@ public interface CommunityRepository extends JpaRepository<Community, Integer> {
 	void deleteWarningsOf(@Param("communityId") Integer communityId);
 
 	@Modifying
-	@Query(nativeQuery = true, value = "DELETE FROM c_warn WHERE comm_id = :communityId")
+	@Query(nativeQuery = true, value = "DELETE FROM cwarn WHERE comm_id = :communityId")
 	void deleteCommunityWarningsOf(@Param("communityId") Integer communityId);
 
 	@Modifying

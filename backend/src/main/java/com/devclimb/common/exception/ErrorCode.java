@@ -51,7 +51,6 @@ public enum ErrorCode {
 	ROLE_NAME_TAKEN(HttpStatus.CONFLICT, "This community already has a role with this name."),
 	ROLE_COLOR_INVALID(HttpStatus.BAD_REQUEST, "Use a hex color like #4AD08A."),
 	ROLE_PROTECTED(HttpStatus.FORBIDDEN, "The Owner and Member roles cannot be changed, deleted or assigned this way."),
-	ROLE_LIMIT_REACHED(HttpStatus.CONFLICT, "A community can have at most 25 custom roles."),
 	MEMBER_NOT_FOUND(HttpStatus.NOT_FOUND, "This person is not a member of this community."),
 	MEMBER_PROTECTED(HttpStatus.FORBIDDEN, "The owner and yourself cannot be changed or removed here."),
 	CONTEST_NOT_FOUND(HttpStatus.NOT_FOUND, "This contest does not exist."),

@@ -27,10 +27,10 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.test.util.ReflectionTestUtils;
 
-import com.devclimb.attachment.Attachment;
-import com.devclimb.attachment.AttachmentRepository;
-import com.devclimb.attachment.AttachmentRequest;
-import com.devclimb.attachment.AttachmentType;
+import com.devclimb.upload.Attachment;
+import com.devclimb.upload.AttachmentRepository;
+import com.devclimb.upload.AttachmentRequest;
+import com.devclimb.upload.AttachmentType;
 import com.devclimb.auth.AuthenticationService;
 import com.devclimb.common.exception.ApiException;
 import com.devclimb.common.exception.ErrorCode;
@@ -111,11 +111,11 @@ class PostServiceTest {
 	}
 
 	private AttachmentRequest image() {
-		return new AttachmentRequest(IMAGE_URL, "photo.png", 1000, "image/png");
+		return new AttachmentRequest(IMAGE_URL, "photo.png", 1000);
 	}
 
 	private AttachmentRequest file() {
-		return new AttachmentRequest(FILE_URL, "notes.pdf", 2000, "application/pdf");
+		return new AttachmentRequest(FILE_URL, "notes.pdf", 2000);
 	}
 
 	@Test
@@ -166,7 +166,6 @@ class PostServiceTest {
 		assertThat(attachment.getType()).isEqualTo(AttachmentType.FILE);
 		assertThat(attachment.getName()).isEqualTo("notes.pdf");
 		assertThat(attachment.getSize()).isEqualTo(2000L);
-		assertThat(attachment.getContentType()).isEqualTo("application/pdf");
 	}
 
 	@Test
@@ -242,7 +241,7 @@ class PostServiceTest {
 		givenActiveMember();
 		when(postAttachmentUploadService.isOwnUploadedUrl(AUTHOR_ID, IMAGE_URL)).thenReturn(true);
 
-		AttachmentRequest zeroSize = new AttachmentRequest(IMAGE_URL, "photo.png", 0, "image/png");
+		AttachmentRequest zeroSize = new AttachmentRequest(IMAGE_URL, "photo.png", 0);
 
 		assertErrorCode(() -> postService.create(firebaseUser(), COMMUNITY_ID, request(zeroSize)),
 				ErrorCode.ATTACHMENT_INVALID);
@@ -256,12 +255,11 @@ class PostServiceTest {
 		when(postAttachmentUploadService.isOwnUploadedUrl(AUTHOR_ID, IMAGE_URL)).thenReturn(true);
 		when(postAttachmentUploadService.typeOfUploadedUrl(IMAGE_URL)).thenReturn(AttachmentType.IMAGE);
 
-		postService.create(firebaseUser(), COMMUNITY_ID, request(new AttachmentRequest(IMAGE_URL, "  ", 10, null)));
+		postService.create(firebaseUser(), COMMUNITY_ID, request(new AttachmentRequest(IMAGE_URL, "  ", 10)));
 
 		ArgumentCaptor<List<Attachment>> saved = ArgumentCaptor.forClass(List.class);
 		verify(attachmentRepository).saveAll(saved.capture());
 		assertThat(saved.getValue().get(0).getName()).isEqualTo("file");
-		assertThat(saved.getValue().get(0).getContentType()).isEqualTo("application/octet-stream");
 	}
 
 	@Test
@@ -314,10 +312,8 @@ class PostServiceTest {
 	void feedSplitsAttachmentsIntoImagesAndFiles() {
 		PostDTO listed = new PostDTO(100, COMMUNITY_ID, AUTHOR_ID, "user1", null, "Title", "Body", null, null, false);
 		when(postRepository.findFeedPage(any(), any(), any())).thenReturn(List.of(listed));
-		Attachment imageAttachment = new Attachment(100, IMAGE_URL, AttachmentType.IMAGE, "photo.png", 1000L,
-				"image/png");
-		Attachment fileAttachment = new Attachment(100, FILE_URL, AttachmentType.FILE, "notes.pdf", 2000L,
-				"application/pdf");
+		Attachment imageAttachment = new Attachment(100, IMAGE_URL, AttachmentType.IMAGE, "photo.png", 1000L);
+		Attachment fileAttachment = new Attachment(100, FILE_URL, AttachmentType.FILE, "notes.pdf", 2000L);
 		when(attachmentRepository.findByPostIdInOrderByIdAsc(any()))
 				.thenReturn(List.of(imageAttachment, fileAttachment));
 

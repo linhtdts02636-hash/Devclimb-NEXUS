@@ -1,4 +1,4 @@
-package com.devclimb.attachment;
+package com.devclimb.upload;
 
 import java.time.Instant;
 
@@ -43,9 +43,6 @@ public class Attachment {
 	@Column(name = "atta_size")
 	private Long size;
 
-	@Column(name = "atta_contenttype", length = 100)
-	private String contentType;
-
 	@Generated(event = EventType.INSERT)
 	@Column(name = "atta_createdat", insertable = false, updatable = false)
 	private Instant createdAt;
@@ -53,13 +50,12 @@ public class Attachment {
 	protected Attachment() {
 	}
 
-	public Attachment(Integer postId, String url, AttachmentType type, String name, Long size, String contentType) {
+	public Attachment(Integer postId, String url, AttachmentType type, String name, Long size) {
 		this.postId = postId;
 		this.url = url;
 		this.type = type;
 		this.name = name;
 		this.size = size;
-		this.contentType = contentType;
 	}
 
 	public Integer getId() {
@@ -84,9 +80,5 @@ public class Attachment {
 
 	public Long getSize() {
 		return size;
-	}
-
-	public String getContentType() {
-		return contentType;
 	}
 }

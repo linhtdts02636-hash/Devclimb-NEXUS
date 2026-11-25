@@ -35,7 +35,7 @@ const deleteError = ref('')
 onMounted(async () => {
   try {
     const loadedCommunity = await fetchCommunity(communityName)
-    if (!loadedCommunity.isOwner) {
+    if (!loadedCommunity.membership?.isOwner) {
       router.replace(`/community/${communityName}`)
       return
     }

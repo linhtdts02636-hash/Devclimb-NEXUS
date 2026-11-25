@@ -23,10 +23,10 @@ Mã nguồn nằm trong `backend/src/main/java/com/devclimb/`. Mỗi package là
 | `community` | Cộng đồng, thành viên, tham gia/rời |
 | `role` | Vai trò tùy chỉnh và quyền (`CommunityPermission`) |
 | `moderation` | Cảnh cáo, cấm, giới hạn cảnh cáo |
-| `post`, `attachment`, `reaction` | Bài viết, file đính kèm, cảm xúc |
+| `post`, `reaction` | Bài viết, cảm xúc |
 | `puzzle`, `testcase`, `language`, `ptag`, `submission`, `judge0` | Bài toán, ngôn ngữ, nộp bài và chấm |
 | `contest` | Cuộc thi |
-| `upload` | Tạo presigned URL cho R2 |
+| `upload` | Tạo presigned URL cho R2, và các lớp file đính kèm của bài viết (`Attachment*`) |
 | `common` | Lỗi (`ErrorCode`, `ApiException`), bảo mật, cấu hình |
 
 Các package `announcement`, `appeal`, `comment`, `ctag`, `notification`, `trophy`, `warn` hiện chưa có controller, tức chưa có API cho chúng.
@@ -81,7 +81,7 @@ Lỗi xác thực: `MISSING_TOKEN` (401), `INVALID_TOKEN` (401), `EMAIL_NOT_VERI
 
 ### Phân quyền trong cộng đồng
 - Owner có mọi quyền và không thể bị cảnh cáo, cấm hay kick.
-- Thành viên khác nhận quyền từ các vai trò được gán. Vai trò mặc định tên `Member`. Vai trò `Owner` và `Member` không sửa hay xóa được. Mỗi cộng đồng có tối đa 25 vai trò tùy chỉnh.
+- Thành viên khác nhận quyền từ các vai trò được gán. Vai trò mặc định tên `Member`. Vai trò `Owner` và `Member` không sửa hay xóa được.
 - Người không còn là thành viên hoặc đang bị cấm thì không có quyền nào.
 - `CommunityAccessService` là nơi kiểm tra quyền.
 
@@ -115,7 +115,7 @@ Tiền tố chung `/api`. Mọi endpoint cần token. Lỗi trả về JSON, xem
 | POST | `/api/communities` | đăng nhập | Tạo cộng đồng, người tạo thành owner. Body xem mục 6 |
 | GET | `/api/communities?ids=1,2` | đăng nhập | Lấy cộng đồng theo danh sách id, tối đa 20 id (quá thì `TOO_MANY_IDS`). Chỉ trả cộng đồng người xem được xem |
 | GET | `/api/communities/mine` | đăng nhập | Cộng đồng đã tham gia |
-| GET | `/api/communities/{name}` | xem được | Chi tiết, kèm danh sách quyền của người xem |
+| GET | `/api/communities/{name}` | xem được | Chi tiết. Trường `membership` là quan hệ của người xem với cộng đồng: `isMember`, `isOwner`, `isBanned` và `permissions` (danh sách quyền) |
 | PATCH | `/api/communities/{name}` | owner | Sửa tên, mô tả, hiển thị, ảnh, banner |
 | DELETE | `/api/communities/{name}` | owner | Xóa. Body `{confirmName}` phải đúng tên cộng đồng, sai thì trả `DELETE_CONFIRMATION_MISMATCH` |
 | GET | `/api/communities/{name}/members` | xem được | Danh sách thành viên |
@@ -223,7 +223,7 @@ Nội dung request:
 | --- | --- |
 | `POST /api/communities` | `{name, shoutout, isPublic, imageUrl, bannerUrl}` |
 | `PATCH /api/communities/{name}` | Cùng 5 trường trên. `name` để null thì giữ tên cũ |
-| `POST /api/communities/{id}/posts` | `{title, content, attachments: [{url, name, size, contentType}]}` |
+| `POST /api/communities/{id}/posts` | `{title, content, attachments: [{url, name, size}]}` |
 | `PUT /api/posts/{id}` | `{title, content}` |
 | `POST`, `PATCH /api/communities/{name}/roles` | `{name, color, permissions: ["PIN_POSTS", …]}` |
 
@@ -233,9 +233,9 @@ Luật kiểm tra:
 - Đổi tên: link cũ theo tên cũ sẽ không còn tìm thấy cộng đồng. Hệ thống không lưu lịch sử tên.
 - Mô tả (`shoutout`): tối đa 300 ký tự, rỗng thì lưu null.
 - Ảnh và banner: chỉ nhận URL do chính hệ thống cấp, nằm dưới thư mục `communities/`. URL khác bị từ chối bằng `IMAGE_URL_INVALID`.
-- Xóa cộng đồng: xóa theo thứ tự khiếu nại, cảnh cáo cũ, cảnh cáo của cộng đồng (`c_warn`), bài nộp, thành tích, cuộc thi, bài toán, vai trò tùy chỉnh, rồi dòng cộng đồng.
+- Xóa cộng đồng: xóa theo thứ tự khiếu nại, cảnh cáo cũ, cảnh cáo của cộng đồng (`cwarn`), bài nộp, thành tích, cuộc thi, bài toán, vai trò tùy chỉnh, rồi dòng cộng đồng.
 - Bài viết: nội dung bắt buộc, tiêu đề tối đa 255 ký tự. Người bị cấm tạo bài nhận `USER_BANNED`, người không phải thành viên nhận `NOT_A_MEMBER`. Mọi file đính kèm được kiểm tra trước khi lưu, một file bị từ chối thì không lưu bài nào. File không phải ảnh cần `ATTACH_FILES`, ảnh thì thành viên nào cũng đính kèm được.
-- Vai trò: tên 1 đến 50 ký tự, không trùng `Owner` hoặc `Member` (không phân biệt hoa thường), không trùng vai trò khác trong cộng đồng. Màu dạng `#RRGGBB`. Quyền không tồn tại thì `PERMISSION_UNKNOWN`. Tối đa 25 vai trò tùy chỉnh.
+- Vai trò: tên 1 đến 50 ký tự, không trùng `Owner` hoặc `Member` (không phân biệt hoa thường), không trùng vai trò khác trong cộng đồng. Màu dạng `#RRGGBB`. Quyền không tồn tại thì `PERMISSION_UNKNOWN`.
 
 ### Puzzle
 

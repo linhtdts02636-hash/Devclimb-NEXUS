@@ -48,27 +48,27 @@ onBeforeUnmount(() => {
 <template>
   <div ref="rootElement" class="actions">
     <RouterLink
-      v-if="community.permissions?.includes('CREATE_PUZZLES') && activeTab === 'puzzles'"
+      v-if="community.membership?.permissions?.includes('CREATE_PUZZLES') && activeTab === 'puzzles'"
       class="btn p"
       :to="`/community/${community.name}/puzzles/new`"
     >
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>Create puzzle
     </RouterLink>
     <RouterLink
-      v-else-if="community.permissions?.includes('RUN_CONTESTS') && activeTab === 'contests'"
+      v-else-if="community.membership?.permissions?.includes('RUN_CONTESTS') && activeTab === 'contests'"
       class="btn p"
       :to="`/community/${community.name}/contests/new`"
     >
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>Create contest
     </RouterLink>
-    <button v-else-if="community.isMember && activeTab === 'posts'" type="button" class="btn p" @click="emit('create')">
+    <button v-else-if="community.membership?.isMember && activeTab === 'posts'" type="button" class="btn p" @click="emit('create')">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>Create post
     </button>
-    <span v-else-if="community.isBanned" class="pill static" title="You cannot join or post here">Banned</span>
-    <button v-else-if="!community.isMember && community.isPublic" type="button" class="btn p" :disabled="busy" @click="emit('join')">Join</button>
+    <span v-else-if="community.membership?.isBanned" class="pill static" title="You cannot join or post here">Banned</span>
+    <button v-else-if="!community.membership?.isMember && community.isPublic" type="button" class="btn p" :disabled="busy" @click="emit('join')">Join</button>
 
-    <span v-if="community.isOwner" class="pill static">Owner</span>
-    <div v-else-if="community.isMember" class="anchor">
+    <span v-if="community.membership?.isOwner" class="pill static">Owner</span>
+    <div v-else-if="community.membership?.isMember" class="anchor">
       <button type="button" class="pill joined" aria-haspopup="menu" :aria-expanded="openMenu === 'joined'" @click.stop="toggleMenu('joined')">
         <span class="on">Joined</span><span class="off">Leave</span>
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
@@ -78,7 +78,7 @@ onBeforeUnmount(() => {
       </div>
     </div>
 
-    <RouterLink v-if="community.isOwner" class="pill icon" :to="`/community/${community.name}/settings`" aria-label="Community settings">
+    <RouterLink v-if="community.membership?.isOwner" class="pill icon" :to="`/community/${community.name}/settings`" aria-label="Community settings">
       <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3" /><path d="M19 12a7 7 0 0 0-.1-1.3l2-1.5-2-3.4-2.3.9a7 7 0 0 0-2.2-1.3L14 3h-4l-.4 2.4a7 7 0 0 0-2.2 1.3l-2.3-.9-2 3.4 2 1.5A7 7 0 0 0 5 12c0 .4 0 .9.1 1.3l-2 1.5 2 3.4 2.3-.9a7 7 0 0 0 2.2 1.3L10 21h4l.4-2.4a7 7 0 0 0 2.2-1.3l2.3.9 2-3.4-2-1.5c.1-.4.1-.9.1-1.3z" /></svg>
     </RouterLink>
 

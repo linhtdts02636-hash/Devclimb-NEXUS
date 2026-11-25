@@ -20,7 +20,6 @@ import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
-import com.devclimb.attachment.AttachmentType;
 import com.devclimb.common.config.R2Properties;
 import com.devclimb.common.exception.ApiException;
 import com.devclimb.common.exception.ErrorCode;

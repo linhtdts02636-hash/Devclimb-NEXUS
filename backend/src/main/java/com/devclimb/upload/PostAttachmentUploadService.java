@@ -7,7 +7,6 @@ import java.util.UUID;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import com.devclimb.attachment.AttachmentType;
 import com.devclimb.common.config.R2Properties;
 import com.devclimb.common.exception.ApiException;
 import com.devclimb.common.exception.ErrorCode;

@@ -60,15 +60,15 @@ let toastTimer = null
 
 // Chủ cộng đồng, cùng bất kỳ ai có vai trò cấp quyền Pin posts, Remove posts and comments hoặc Manage members.
 const moderators = computed(() => members.value.filter((member) => member.isModerator))
-const canPinPosts = computed(() => Boolean(community.value?.permissions?.includes('PIN_POSTS')))
-const canRemoveContent = computed(() => Boolean(community.value?.permissions?.includes('REMOVE_CONTENT')))
-const canAttachFiles = computed(() => Boolean(community.value?.permissions?.includes('ATTACH_FILES')))
-const canWarnMembers = computed(() => Boolean(community.value?.permissions?.includes('WARN_MEMBERS')))
-const canBanMembers = computed(() => Boolean(community.value?.permissions?.includes('BAN_MEMBERS')))
-const canManageMembers = computed(() => Boolean(community.value?.permissions?.includes('MANAGE_MEMBERS')))
+const canPinPosts = computed(() => Boolean(community.value?.membership?.permissions?.includes('PIN_POSTS')))
+const canRemoveContent = computed(() => Boolean(community.value?.membership?.permissions?.includes('REMOVE_CONTENT')))
+const canAttachFiles = computed(() => Boolean(community.value?.membership?.permissions?.includes('ATTACH_FILES')))
+const canWarnMembers = computed(() => Boolean(community.value?.membership?.permissions?.includes('WARN_MEMBERS')))
+const canBanMembers = computed(() => Boolean(community.value?.membership?.permissions?.includes('BAN_MEMBERS')))
+const canManageMembers = computed(() => Boolean(community.value?.membership?.permissions?.includes('MANAGE_MEMBERS')))
 const currentUserId = computed(() => authStore.profile?.id ?? null)
 const isAuthenticated = computed(() => authStore.status === 'authenticated')
-const isMember = computed(() => Boolean(community.value?.isMember))
+const isMember = computed(() => Boolean(community.value?.membership?.isMember))
 const canPost = computed(() => isAuthenticated.value && isMember.value && Number.isInteger(community.value?.id))
 
 const byNewest = (first, second) => second.id - first.id
@@ -442,7 +442,7 @@ onBeforeUnmount(() => {
                 :columns="1"
                 :loading="contestsLoading"
                 :error="contestsError"
-                :editable-community-name="community.permissions?.includes('RUN_CONTESTS') ? community.name : ''"
+                :editable-community-name="community.membership?.permissions?.includes('RUN_CONTESTS') ? community.name : ''"
                 @retry="loadCommunityContests"
               />
             </div>

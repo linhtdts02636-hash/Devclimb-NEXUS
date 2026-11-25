@@ -31,7 +31,6 @@ import com.devclimb.user.User;
 @Service
 public class RoleService {
 
-	private static final int MAXIMUM_CUSTOM_ROLES = 25;
 	private static final int MAXIMUM_NAME_LENGTH = 50;
 	// Ký tự điều khiển, ký tự định dạng cùng các chữ và ký hiệu trông như khoảng trắng (Hangul filler, Braille trống) mà trim() không loại được.
 	private static final Pattern INVISIBLE_CHARACTERS = Pattern.compile("[\\p{C}\\p{Zl}\\p{Zp}\\u1160\\u115F\\u3164\\u2800]");
@@ -186,10 +185,6 @@ public class RoleService {
 		User owner = authenticationService.findCurrentUser(firebaseUser);
 		Community community = requireOwnedCommunity(communityName, owner);
 		List<Role> customRoles = roleRepository.findCustomRolesOf(community.getId());
-		if (customRoles.size() >= MAXIMUM_CUSTOM_ROLES) {
-			throw new ApiException(ErrorCode.ROLE_LIMIT_REACHED);
-		}
-
 		ValidatedRole validated = validate(request, customRoles, null);
 		Role role = roleRepository.saveAndFlush(new Role(validated.name(), validated.color(), validated.permissions()));
 		// Dòng đánh dấu của chủ cộng đồng là thứ gắn vai trò này với cộng đồng; dòng này bị ẩn khỏi danh sách và số đếm người giữ vai trò.

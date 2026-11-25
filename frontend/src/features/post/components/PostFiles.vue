@@ -2,7 +2,7 @@
 import { formatFileSize } from '../fileSize'
 
 defineProps({
-  // Phần tử dạng { url, name, size, contentType } lấy từ PostDTO.files.
+  // Phần tử dạng { url, name, size } lấy từ PostDTO.files.
   files: {
     type: Array,
     default: () => [],

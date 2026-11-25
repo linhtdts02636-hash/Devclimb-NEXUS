@@ -11,7 +11,7 @@ import jakarta.persistence.Table;
 
 // Cảnh cáo của riêng cộng đồng, khác bảng warn cũ. Hết hiệu lực khi endDate đã qua.
 @Entity
-@Table(name = "c_warn")
+@Table(name = "cwarn")
 public class CommunityWarn {
 
 	@Id

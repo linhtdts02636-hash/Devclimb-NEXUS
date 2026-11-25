@@ -3,7 +3,7 @@ package com.devclimb.post;
 import java.time.Instant;
 import java.util.List;
 
-import com.devclimb.attachment.AttachmentDTO;
+import com.devclimb.upload.AttachmentDTO;
 import com.devclimb.reaction.ReactionSummaryDTO;
 import com.devclimb.role.MemberRoleDTO;
 

@@ -10,11 +10,11 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import com.devclimb.attachment.Attachment;
-import com.devclimb.attachment.AttachmentDTO;
-import com.devclimb.attachment.AttachmentRepository;
-import com.devclimb.attachment.AttachmentRequest;
-import com.devclimb.attachment.AttachmentType;
+import com.devclimb.upload.Attachment;
+import com.devclimb.upload.AttachmentDTO;
+import com.devclimb.upload.AttachmentRepository;
+import com.devclimb.upload.AttachmentRequest;
+import com.devclimb.upload.AttachmentType;
 import com.devclimb.auth.AuthenticationService;
 import com.devclimb.common.exception.ApiException;
 import com.devclimb.common.exception.ErrorCode;
@@ -40,7 +40,6 @@ public class PostService {
 	private static final int PAGE_SIZE = 20;
 	private static final int MAXIMUM_ATTACHMENTS = 10;
 	private static final int MAXIMUM_ATTACHMENT_NAME_LENGTH = 255;
-	private static final int MAXIMUM_CONTENT_TYPE_LENGTH = 100;
 
 	private final PostRepository postRepository;
 	private final CommunityRepository communityRepository;
@@ -183,7 +182,7 @@ public class PostService {
 	}
 
 	private boolean isImage(Attachment attachment) {
-		return attachment.getType() == AttachmentType.IMAGE || attachment.getType() == AttachmentType.GIF;
+		return attachment.getType() == AttachmentType.IMAGE;
 	}
 
 	private List<AttachmentRequest> requireValidAttachments(User author, Integer communityId,
@@ -218,15 +217,8 @@ public class PostService {
 		if (name.length() > MAXIMUM_ATTACHMENT_NAME_LENGTH) {
 			name = name.substring(0, MAXIMUM_ATTACHMENT_NAME_LENGTH);
 		}
-		String contentType = request.contentType() == null ? "" : request.contentType().strip();
-		if (contentType.isEmpty()) {
-			contentType = "application/octet-stream";
-		}
-		if (contentType.length() > MAXIMUM_CONTENT_TYPE_LENGTH) {
-			contentType = contentType.substring(0, MAXIMUM_CONTENT_TYPE_LENGTH);
-		}
 		return new Attachment(post.getId(), request.url(),
-				postAttachmentUploadService.typeOfUploadedUrl(request.url()), name, request.size(), contentType);
+				postAttachmentUploadService.typeOfUploadedUrl(request.url()), name, request.size());
 	}
 
 	private PostDTO withAuthorRole(PostDTO post, Integer viewerId) {

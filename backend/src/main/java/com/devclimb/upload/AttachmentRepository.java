@@ -1,4 +1,4 @@
-package com.devclimb.attachment;
+package com.devclimb.upload;
 
 import java.util.Collection;
 import java.util.List;

@@ -1,7 +1,7 @@
 import { apiClient } from '../../config/apiClient'
 
 // Tiêu đề không bắt buộc; backend sẽ trim và lưu null nếu để trống.
-// attachments: [{ url, name, size, contentType }] đã được upload lên R2 bằng uploadPostAttachment.
+// attachments: [{ url, name, size }] đã được upload lên R2 bằng uploadPostAttachment.
 export async function createPost(communityId, { title, content, attachments = [] }) {
   const { data } = await apiClient.post(`/communities/${communityId}/posts`, { title, content, attachments })
   return data
@@ -21,7 +21,7 @@ export async function uploadPostAttachment(communityId, file) {
   if (!uploadResponse.ok) {
     throw new Error(`Uploading ${file.name} failed.`)
   }
-  return { url: publicUrl, name: file.name, size: file.size, contentType }
+  return { url: publicUrl, name: file.name, size: file.size }
 }
 
 // Trả về { posts, nextCursor }. Truyền nextCursor của trang trước làm `before` để lấy trang kế; null nghĩa là đã hết bài.

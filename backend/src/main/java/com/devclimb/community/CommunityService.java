@@ -214,7 +214,7 @@ public class CommunityService {
 	private CommunityDTO requireVisibleCommunityView(String name, User user) {
 		CommunityDTO community = communityRepository.findViewableByName(name, user.getId())
 				.orElseThrow(() -> new ApiException(ErrorCode.COMMUNITY_NOT_FOUND));
-		if (!community.isPublic() && !community.isMember()) {
+		if (!community.isPublic() && !community.membership().isMember()) {
 			throw new ApiException(ErrorCode.COMMUNITY_NOT_FOUND);
 		}
 		return community;
