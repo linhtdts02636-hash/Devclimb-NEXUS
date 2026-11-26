@@ -12,6 +12,7 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import java.util.List;
 import java.util.Optional;
 
 import org.junit.jupiter.api.BeforeEach;
@@ -20,6 +21,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.test.util.ReflectionTestUtils;
 
 import com.devclimb.auth.AuthenticationService;
 import com.devclimb.common.config.R2Properties;
@@ -171,5 +173,89 @@ class CommunityServiceTest {
 
 		assertErrorCode(() -> communityService.update(firebaseUser(), COMMUNITY_NAME, request),
 				ErrorCode.COMMUNITY_FORBIDDEN);
+	}
+
+	@Test
+	void create_normalizesNameAndAssignsOwnerRole() {
+		when(communityRepository.existsByName("algo-club")).thenReturn(false);
+		when(communityRepository.saveAndFlush(any(Community.class))).thenAnswer(inv -> {
+			Community saved = inv.getArgument(0);
+			ReflectionTestUtils.setField(saved, "id", 99);
+			return saved;
+		});
+
+		CommunityDTO created = communityService.create(firebaseUser(),
+				new CreateCommunityRequest("  Algo-Club  ", "  Learn together  ", true,
+						"https://cdn.example.com/communities/5/icon.png", null));
+
+		assertThat(created.name()).isEqualTo("algo-club");
+		assertThat(created.shoutout()).isEqualTo("Learn together");
+		assertThat(created.membership().isOwner()).isTrue();
+		verify(roleService).assignOwnerRole(USER_ID, 99);
+	}
+
+	@Test
+	void create_rejectsInvalidNameDuplicateNameLongShoutoutAndExternalImage() {
+		assertErrorCode(() -> communityService.create(firebaseUser(),
+				new CreateCommunityRequest("-bad-", null, true, null, null)), ErrorCode.COMMUNITY_NAME_INVALID);
+
+		when(communityRepository.existsByName("taken")).thenReturn(true);
+		assertErrorCode(() -> communityService.create(firebaseUser(),
+				new CreateCommunityRequest("taken", null, true, null, null)), ErrorCode.COMMUNITY_NAME_TAKEN);
+
+		when(communityRepository.existsByName("valid-name")).thenReturn(false);
+		assertErrorCode(() -> communityService.create(firebaseUser(),
+				new CreateCommunityRequest("valid-name", "a".repeat(301), true, null, null)),
+				ErrorCode.COMMUNITY_SHOUTOUT_TOO_LONG);
+
+		assertErrorCode(() -> communityService.create(firebaseUser(),
+				new CreateCommunityRequest("valid-name", null, true, "https://evil.example.com/a.png", null)),
+				ErrorCode.IMAGE_URL_INVALID);
+	}
+
+	@Test
+	void get_hidesPrivateCommunityFromNonMembers() {
+		CommunityDTO privateView = CommunityDTO.of(community(20, "secret", false, 3), 1, false, false);
+		when(communityRepository.findViewableByName("secret", USER_ID)).thenReturn(Optional.of(privateView));
+
+		assertErrorCode(() -> communityService.get(firebaseUser(), "secret"), ErrorCode.COMMUNITY_NOT_FOUND);
+	}
+
+	@Test
+	void listByIds_returnsEmptyForEmptyListAndRejectsOverLimit() {
+		assertThat(communityService.listByIds(firebaseUser(), List.of())).isEmpty();
+
+		List<Integer> tooMany = java.util.stream.IntStream.rangeClosed(1, 21).boxed().toList();
+		assertErrorCode(() -> communityService.listByIds(firebaseUser(), tooMany), ErrorCode.TOO_MANY_IDS);
+	}
+
+	@Test
+	void update_allowsOwnerToRenameAndUpdateFields() {
+		givenMembership(membership(USER_ID, COMMUNITY_ID, true));
+		when(communityRepository.existsByName("new-algo")).thenReturn(false);
+		when(userCommunityRepository.countByIdCommunityIdAndMemberTrue(COMMUNITY_ID)).thenReturn(4L);
+
+		CommunityDTO updated = communityService.update(firebaseUser(), COMMUNITY_NAME,
+				new UpdateCommunityRequest("new-algo", "Updated", false, null, null));
+
+		assertThat(updated.name()).isEqualTo("new-algo");
+		assertThat(updated.shoutout()).isEqualTo("Updated");
+		assertThat(updated.isPublic()).isFalse();
+		assertThat(updated.memberCount()).isEqualTo(4);
+	}
+
+	@Test
+	void delete_requiresOwnerAndExactConfirmationBeforeCascading() {
+		givenMembership(membership(USER_ID, COMMUNITY_ID, false));
+		assertErrorCode(() -> communityService.delete(firebaseUser(), COMMUNITY_NAME,
+				new DeleteCommunityRequest(COMMUNITY_NAME)), ErrorCode.COMMUNITY_FORBIDDEN);
+
+		givenMembership(membership(USER_ID, COMMUNITY_ID, true));
+		assertErrorCode(() -> communityService.delete(firebaseUser(), COMMUNITY_NAME,
+				new DeleteCommunityRequest("wrong")), ErrorCode.DELETE_CONFIRMATION_MISMATCH);
+
+		communityService.delete(firebaseUser(), COMMUNITY_NAME, new DeleteCommunityRequest(COMMUNITY_NAME));
+		verify(roleService).deleteCustomRolesOf(COMMUNITY_ID);
+		verify(communityRepository).deleteCommunityRow(COMMUNITY_ID);
 	}
 }

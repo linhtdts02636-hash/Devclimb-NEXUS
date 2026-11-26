@@ -7,4 +7,11 @@ export default defineConfig({
   server: {
     proxy: { '/api': 'http://localhost:8080' },
   },
+  test: {
+    coverage: {
+      provider: 'v8',
+      reporter: ['text', 'html'],
+      exclude: ['src/main.js', 'src/sample/**', 'src/**/__tests__/**'],
+    },
+  },
 })
