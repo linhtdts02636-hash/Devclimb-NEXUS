@@ -1,0 +1,83 @@
+package com.devclimb.moderation;
+
+import java.util.List;
+
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import com.devclimb.auth.AuthenticationService;
+import com.devclimb.common.exception.ApiException;
+import com.devclimb.common.exception.ErrorCode;
+import com.devclimb.common.security.AuthenticatedFirebaseUser;
+import com.devclimb.community.BannedMemberDTO;
+import com.devclimb.community.Community;
+import com.devclimb.community.CommunityRepository;
+import com.devclimb.community.UserCommunity;
+import com.devclimb.community.UserCommunityId;
+import com.devclimb.community.UserCommunityRepository;
+import com.devclimb.role.CommunityAccessService;
+import com.devclimb.role.CommunityPermission;
+import com.devclimb.role.RoleService;
+import com.devclimb.user.User;
+
+@Service
+public class BanService {
+
+	private final CommunityRepository communityRepository;
+	private final UserCommunityRepository userCommunityRepository;
+	private final AuthenticationService authenticationService;
+	private final CommunityAccessService communityAccessService;
+	private final RoleService roleService;
+
+	public BanService(CommunityRepository communityRepository, UserCommunityRepository userCommunityRepository,
+			AuthenticationService authenticationService, CommunityAccessService communityAccessService,
+			RoleService roleService) {
+		this.communityRepository = communityRepository;
+		this.userCommunityRepository = userCommunityRepository;
+		this.authenticationService = authenticationService;
+		this.communityAccessService = communityAccessService;
+		this.roleService = roleService;
+	}
+
+	@Transactional
+	public void ban(AuthenticatedFirebaseUser firebaseUser, String communityName, Integer targetUserId) {
+		User actor = authenticationService.findCurrentUser(firebaseUser);
+		Community community = findActiveCommunity(communityName);
+		UserCommunity target = communityAccessService.requireModerationOver(actor.getId(), community.getId(),
+				targetUserId, CommunityPermission.BAN_MEMBERS);
+		banMember(target);
+	}
+
+	// Cũng được WarnService gọi khi số cảnh cáo còn hiệu lực vượt giới hạn.
+	@Transactional
+	public void banMember(UserCommunity target) {
+		target.ban();
+		userCommunityRepository.save(target);
+		roleService.clearRolesOf(target.getId().userId(), target.getId().communityId());
+	}
+
+	// Gỡ ban không đưa người đó trở lại cộng đồng; họ phải tham gia lại.
+	@Transactional
+	public void unban(AuthenticatedFirebaseUser firebaseUser, String communityName, Integer targetUserId) {
+		User actor = authenticationService.findCurrentUser(firebaseUser);
+		Community community = findActiveCommunity(communityName);
+		communityAccessService.requirePermission(actor.getId(), community.getId(), CommunityPermission.BAN_MEMBERS);
+		UserCommunity target = userCommunityRepository.findById(new UserCommunityId(targetUserId, community.getId()))
+				.filter(UserCommunity::isBanned).orElseThrow(() -> new ApiException(ErrorCode.MEMBER_NOT_BANNED));
+		target.unban();
+		userCommunityRepository.save(target);
+	}
+
+	@Transactional(readOnly = true)
+	public List<BannedMemberDTO> listBanned(AuthenticatedFirebaseUser firebaseUser, String communityName) {
+		User actor = authenticationService.findCurrentUser(firebaseUser);
+		Community community = findActiveCommunity(communityName);
+		communityAccessService.requirePermission(actor.getId(), community.getId(), CommunityPermission.BAN_MEMBERS);
+		return userCommunityRepository.findBannedMembersOf(community.getId());
+	}
+
+	private Community findActiveCommunity(String communityName) {
+		return communityRepository.findByNameAndActiveTrue(communityName)
+				.orElseThrow(() -> new ApiException(ErrorCode.COMMUNITY_NOT_FOUND));
+	}
+}

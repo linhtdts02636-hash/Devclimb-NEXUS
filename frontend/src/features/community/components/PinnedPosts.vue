@@ -1,5 +1,7 @@
 <script setup>
 import { ref, useId } from 'vue'
+import PostFiles from '../../post/components/PostFiles.vue'
+import PostImages from '../../post/components/PostImages.vue'
 
 defineProps({
   posts: { type: Array, required: true },
@@ -43,6 +45,8 @@ function toggle(postId) {
       </button>
       <div v-show="openPostIds.includes(post.id)" :id="`${idPrefix}-${post.id}`" class="body">
         <p class="text">{{ post.content }}</p>
+        <PostImages v-if="post.images?.length" :images="post.images" />
+        <PostFiles :files="post.files ?? []" />
         <button v-if="canPin" type="button" class="unpin" @click="$emit('unpin', post)">Unpin</button>
       </div>
     </div>

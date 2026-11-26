@@ -5,6 +5,8 @@ import Avatar from '../../components/common/Avatar.vue'
 import BaseModal from '../../components/common/BaseModal.vue'
 import PostComposerModal from '../../features/post/components/PostComposerModal.vue'
 import PostList from '../../features/post/components/PostList.vue'
+import PostWarnDialog from '../../features/post/components/PostWarnDialog.vue'
+import MyWarnings from '../../features/community/components/MyWarnings.vue'
 import PuzzleCatalog from '../../components/common/PuzzleCatalog.vue'
 import UserNavbar from '../../components/layouts/user/UserNavbar.vue'
 import { describeApiError } from '../../config/apiClient'
@@ -51,17 +53,21 @@ const deleteOpen = ref(false)
 const deleteTarget = ref(null)
 const deleting = ref(false)
 const deleteError = ref('')
+const warnTargetPost = ref(null)
 const toast = ref('')
 let toastTimer = null
 
 // Chủ cộng đồng, cùng bất kỳ ai có vai trò cấp quyền Pin posts, Remove posts and comments hoặc Manage members.
 const moderators = computed(() => members.value.filter((member) => member.isModerator))
-const canPinPosts = computed(() => Boolean(community.value?.permissions?.includes('PIN_POSTS')))
-const canRemoveContent = computed(() => Boolean(community.value?.permissions?.includes('REMOVE_CONTENT')))
-const canManageMembers = computed(() => Boolean(community.value?.permissions?.includes('MANAGE_MEMBERS')))
+const canPinPosts = computed(() => Boolean(community.value?.membership?.permissions?.includes('PIN_POSTS')))
+const canRemoveContent = computed(() => Boolean(community.value?.membership?.permissions?.includes('REMOVE_CONTENT')))
+const canAttachFiles = computed(() => Boolean(community.value?.membership?.permissions?.includes('ATTACH_FILES')))
+const canWarnMembers = computed(() => Boolean(community.value?.membership?.permissions?.includes('WARN_MEMBERS')))
+const canBanMembers = computed(() => Boolean(community.value?.membership?.permissions?.includes('BAN_MEMBERS')))
+const canManageMembers = computed(() => Boolean(community.value?.membership?.permissions?.includes('MANAGE_MEMBERS')))
 const currentUserId = computed(() => authStore.profile?.id ?? null)
 const isAuthenticated = computed(() => authStore.status === 'authenticated')
-const isMember = computed(() => Boolean(community.value?.isMember))
+const isMember = computed(() => Boolean(community.value?.membership?.isMember))
 const canPost = computed(() => isAuthenticated.value && isMember.value && Number.isInteger(community.value?.id))
 
 const byNewest = (first, second) => second.id - first.id
@@ -359,6 +365,7 @@ onBeforeUnmount(() => {
 
         <div class="layout">
           <section class="feed">
+            <MyWarnings v-if="isMember" :community-name="community.name" />
             <div class="tabs" role="tablist" aria-label="Community sections" @keydown="moveTabWithArrowKeys">
               <button v-for="tab in TABS" :id="`tab-${tab.id}`" :key="tab.id" type="button" role="tab" :aria-selected="activeTab === tab.id" :tabindex="activeTab === tab.id ? 0 : -1" @click="activeTab = tab.id">{{ tab.label }}</button>
             </div>
@@ -372,10 +379,12 @@ onBeforeUnmount(() => {
                 :current-user-id="currentUserId"
                 :can-remove-others="canRemoveContent"
                 :can-pin="canPinPosts"
+                :can-warn="canWarnMembers"
                 @retry="loadFeed"
                 @edit="handleEdit"
                 @delete="requestDelete"
                 @pin="togglePin"
+                @warn="warnTargetPost = $event"
               />
               <div v-if="nextCursor !== null && !postsLoading && !postsError" ref="feedEnd" class="feed-end" aria-hidden="true"></div>
               <p v-if="loadingMore" class="feed-status" role="status">Loading more posts…</p>
@@ -398,7 +407,7 @@ onBeforeUnmount(() => {
             <div v-else-if="activeTab === 'contests'" role="tabpanel" aria-labelledby="tab-contests" class="contests-tab">
               <CommunityContests
                 :community-id="community.id"
-                :editable-community-name="community.permissions?.includes('RUN_CONTESTS') ? community.name : ''"
+                :editable-community-name="community.membership?.permissions?.includes('RUN_CONTESTS') ? community.name : ''"
               />
             </div>
 
@@ -422,7 +431,7 @@ onBeforeUnmount(() => {
               </ul>
             </section>
 
-            <RoleList :community-name="community.name" :members="members" :can-manage-members="canManageMembers" @members-changed="refreshMembers" />
+            <RoleList :community-name="community.name" :members="members" :can-manage-members="canManageMembers" :can-warn-members="canWarnMembers" :can-ban-members="canBanMembers" @members-changed="refreshMembers" />
             <CommunitySideCards />
           </aside>
         </div>
@@ -435,6 +444,7 @@ onBeforeUnmount(() => {
     v-model:open="composerOpen"
     :community-id="community.id"
     :post="editingPost"
+    :can-attach-files="canAttachFiles"
     @created="handleCreated"
     @updated="handleUpdated"
   />
@@ -458,6 +468,14 @@ onBeforeUnmount(() => {
       </button>
     </template>
   </BaseModal>
+
+  <PostWarnDialog
+    v-if="community"
+    :community-name="community.name"
+    :post="warnTargetPost"
+    @close="warnTargetPost = null"
+    @warned="showToast($event)"
+  />
 
   <Transition name="toast">
     <div v-if="toast" class="toast" role="status">{{ toast }}</div>
