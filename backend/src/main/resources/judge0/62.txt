@@ -29,11 +29,37 @@ class Main {
             arguments[index] = Judge0Json.convert(values.get(index), parameterTypes[index]);
         }
 
-        Object result = method.invoke(receiver, arguments);
+        Object result;
+        try {
+            result = method.invoke(receiver, arguments);
+        } catch (java.lang.reflect.InvocationTargetException exception) {
+            Throwable cause = exception.getCause() != null ? exception.getCause() : exception;
+            printFilteredStackTrace(cause);
+            System.exit(1);
+            return;
+        }
         if (result != null) {
             System.out.print(Judge0Json.stringify(result));
         } else if (!values.isEmpty()) {
             System.out.print(Judge0Json.stringify(values.get(0)));
+        }
+    }
+
+    private static void printFilteredStackTrace(Throwable throwable) {
+        for (Throwable current = throwable; current != null; current = current.getCause()) {
+            if (current != throwable) {
+                System.err.print("Caused by: ");
+            }
+            System.err.println(current);
+            for (StackTraceElement frame : current.getStackTrace()) {
+                String className = frame.getClassName();
+                if ("Main".equals(className)
+                        || className.startsWith("java.lang.reflect.")
+                        || className.startsWith("jdk.internal.reflect.")) {
+                    continue;
+                }
+                System.err.println("\tat " + frame);
+            }
         }
     }
 }

@@ -152,6 +152,7 @@ public class SubmissionService {
 		String firstStderr = "";
 		String firstStatusDescription = "";
 
+		int userLineCount = StacktraceSanitizer.countLines(sourceCode);
 		for (int index = 0; index < results.size(); index++) {
 			JsonNode result = results.get(index);
 			Judge0Testcase testcase = context.testcases().get(index);
@@ -159,8 +160,8 @@ public class SubmissionService {
 			int statusId = status.path("id").asInt();
 			String statusDescription = textField(status, "description");
 			String stdout = Judge0Client.decodeBase64(textField(result, "stdout"));
-			String stderr = Judge0Client.decodeBase64(textField(result, "stderr"));
-			String compileOutput = Judge0Client.decodeBase64(textField(result, "compile_output"));
+			String stderr = StacktraceSanitizer.sanitize(Judge0Client.decodeBase64(textField(result, "stderr")), userLineCount);
+			String compileOutput = StacktraceSanitizer.sanitize(Judge0Client.decodeBase64(textField(result, "compile_output")), userLineCount);
 			String time = textField(result, "time");
 			Long memory = result.path("memory").isNumber() ? result.path("memory").asLong() : null;
 
