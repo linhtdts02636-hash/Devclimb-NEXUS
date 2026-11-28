@@ -1,0 +1,33 @@
+declare const require: any;
+declare const process: any;
+
+const __judge0Fs = require('fs');
+
+// Judge0 truyền mỗi testcase qua stdin; nhiều dòng nghĩa là nhiều tham số.
+function __judge0ParseArguments(raw: string): any[] {
+    const trimmed = raw.trim();
+    if (!trimmed) {
+        return [];
+    }
+    const lines = trimmed.split(/\r?\n/).filter((line) => line.trim().length > 0);
+    if (lines.length > 1) {
+        return lines.map((line) => JSON.parse(line));
+    }
+    return [JSON.parse(trimmed)];
+}
+
+const __judge0Args = __judge0ParseArguments(__judge0Fs.readFileSync(0, 'utf8'));
+try {
+    const __judge0Result = {FUNCT}(...__judge0Args);
+    if (__judge0Result !== undefined) {
+        console.log(JSON.stringify(__judge0Result));
+    } else if (__judge0Args.length) {
+        console.log(JSON.stringify(__judge0Args[0]));
+    }
+} catch (err: any) {
+    const lines = String(err && err.stack ? err.stack : err)
+        .split(/\r?\n/)
+        .filter((line) => !line.includes('node:internal/'));
+    console.error(lines.join('\n'));
+    process.exit(1);
+}

@@ -1,7 +1,7 @@
 <script setup>
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import ContestCard from '../../features/contest/components/ContestCard.vue'
-import { formatContestCountdown, toContestCard } from '../../features/contest/contestMapper'
+import { toContestCard } from '../../features/contest/contestMapper'
 
 const props = defineProps({
   items: { type: Array, default: () => [] },
@@ -30,29 +30,6 @@ onBeforeUnmount(() => {
   if (timer) window.clearInterval(timer)
 })
 
-// Chuyển đổi cuộc thi sang dạng thẻ hiển thị và tính toán countdown theo thời gian thực
-function resolveCard(contest, currentTimestamp) {
-  const card = toContestCard(contest)
-  card.countdown = formatContestCountdown(contest, currentTimestamp)
-
-  // Cập nhật trạng thái động nếu có mốc thời gian bắt đầu và kết thúc
-  const startTime = contest.startTime ? new Date(contest.startTime).getTime() : NaN
-  const endTime = contest.endTime ? new Date(contest.endTime).getTime() : NaN
-
-  if (Number.isFinite(endTime) && currentTimestamp >= endTime) {
-    card.status = 'CLOSED'
-    card.actionLabel = 'View Standings'
-  } else if (Number.isFinite(startTime) && currentTimestamp >= startTime) {
-    card.status = 'OPEN'
-    card.actionLabel = 'Join Contest'
-  } else if (Number.isFinite(startTime) && currentTimestamp < startTime) {
-    card.status = 'UPCOMING'
-    card.actionLabel = 'Register Now'
-  }
-
-  return card
-}
-
 // Lọc các cuộc thi theo từ khóa tìm kiếm (tiêu đề hoặc mô tả)
 const displayedContests = computed(() => {
   const list = Array.isArray(props.items) ? props.items : []
@@ -66,7 +43,7 @@ const displayedContests = computed(() => {
       })
     : list
 
-  return filtered.map((contest) => resolveCard(contest, now.value))
+  return filtered.map((contest) => toContestCard(contest, now.value))
 })
 </script>
 

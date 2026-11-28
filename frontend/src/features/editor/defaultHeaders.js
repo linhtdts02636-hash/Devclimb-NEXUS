@@ -11,4 +11,20 @@ class Solution {
     }
 }`,
   javascript: 'function functionHeader(arg1, arg2) {',
+  typescript: 'function functionHeader(arg1: string, arg2: string): number {',
+  php: `<?php
+
+function functionHeader($arg1, $arg2) {
+    throw new \\RuntimeException("Not implemented");
+}
+?>`,
+  cpp: `#include <bits/stdc++.h>
+using namespace std;
+
+class Solution {
+public:
+    int functionHeader(string arg1, string arg2) {
+        throw std::runtime_error("Not implemented");
+    }
+};`,
 }

@@ -1,0 +1,1124 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DevClimb — User Profile Concept</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400;500;600&family=Inter+Tight:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    /* Design tokens matching frontend/src/styles/tokens.css & base.css */
+    :root {
+      --f-head: 'Inter Tight', system-ui, sans-serif;
+      --f-mono: 'Geist Mono', ui-monospace, monospace;
+      --r-sm: 8px;
+      --r: 12px;
+      --r-lg: 16px;
+      --s-1: 4px;
+      --s-2: 8px;
+      --s-3: 12px;
+      --s-4: 16px;
+      --s-5: 24px;
+      --s-6: 32px;
+      --s-7: 48px;
+      --s-8: 72px;
+      --t-xs: 12px;
+      --t-sm: 14px;
+      --t-md: 16px;
+      --t-lg: 18px;
+      --rail: 1240px;
+      --ease: cubic-bezier(.2, .7, .2, 1);
+    }
+
+    :root[data-theme='light'] {
+      color-scheme: light;
+      --bg: #f9f9f8;
+      --s1: #ffffff;
+      --s2: #f1f1ef;
+      --s3: #e7e7e4;
+      --line: rgba(20, 20, 20, .08);
+      --line2: rgba(20, 20, 20, .14);
+      --tx: #1f1f1e;
+      --tx2: #66665f;
+      --tx3: #a3a39b;
+      --ac: #2554e8;
+      --ac-ink: #ffffff;
+      --ac-soft: rgba(37, 84, 232, .1);
+      --ok: #14804a;
+      --warn: #9a6a00;
+      --bad: #b4442c;
+      --sh-card: 0 10px 40px rgba(0, 0, 0, .08), 0 1px 2px rgba(0, 0, 0, .05);
+      --sh-in: rgba(0, 0, 0, .18);
+    }
+
+    :root[data-theme='dark'] {
+      color-scheme: dark;
+      --bg: #0d0d0c;
+      --s1: #151514;
+      --s2: #1c1c1a;
+      --s3: #262624;
+      --line: rgba(255, 255, 255, .07);
+      --line2: rgba(255, 255, 255, .13);
+      --tx: #ecebe6;
+      --tx2: #9c9b93;
+      --tx3: #5f5e58;
+      --ac: #6f93ff;
+      --ac-ink: #08122e;
+      --ac-soft: rgba(111, 147, 255, .14);
+      --ok: #4ad08a;
+      --warn: #e7b44c;
+      --bad: #f08a6c;
+      --sh-card: 0 10px 40px rgba(0, 0, 0, .5), 0 1px 2px rgba(0, 0, 0, .4);
+      --sh-in: rgba(0, 0, 0, .25);
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font: 400 var(--t-md) / 1.55 var(--f-head);
+      background: var(--bg);
+      color: var(--tx);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    h1, h2, h3, p { margin: 0; }
+    a { color: inherit; text-decoration: none; }
+    button {
+      padding: 0;
+      font: inherit;
+      color: inherit;
+      background: none;
+      border: 0;
+      cursor: pointer;
+    }
+
+    .ic {
+      width: 16px;
+      height: 16px;
+      fill: none;
+      stroke: currentColor;
+      stroke-width: 1.75;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      flex: none;
+    }
+
+    /* Buttons (base.css) */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: var(--s-2);
+      height: 40px;
+      padding: 0 var(--s-4);
+      border-radius: 10px;
+      background: var(--s2);
+      color: var(--tx);
+      font: 500 var(--t-sm) / 1 var(--f-head);
+      white-space: nowrap;
+      transition: background .2s var(--ease), transform .12s var(--ease);
+    }
+    .btn:hover { background: var(--s3); }
+    .btn:active { transform: translateY(1px); }
+    .btn.p {
+      background: var(--ac);
+      color: var(--ac-ink);
+      box-shadow: inset 0 -6px 12px var(--sh-in);
+    }
+    .btn.p:hover { background: var(--ac); filter: brightness(1.07); }
+    .btn.sm { height: 34px; padding: 0 var(--s-3); border-radius: var(--r-sm); }
+
+    /* Navbar (UserNavbar.vue + navbar.css) */
+    .navbar {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      background: color-mix(in srgb, var(--bg) 90%, transparent);
+      backdrop-filter: blur(8px);
+      border-bottom: 1px solid var(--line);
+    }
+    .navbar-inner {
+      display: flex;
+      align-items: center;
+      gap: var(--s-6);
+      max-width: var(--rail);
+      height: 68px;
+      margin: 0 auto;
+      padding: 0 var(--s-6);
+      border-inline: 1px solid var(--line);
+    }
+    .logo {
+      display: inline-flex;
+      align-items: center;
+      gap: var(--s-2);
+      font: 600 17px / 1 var(--f-head);
+      letter-spacing: -0.02em;
+    }
+    .logo-mark {
+      display: grid;
+      place-items: center;
+      width: 28px;
+      height: 28px;
+      border-radius: var(--r-sm);
+      background: var(--s2);
+      border: 1px solid var(--line2);
+      color: var(--ac);
+    }
+    .nav-search {
+      display: flex;
+      align-items: center;
+      gap: var(--s-2);
+      width: 260px;
+      height: 36px;
+      padding: 0 var(--s-3);
+      background: var(--s1);
+      border: 1px solid var(--line);
+      border-radius: var(--r-sm);
+      color: var(--tx2);
+      font-size: var(--t-sm);
+    }
+    .nav-search input {
+      width: 100%;
+      border: 0;
+      background: transparent;
+      color: var(--tx);
+      font: inherit;
+      outline: none;
+    }
+    .nav-search input::placeholder { color: var(--tx3); }
+    .links {
+      display: flex;
+      gap: var(--s-5);
+      margin: 0 0 0 auto;
+      padding: 0;
+      list-style: none;
+      font-size: var(--t-sm);
+      color: var(--tx2);
+    }
+    .links a:hover { color: var(--tx); }
+    .actions {
+      display: flex;
+      align-items: center;
+      gap: var(--s-2);
+    }
+    .theme-btn {
+      display: grid;
+      place-items: center;
+      width: 36px;
+      height: 36px;
+      border-radius: var(--r-sm);
+      background: var(--s1);
+      border: 1px solid var(--line);
+      color: var(--tx2);
+    }
+    .theme-btn:hover { color: var(--tx); background: var(--s2); }
+    .member-name {
+      font-size: var(--t-sm);
+      color: var(--tx2);
+      padding-inline: var(--s-1);
+    }
+
+    /* Main Shell (matching CommunityPage.css & PuzzlePage.vue) */
+    .shell {
+      max-width: var(--rail);
+      margin: 0 auto;
+      padding: var(--s-5) var(--s-5) var(--s-8);
+    }
+
+    /* Profile Banner + Identity Header (CommunityPage + UserProfilePage pattern) */
+    .profile-top {
+      background: var(--s1);
+      border: 1px solid var(--line2);
+      border-radius: var(--r-lg);
+      overflow: hidden;
+    }
+    .banner {
+      position: relative;
+      height: 176px;
+      background: linear-gradient(135deg, var(--ac-soft), transparent 60%), var(--s2);
+      border-bottom: 1px solid var(--line);
+      overflow: hidden;
+    }
+    .banner svg {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      opacity: .45;
+    }
+    .profile-body {
+      padding: 0 var(--s-5) var(--s-5);
+    }
+    .header-row {
+      position: relative;
+      display: flex;
+      gap: var(--s-4);
+      align-items: flex-end;
+      justify-content: space-between;
+      margin-top: -48px;
+      margin-bottom: var(--s-3);
+    }
+    .avatar-wrap {
+      display: inline-flex;
+      padding: 4px;
+      background: var(--s1);
+      border-radius: 50%;
+      box-shadow: 0 0 0 1px var(--line2);
+    }
+    .avatar {
+      width: 96px;
+      height: 96px;
+      border-radius: 50%;
+      display: grid;
+      place-items: center;
+      background: linear-gradient(135deg, var(--ac-soft), var(--s3));
+      color: var(--ac);
+      font: 600 28px / 1 var(--f-mono);
+      letter-spacing: -0.03em;
+    }
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: var(--s-2);
+      padding-top: 56px;
+    }
+    .identity-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: var(--s-3);
+    }
+    h1 {
+      font: 600 26px / 1.2 var(--f-head);
+      letter-spacing: -0.025em;
+    }
+    .handle {
+      font: 400 var(--t-sm) var(--f-mono);
+      color: var(--tx2);
+    }
+    .bio {
+      margin-top: var(--s-2);
+      max-width: 68ch;
+      color: var(--tx);
+      font-size: var(--t-md);
+    }
+    .meta-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: var(--s-4);
+      margin-top: var(--s-3);
+      font: 400 var(--t-xs) var(--f-mono);
+      color: var(--tx2);
+    }
+    .meta-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .meta-item b {
+      font-weight: 600;
+      color: var(--tx);
+    }
+    .counts {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--s-4);
+      margin-top: var(--s-3);
+      font-size: var(--t-sm);
+      color: var(--tx2);
+    }
+    .counts b {
+      font: 600 var(--t-sm) var(--f-mono);
+      color: var(--tx);
+    }
+
+    /* Tabs (CommunityPage.css .tabs) */
+    .tabs {
+      display: flex;
+      gap: var(--s-1);
+      padding: 0 var(--s-5);
+      border-top: 1px solid var(--line);
+      background: var(--s1);
+      overflow-x: auto;
+    }
+    .tabs button {
+      height: 44px;
+      padding: 0 var(--s-4);
+      font-size: var(--t-sm);
+      font-weight: 500;
+      color: var(--tx2);
+      border-bottom: 2px solid transparent;
+      white-space: nowrap;
+      transition: color .15s var(--ease), border-color .15s var(--ease);
+    }
+    .tabs button:hover { color: var(--tx); }
+    .tabs button[aria-selected='true'] {
+      color: var(--tx);
+      border-bottom-color: var(--ac);
+    }
+    .tab-count {
+      margin-left: 6px;
+      font: 500 var(--t-xs) var(--f-mono);
+      color: var(--tx3);
+    }
+
+    /* Layout Grid (CommunityPage.css .layout style) */
+    .layout {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 340px;
+      gap: var(--s-5);
+      align-items: start;
+      margin-top: var(--s-5);
+    }
+    .stack {
+      display: flex;
+      flex-direction: column;
+      gap: var(--s-5);
+    }
+    .card {
+      background: var(--s1);
+      border: 1px solid var(--line2);
+      border-radius: var(--r);
+      padding: var(--s-4) var(--s-5);
+    }
+    .card-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--s-2);
+      padding-bottom: var(--s-3);
+      border-bottom: 1px solid var(--line);
+      margin-bottom: var(--s-4);
+    }
+    .card-title {
+      display: inline-flex;
+      align-items: center;
+      gap: var(--s-2);
+      font: 600 var(--t-md) / 1.3 var(--f-head);
+      letter-spacing: -0.01em;
+    }
+    .mono-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 3px 10px;
+      border-radius: 999px;
+      background: var(--s2);
+      border: 1px solid var(--line);
+      font: 500 var(--t-xs) var(--f-mono);
+      color: var(--tx2);
+    }
+    .mono-pill.ok {
+      color: var(--ok);
+      border-color: color-mix(in srgb, var(--ok) 30%, transparent);
+      background: color-mix(in srgb, var(--ok) 10%, transparent);
+    }
+
+    /* Quick Stat Strip */
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: var(--s-3);
+    }
+    .stat-box {
+      background: var(--s1);
+      border: 1px solid var(--line2);
+      border-radius: var(--r);
+      padding: var(--s-4);
+    }
+    .stat-label {
+      font: 500 var(--t-xs) var(--f-mono);
+      color: var(--tx2);
+      text-transform: uppercase;
+      letter-spacing: .04em;
+    }
+    .stat-value {
+      margin-top: var(--s-2);
+      font: 600 24px / 1.1 var(--f-mono);
+      letter-spacing: -0.03em;
+    }
+    .stat-sub {
+      margin-top: 6px;
+      font-size: var(--t-xs);
+      color: var(--tx2);
+    }
+
+    /* Heatmap */
+    .heatmap-wrap { overflow-x: auto; }
+    .heatmap-inner { min-width: 620px; }
+    .months {
+      display: flex;
+      justify-content: space-between;
+      padding-left: 34px;
+      margin-bottom: 6px;
+      font: 400 11px var(--f-mono);
+      color: var(--tx3);
+    }
+    .heatmap-grid-row { display: flex; gap: var(--s-2); }
+    .weekdays {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 2px 0;
+      font: 400 10px var(--f-mono);
+      color: var(--tx3);
+      width: 26px;
+    }
+    .cells {
+      flex: 1;
+      display: grid;
+      grid-template-rows: repeat(7, 11px);
+      grid-auto-flow: column;
+      gap: 3px;
+    }
+    .cell {
+      width: 11px;
+      height: 11px;
+      border-radius: 2px;
+      background: var(--s2);
+    }
+    .cell.l1 { background: color-mix(in srgb, var(--ok) 28%, var(--s2)); }
+    .cell.l2 { background: color-mix(in srgb, var(--ok) 55%, var(--s2)); }
+    .cell.l3 { background: color-mix(in srgb, var(--ok) 78%, var(--s2)); }
+    .cell.l4 { background: var(--ok); }
+    .heatmap-foot {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-top: var(--s-3);
+      font: 400 var(--t-xs) var(--f-mono);
+      color: var(--tx2);
+    }
+    .legend {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    /* Language Breakdown (6 supported languages) */
+    .lang-list {
+      display: flex;
+      flex-direction: column;
+      gap: var(--s-3);
+    }
+    .lang-row {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .lang-meta {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: var(--t-sm);
+    }
+    .lang-name {
+      display: inline-flex;
+      align-items: center;
+      gap: var(--s-2);
+      font-weight: 500;
+    }
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+    }
+    .lang-count {
+      font: 500 var(--t-xs) var(--f-mono);
+      color: var(--tx2);
+    }
+    .bar-track {
+      height: 6px;
+      border-radius: 999px;
+      background: var(--s2);
+      overflow: hidden;
+    }
+    .bar-fill {
+      height: 100%;
+      border-radius: 999px;
+    }
+
+    /* Difficulty Badges (PuzzleCard.vue / ContestCard.vue) */
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 2px 9px;
+      border-radius: 999px;
+      font: 600 11px / 1.4 var(--f-mono);
+      text-transform: uppercase;
+      letter-spacing: .04em;
+    }
+    .badge.easy {
+      color: var(--ok);
+      background: color-mix(in srgb, var(--ok) 14%, transparent);
+    }
+    .badge.medium {
+      color: var(--warn);
+      background: color-mix(in srgb, var(--warn) 14%, transparent);
+    }
+    .badge.hard {
+      color: var(--bad);
+      background: color-mix(in srgb, var(--bad) 14%, transparent);
+    }
+
+    /* Solved Puzzles Grid (PuzzleCard.vue look) */
+    .section-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--s-3);
+    }
+    .filter-chips {
+      display: flex;
+      gap: var(--s-2);
+      flex-wrap: wrap;
+    }
+    .chip {
+      height: 30px;
+      padding: 0 var(--s-3);
+      border-radius: 999px;
+      font: 500 var(--t-xs) var(--f-head);
+      color: var(--tx2);
+      background: var(--s2);
+      border: 1px solid var(--line);
+    }
+    .chip.active {
+      color: var(--tx);
+      border-color: var(--ac);
+      background: var(--ac-soft);
+    }
+    .puzzle-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: var(--s-4);
+    }
+    .puzzle-card {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: var(--s-3);
+      padding: var(--s-4);
+      background: var(--s1);
+      border: 1px solid var(--line2);
+      border-radius: var(--r);
+      transition: border-color .15s var(--ease);
+    }
+    .puzzle-card:hover { border-color: var(--tx2); }
+    .puzzle-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--s-2);
+    }
+    .puzzle-title {
+      font: 600 var(--t-md) / 1.35 var(--f-head);
+      letter-spacing: -0.01em;
+    }
+    .puzzle-desc {
+      margin-top: 4px;
+      font-size: var(--t-sm);
+      color: var(--tx2);
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+    .tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .tag {
+      padding: 2px 8px;
+      border-radius: 6px;
+      background: var(--s2);
+      font: 400 var(--t-xs) var(--f-mono);
+      color: var(--tx2);
+    }
+    .puzzle-foot {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding-top: var(--s-3);
+      border-top: 1px solid var(--line);
+      font: 400 var(--t-xs) var(--f-mono);
+      color: var(--tx2);
+    }
+
+    /* Recent Submissions / Communities Sidebar */
+    .list-rows {
+      display: flex;
+      flex-direction: column;
+      gap: var(--s-3);
+    }
+    .list-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--s-3);
+      padding: var(--s-3);
+      border-radius: var(--r-sm);
+      background: var(--s2);
+      border: 1px solid var(--line);
+    }
+    .list-row-title {
+      font: 500 var(--t-sm) / 1.3 var(--f-head);
+    }
+    .list-row-sub {
+      font: 400 var(--t-xs) var(--f-mono);
+      color: var(--tx2);
+      margin-top: 2px;
+    }
+
+    /* Tab Panels */
+    .tab-panel { display: none; }
+    .tab-panel.active { display: block; }
+
+    @media (max-width: 980px) {
+      .layout { grid-template-columns: 1fr; }
+      .stats-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .links { display: none; }
+    }
+    @media (max-width: 640px) {
+      .puzzle-grid { grid-template-columns: 1fr; }
+      .header-row { flex-direction: column; align-items: flex-start; }
+      .header-actions { padding-top: 0; }
+      .nav-search { display: none; }
+    }
+  </style>
+</head>
+<body>
+  <!-- Matches UserNavbar.vue -->
+  <header class="navbar">
+    <div class="navbar-inner">
+      <a class="logo" href="#">
+        <span class="logo-mark">
+          <svg class="ic" viewBox="0 0 24 24"><path d="m8 8-4 4 4 4M16 8l4 4-4 4" /></svg>
+        </span>
+        <span>DevClimb</span>
+      </a>
+
+      <div class="nav-search">
+        <svg class="ic" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>
+        <input type="search" placeholder="Search puzzles, communities..." />
+      </div>
+
+      <ul class="links">
+        <li><a href="#">Puzzles</a></li>
+        <li><a href="#">Compete</a></li>
+        <li><a href="#">Communities</a></li>
+      </ul>
+
+      <div class="actions">
+        <button class="theme-btn" id="themeBtn" type="button" title="Toggle light/dark theme" aria-label="Toggle theme">
+          <svg class="ic" viewBox="0 0 24 24"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z" /></svg>
+        </button>
+        <span class="member-name">Alex Thorne</span>
+        <button class="btn sm" type="button">Log out</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="shell">
+    <!-- Profile Top Card (matches UserProfilePage.vue + CommunityPage.vue) -->
+    <section class="profile-top">
+      <div class="banner">
+        <svg viewBox="0 0 1200 180" preserveAspectRatio="none" aria-hidden="true">
+          <defs>
+            <pattern id="grid" width="36" height="36" patternUnits="userSpaceOnUse">
+              <path d="M 36 0 L 0 0 0 36" fill="none" stroke="currentColor" stroke-opacity="0.18" stroke-width="1" />
+            </pattern>
+          </defs>
+          <rect width="1200" height="180" fill="url(#grid)" />
+        </svg>
+      </div>
+
+      <div class="profile-body">
+        <div class="header-row">
+          <span class="avatar-wrap">
+            <span class="avatar">AT</span>
+          </span>
+
+          <div class="header-actions">
+            <button class="btn" type="button">Edit Profile</button>
+            <button class="btn p" id="followBtn" type="button">Follow</button>
+          </div>
+        </div>
+
+        <div class="identity-head">
+          <h1>Alex Thorne</h1>
+          <span class="handle">@alexthorne</span>
+        </div>
+
+        <p class="bio">
+          Systems engineer &amp; competitive programmer. Practicing graph algorithms, dynamic programming, and clean solutions across TypeScript, C++, and Python.
+        </p>
+
+        <div class="meta-row">
+          <span class="meta-item">
+            <svg class="ic" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="17" rx="2" /><path d="M8 2v4M16 2v4M3 9h18" /></svg>
+            Joined March 2023
+          </span>
+          <span class="meta-item">
+            <svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" /><path d="m8.5 12 2.4 2.4 4.6-4.8" /></svg>
+            <b>148</b> Puzzles Solved
+          </span>
+          <span class="meta-item">
+            <svg class="ic" viewBox="0 0 24 24"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0z" /></svg>
+            <b>12</b> Contests Entered
+          </span>
+        </div>
+
+        <p class="counts">
+          <span><b>142</b> Following</span>
+          <span><b id="followersCount">1,894</b> Followers</span>
+        </p>
+      </div>
+
+      <!-- CommunityPage-style Underline Tabs -->
+      <nav class="tabs" role="tablist" aria-label="Profile sections">
+        <button type="button" role="tab" aria-selected="true" data-tab="overview">Overview</button>
+        <button type="button" role="tab" aria-selected="false" data-tab="puzzles">
+          Solved Puzzles <span class="tab-count">148</span>
+        </button>
+        <button type="button" role="tab" aria-selected="false" data-tab="submissions">
+          Submissions <span class="tab-count">412</span>
+        </button>
+        <button type="button" role="tab" aria-selected="false" data-tab="contests">
+          Contests <span class="tab-count">12</span>
+        </button>
+      </nav>
+    </section>
+
+    <!-- Tab: Overview -->
+    <div class="tab-panel active" id="panel-overview">
+      <!-- Summary Stats -->
+      <section class="stats-grid" style="margin-top: var(--s-5);">
+        <div class="stat-box">
+          <div class="stat-label">Puzzles Solved</div>
+          <div class="stat-value">148</div>
+          <div class="stat-sub">52 Easy · 68 Medium · 28 Hard</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-label">Acceptance Rate</div>
+          <div class="stat-value" style="color: var(--ok);">71.4%</div>
+          <div class="stat-sub">294 accepted of 412 runs</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-label">Current Streak</div>
+          <div class="stat-value">19d</div>
+          <div class="stat-sub">Longest streak: 42 days</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-label">Best Contest Rank</div>
+          <div class="stat-value" style="color: var(--ac);">#4</div>
+          <div class="stat-sub">fpt-algo-club · Weekly #18</div>
+        </div>
+      </section>
+
+      <!-- Two-Column Layout matching CommunityPage.css -->
+      <div class="layout">
+        <div class="stack">
+          <!-- Activity Heatmap -->
+          <section class="card">
+            <div class="card-head">
+              <h2 class="card-title">
+                <svg class="ic" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="17" rx="2" /><path d="M8 2v4M16 2v4M3 9h18" /></svg>
+                Submission Activity
+              </h2>
+              <span class="mono-pill ok">412 submissions in 2026</span>
+            </div>
+
+            <div class="heatmap-wrap">
+              <div class="heatmap-inner">
+                <div class="months">
+                  <span>Jan</span><span>Feb</span><span>Mar</span><span>Apr</span><span>May</span><span>Jun</span>
+                  <span>Jul</span><span>Aug</span><span>Sep</span><span>Oct</span><span>Nov</span><span>Dec</span>
+                </div>
+                <div class="heatmap-grid-row">
+                  <div class="weekdays">
+                    <span>Mon</span>
+                    <span>Wed</span>
+                    <span>Fri</span>
+                  </div>
+                  <div class="cells" id="heatmapCells"></div>
+                </div>
+              </div>
+            </div>
+
+            <div class="heatmap-foot">
+              <span>Active 184 days this year</span>
+              <span class="legend">
+                Less
+                <span class="cell"></span>
+                <span class="cell l1"></span>
+                <span class="cell l2"></span>
+                <span class="cell l3"></span>
+                <span class="cell l4"></span>
+                More
+              </span>
+            </div>
+          </section>
+
+          <!-- Recently Solved Puzzles (PuzzleCard.vue style) -->
+          <section class="stack" style="gap: var(--s-3);">
+            <div class="section-head">
+              <h2 class="card-title">Recently Solved Puzzles</h2>
+              <div class="filter-chips">
+                <button class="chip active" type="button">All</button>
+                <button class="chip" type="button">Easy</button>
+                <button class="chip" type="button">Medium</button>
+                <button class="chip" type="button">Hard</button>
+              </div>
+            </div>
+
+            <div class="puzzle-grid">
+              <article class="puzzle-card">
+                <div>
+                  <div class="puzzle-top">
+                    <span class="badge hard">Hard</span>
+                    <span class="handle">C++ · 24 ms</span>
+                  </div>
+                  <h3 class="puzzle-title" style="margin-top: var(--s-2);">Shortest Path in Weighted Grid</h3>
+                  <p class="puzzle-desc">Find the minimum cost path from top-left to bottom-right with directional edge weights.</p>
+                </div>
+                <div>
+                  <div class="tags">
+                    <span class="tag">#graph</span>
+                    <span class="tag">#dijkstra</span>
+                  </div>
+                  <div class="puzzle-foot">
+                    <span>fpt-algo-club</span>
+                    <span>2 hours ago</span>
+                  </div>
+                </div>
+              </article>
+
+              <article class="puzzle-card">
+                <div>
+                  <div class="puzzle-top">
+                    <span class="badge medium">Medium</span>
+                    <span class="handle">TypeScript · 68 ms</span>
+                  </div>
+                  <h3 class="puzzle-title" style="margin-top: var(--s-2);">Merge Overlapping Intervals</h3>
+                  <p class="puzzle-desc">Given an array of intervals, merge all overlapping ranges and return them sorted.</p>
+                </div>
+                <div>
+                  <div class="tags">
+                    <span class="tag">#intervals</span>
+                    <span class="tag">#sorting</span>
+                  </div>
+                  <div class="puzzle-foot">
+                    <span>ts-arena</span>
+                    <span>Yesterday</span>
+                  </div>
+                </div>
+              </article>
+
+              <article class="puzzle-card">
+                <div>
+                  <div class="puzzle-top">
+                    <span class="badge easy">Easy</span>
+                    <span class="handle">Python · 41 ms</span>
+                  </div>
+                  <h3 class="puzzle-title" style="margin-top: var(--s-2);">Two Sum</h3>
+                  <p class="puzzle-desc">Return indices of the two numbers such that they add up to target.</p>
+                </div>
+                <div>
+                  <div class="tags">
+                    <span class="tag">#array</span>
+                    <span class="tag">#hash-map</span>
+                  </div>
+                  <div class="puzzle-foot">
+                    <span>python-guild</span>
+                    <span>3 days ago</span>
+                  </div>
+                </div>
+              </article>
+
+              <article class="puzzle-card">
+                <div>
+                  <div class="puzzle-top">
+                    <span class="badge medium">Medium</span>
+                    <span class="handle">PHP · 55 ms</span>
+                  </div>
+                  <h3 class="puzzle-title" style="margin-top: var(--s-2);">LRU Cache</h3>
+                  <p class="puzzle-desc">Design a data structure that follows Least Recently Used cache eviction constraints.</p>
+                </div>
+                <div>
+                  <div class="tags">
+                    <span class="tag">#design</span>
+                    <span class="tag">#linked-list</span>
+                  </div>
+                  <div class="puzzle-foot">
+                    <span>backend-craft</span>
+                    <span>5 days ago</span>
+                  </div>
+                </div>
+              </article>
+            </div>
+          </section>
+        </div>
+
+        <!-- Sidebar -->
+        <aside class="stack">
+          <!-- Language Breakdown (6 supported languages only) -->
+          <section class="card">
+            <div class="card-head">
+              <h2 class="card-title">Languages Used</h2>
+              <span class="mono-pill">148 solved</span>
+            </div>
+            <div class="lang-list">
+              <div class="lang-row">
+                <div class="lang-meta">
+                  <span class="lang-name"><span class="dot" style="background: var(--ac);"></span>C++</span>
+                  <span class="lang-count">54 solved · 36%</span>
+                </div>
+                <div class="bar-track"><div class="bar-fill" style="width: 36%; background: var(--ac);"></div></div>
+              </div>
+              <div class="lang-row">
+                <div class="lang-meta">
+                  <span class="lang-name"><span class="dot" style="background: var(--ok);"></span>Python</span>
+                  <span class="lang-count">38 solved · 26%</span>
+                </div>
+                <div class="bar-track"><div class="bar-fill" style="width: 26%; background: var(--ok);"></div></div>
+              </div>
+              <div class="lang-row">
+                <div class="lang-meta">
+                  <span class="lang-name"><span class="dot" style="background: var(--warn);"></span>TypeScript</span>
+                  <span class="lang-count">24 solved · 16%</span>
+                </div>
+                <div class="bar-track"><div class="bar-fill" style="width: 16%; background: var(--warn);"></div></div>
+              </div>
+              <div class="lang-row">
+                <div class="lang-meta">
+                  <span class="lang-name"><span class="dot" style="background: var(--bad);"></span>Java</span>
+                  <span class="lang-count">16 solved · 11%</span>
+                </div>
+                <div class="bar-track"><div class="bar-fill" style="width: 11%; background: var(--bad);"></div></div>
+              </div>
+              <div class="lang-row">
+                <div class="lang-meta">
+                  <span class="lang-name"><span class="dot" style="background: var(--tx2);"></span>JavaScript</span>
+                  <span class="lang-count">10 solved · 7%</span>
+                </div>
+                <div class="bar-track"><div class="bar-fill" style="width: 7%; background: var(--tx2);"></div></div>
+              </div>
+              <div class="lang-row">
+                <div class="lang-meta">
+                  <span class="lang-name"><span class="dot" style="background: var(--tx3);"></span>PHP</span>
+                  <span class="lang-count">6 solved · 4%</span>
+                </div>
+                <div class="bar-track"><div class="bar-fill" style="width: 4%; background: var(--tx3);"></div></div>
+              </div>
+            </div>
+          </section>
+
+          <!-- Communities -->
+          <section class="card">
+            <div class="card-head">
+              <h2 class="card-title">Communities</h2>
+              <span class="mono-pill">3 joined</span>
+            </div>
+            <div class="list-rows">
+              <div class="list-row">
+                <div>
+                  <div class="list-row-title">fpt-algo-club</div>
+                  <div class="list-row-sub">Moderator · 41 puzzles</div>
+                </div>
+                <span class="badge easy">Active</span>
+              </div>
+              <div class="list-row">
+                <div>
+                  <div class="list-row-title">ts-arena</div>
+                  <div class="list-row-sub">Member · 18 puzzles</div>
+                </div>
+                <span class="tag">Member</span>
+              </div>
+              <div class="list-row">
+                <div>
+                  <div class="list-row-title">backend-craft</div>
+                  <div class="list-row-sub">Member · 24 puzzles</div>
+                </div>
+                <span class="tag">Member</span>
+              </div>
+            </div>
+          </section>
+        </aside>
+      </div>
+    </div>
+
+    <!-- Placeholder panels for other tabs -->
+    <div class="tab-panel" id="panel-puzzles" style="margin-top: var(--s-5);">
+      <div class="card">
+        <h2 class="card-title">Solved Puzzles</h2>
+        <p style="margin-top: var(--s-2); color: var(--tx2); font-size: var(--t-sm);">
+          Full paginated list of solved puzzles with difficulty, language, and runtime filters.
+        </p>
+      </div>
+    </div>
+
+    <div class="tab-panel" id="panel-submissions" style="margin-top: var(--s-5);">
+      <div class="card">
+        <h2 class="card-title">Submissions</h2>
+        <p style="margin-top: var(--s-2); color: var(--tx2); font-size: var(--t-sm);">
+          Chronological submission history showing verdict, language, runtime, and memory.
+        </p>
+      </div>
+    </div>
+
+    <div class="tab-panel" id="panel-contests" style="margin-top: var(--s-5);">
+      <div class="card">
+        <h2 class="card-title">Contests</h2>
+        <p style="margin-top: var(--s-2); color: var(--tx2); font-size: var(--t-sm);">
+          Past and active contests joined, rank achieved, and total score.
+        </p>
+      </div>
+    </div>
+  </main>
+
+  <script>
+    // Generate 52x7 activity heatmap cells
+    const cellsEl = document.getElementById('heatmapCells');
+    const levels = ['', '', 'l1', 'l1', 'l2', 'l3', 'l4', '', 'l2', 'l1'];
+    for (let i = 0; i < 52 * 7; i++) {
+      const cell = document.createElement('div');
+      const level = levels[(i * 7 + (i % 5)) % levels.length];
+      cell.className = 'cell' + (level ? ' ' + level : '');
+      cellsEl.appendChild(cell);
+    }
+
+    // Theme toggle preview
+    document.getElementById('themeBtn').addEventListener('click', () => {
+      const root = document.documentElement;
+      root.dataset.theme = root.dataset.theme === 'dark' ? 'light' : 'dark';
+    });
+
+    // Tab switching preview
+    document.querySelectorAll('.tabs button').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.tabs button').forEach((b) => b.setAttribute('aria-selected', 'false'));
+        btn.setAttribute('aria-selected', 'true');
+        document.querySelectorAll('.tab-panel').forEach((p) => p.classList.remove('active'));
+        document.getElementById('panel-' + btn.dataset.tab).classList.add('active');
+      });
+    });
+
+    // Follow toggle preview
+    const followBtn = document.getElementById('followBtn');
+    const followersEl = document.getElementById('followersCount');
+    let following = false;
+    followBtn.addEventListener('click', () => {
+      following = !following;
+      followBtn.textContent = following ? 'Following' : 'Follow';
+      followBtn.classList.toggle('p', !following);
+      followersEl.textContent = following ? '1,895' : '1,894';
+    });
+  </script>
+</body>
+</html>

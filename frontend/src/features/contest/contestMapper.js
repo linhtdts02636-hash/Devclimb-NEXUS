@@ -57,15 +57,25 @@ export function formatContestCountdown(contest, currentTimestamp = Date.now()) {
   return ''
 }
 
-// Chuyển đổi ContestDTO sang dạng props cho ContestCard.vue
-export function toContestCard(contest) {
-  const status = (contest.status || 'OPEN').toUpperCase()
+// Chuyển đổi ContestDTO sang dạng props cho ContestCard.vue theo mốc thời gian hiện tại
+export function toContestCard(contest, currentTimestamp = Date.now()) {
+  let status = (contest.status || 'OPEN').toUpperCase()
+  const startTime = contest.startTime ? new Date(contest.startTime).getTime() : NaN
+  const endTime = contest.endTime ? new Date(contest.endTime).getTime() : NaN
+
+  if (Number.isFinite(endTime) && currentTimestamp >= endTime) {
+    status = 'CLOSED'
+  } else if (Number.isFinite(startTime) && currentTimestamp >= startTime) {
+    status = 'OPEN'
+  } else if (Number.isFinite(startTime) && currentTimestamp < startTime) {
+    status = 'UPCOMING'
+  }
 
   return {
     id: contest.id ?? null,
     title: contest.title || 'Untitled Contest',
     status,
-    countdown: formatContestCountdown(contest),
+    countdown: formatContestCountdown(contest, currentTimestamp),
     community: {
       // Để src rỗng nếu backend chưa có ảnh đại diện cộng đồng, Avatar.vue sẽ tự xử lý avatar monogram
       src: contest.communityImageUrl || '',

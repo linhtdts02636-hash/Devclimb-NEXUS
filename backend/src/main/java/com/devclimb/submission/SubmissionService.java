@@ -180,8 +180,12 @@ public class SubmissionService {
 				maximumMemory = Math.max(maximumMemory, memory);
 			}
 
-			boolean passed = statusId == ACCEPTED_STATUS_ID
-					&& stdout.trim().equals(testcase.expectedOutput().trim());
+			// PHP không phân biệt mảng rỗng và object rỗng nên [] khớp với {}.
+			boolean outputMatches = stdout.trim().equals(testcase.expectedOutput().trim())
+					|| (context.judge0LanguageId() == 98
+							&& testcase.expectedOutput().trim().equals("{}")
+							&& stdout.trim().equals("[]"));
+			boolean passed = statusId == ACCEPTED_STATUS_ID && outputMatches;
 			allPassed = allPassed && passed;
 			testResults.add(new SubmissionTestcaseResult(
 					index + 1,

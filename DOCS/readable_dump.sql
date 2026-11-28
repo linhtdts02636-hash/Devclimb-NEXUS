@@ -407,6 +407,22 @@ CREATE TABLE public.language (
     lang_name character varying(20) NOT NULL
 );
 
+BEGIN;
+
+UPDATE public.language
+SET lang_judge0 = 113
+WHERE lang_judge0 = 71;
+
+UPDATE public.language
+SET lang_judge0 = 102
+WHERE lang_judge0 = 63;
+
+COMMIT;
+
+INSERT INTO public.language (lang_judge0, lang_name) VALUES
+(101, 'TypeScript'),
+(98, 'PHP'),
+(105, 'C++');
 
 ALTER TABLE public.language OWNER TO avnadmin;
 

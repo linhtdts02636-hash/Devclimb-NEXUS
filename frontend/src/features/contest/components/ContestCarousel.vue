@@ -1,5 +1,5 @@
 <script setup>
-import { onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import ContestCard from './ContestCard.vue'
 import { fetchContests } from '../contestApi'
 import { toContestCard } from '../contestMapper'
@@ -13,8 +13,12 @@ const loading = ref(true)
 const loadingMore = ref(false)
 const hasMore = ref(false)
 const page = ref(0)
+const now = ref(Date.now())
 
 let endObserver = null
+let countdownTimer = null
+
+const contestCards = computed(() => contests.value.map((contest) => toContestCard(contest, now.value)))
 
 // Tải trang cuộc thi đầu tiên cho carousel.
 async function loadInitialContests() {
@@ -22,7 +26,7 @@ async function loadInitialContests() {
   page.value = 0
   try {
     const data = await fetchContests({ page: 0, size: PAGE_SIZE })
-    contests.value = (Array.isArray(data?.contests) ? data.contests : []).map(toContestCard)
+    contests.value = Array.isArray(data?.contests) ? data.contests : []
     hasMore.value = Boolean(data?.hasMore)
   } catch {
     contests.value = []
@@ -39,7 +43,7 @@ async function loadMoreContests() {
   const nextPage = page.value + 1
   try {
     const data = await fetchContests({ page: nextPage, size: PAGE_SIZE })
-    const nextItems = (Array.isArray(data?.contests) ? data.contests : []).map(toContestCard)
+    const nextItems = Array.isArray(data?.contests) ? data.contests : []
     contests.value = [...contests.value, ...nextItems]
     hasMore.value = Boolean(data?.hasMore)
     page.value = nextPage
@@ -72,6 +76,10 @@ function scrollContests(direction) {
 watch(contestEnd, observeEnd)
 
 onMounted(() => {
+  // Cập nhật đồng hồ đếm ngược mỗi giây cho các thẻ cuộc thi trong carousel.
+  countdownTimer = window.setInterval(() => {
+    now.value = Date.now()
+  }, 1000)
   endObserver = new IntersectionObserver(
     (entries) => {
       if (entries.some((entry) => entry.isIntersecting)) loadMoreContests()
@@ -82,21 +90,46 @@ onMounted(() => {
 })
 
 onBeforeUnmount(() => {
+  if (countdownTimer) window.clearInterval(countdownTimer)
   endObserver?.disconnect()
 })
 </script>
 
 <template>
-  <div v-if="contests.length > 0" class="contest-carousel">
-    <button class="carousel-arrow prev" type="button" aria-label="Previous contests" @click="scrollContests(-1)">
+  <div v-if="loading || contestCards.length > 0" class="contest-carousel">
+    <button
+      v-if="!loading && contestCards.length > 0"
+      class="carousel-arrow prev"
+      type="button"
+      aria-label="Previous contests"
+      @click="scrollContests(-1)"
+    >
       <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="m15 6-6 6 6 6" /></svg>
     </button>
-    <section ref="contestTrack" class="top-cards" aria-label="Contests">
-      <ContestCard
-        v-for="contest in contests"
-        :key="contest.id"
-        v-bind="contest"
-      />
+    <section
+      ref="contestTrack"
+      class="top-cards"
+      :aria-busy="loading"
+      :aria-label="loading ? 'Loading contests' : 'Contests'"
+    >
+      <!-- Trạng thái Skeleton Shimmer khi đang tải (đồng bộ với ContestCatalog) -->
+      <template v-if="loading && contestCards.length === 0">
+        <div v-for="n in 3" :key="`skeleton-${n}`" class="skeleton-card" aria-hidden="true">
+          <div class="skeleton-hero"></div>
+          <div class="skeleton-foot"></div>
+        </div>
+      </template>
+      <template v-else>
+        <ContestCard
+          v-for="contest in contestCards"
+          :key="contest.id"
+          v-bind="contest"
+        />
+        <div v-if="loadingMore" class="skeleton-card" aria-hidden="true">
+          <div class="skeleton-hero"></div>
+          <div class="skeleton-foot"></div>
+        </div>
+      </template>
       <div
         v-if="hasMore && !loading"
         ref="contestEnd"
@@ -104,7 +137,13 @@ onBeforeUnmount(() => {
         aria-hidden="true"
       ></div>
     </section>
-    <button class="carousel-arrow next" type="button" aria-label="Next contests" @click="scrollContests(1)">
+    <button
+      v-if="!loading && contestCards.length > 0"
+      class="carousel-arrow next"
+      type="button"
+      aria-label="Next contests"
+      @click="scrollContests(1)"
+    >
       <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6" /></svg>
     </button>
   </div>
@@ -170,5 +209,52 @@ onBeforeUnmount(() => {
 .contest-end {
   flex: 0 0 1px;
   width: 1px;
+}
+
+/* Thẻ Skeleton Shimmer khi đang tải (đồng bộ với ContestCatalog) */
+.skeleton-card {
+  flex: 0 0 420px;
+  height: 195px;
+  background: var(--s1);
+  border: 1px solid var(--line2);
+  border-radius: var(--r);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.skeleton-hero {
+  flex: 1;
+  background: linear-gradient(90deg, var(--s2) 25%, var(--s3) 50%, var(--s2) 75%);
+  background-size: 200% 100%;
+  animation: shimmer 1.5s infinite;
+}
+
+.skeleton-foot {
+  height: 48px;
+  border-top: 1px solid var(--line);
+  background: var(--s1);
+}
+
+@keyframes shimmer {
+  0% {
+    background-position: 200% 0;
+  }
+  100% {
+    background-position: -200% 0;
+  }
+}
+
+@media (max-width: 640px) {
+  .skeleton-card {
+    flex-basis: 320px;
+    height: 180px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .skeleton-hero {
+    animation: none;
+  }
 }
 </style>

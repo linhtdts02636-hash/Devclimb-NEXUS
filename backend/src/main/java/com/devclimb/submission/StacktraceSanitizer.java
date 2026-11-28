@@ -9,9 +9,10 @@ import java.util.regex.Pattern;
 final class StacktraceSanitizer {
 
 	private static final Pattern PYTHON_FRAME = Pattern.compile("^\\s*File \"[^\"]+\", line (\\d+)(?:, in (.+))?$");
-	private static final Pattern JS_FRAME = Pattern.compile("^\\s*at\\s+.*\\bscript\\.js:(\\d+)(?::\\d+)?\\)?\\s*$");
+	private static final Pattern JS_FRAME = Pattern.compile("^\\s*at\\s+.*\\bscript\\.(?:js|ts):(\\d+)(?::\\d+)?\\)?\\s*$");
 	private static final Pattern JAVA_FRAME = Pattern.compile("^\\s*at\\s+Main\\.[^\\(]+\\(Main\\.java:(\\d+)\\)\\s*$");
-	private static final Pattern LINE_REF = Pattern.compile("\\b(Main\\.java|script\\.js):(\\d+)\\b");
+	private static final Pattern PHP_FRAME = Pattern.compile("^#\\d+\\s+.*\\bscript\\.php\\((\\d+)\\):.*$");
+	private static final Pattern LINE_REF = Pattern.compile("\\b(Main\\.java|script\\.js|script\\.ts|script\\.php|main\\.cpp):(\\d+)\\b");
 
 	private StacktraceSanitizer() {
 	}
@@ -54,6 +55,11 @@ final class StacktraceSanitizer {
 
 			Matcher javaMatcher = JAVA_FRAME.matcher(line);
 			if (javaMatcher.matches() && parseLineNumber(javaMatcher.group(1)) > maxLine) {
+				continue;
+			}
+
+			Matcher phpMatcher = PHP_FRAME.matcher(line);
+			if (phpMatcher.matches() && parseLineNumber(phpMatcher.group(1)) > maxLine) {
 				continue;
 			}
 

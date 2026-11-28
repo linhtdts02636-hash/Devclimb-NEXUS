@@ -1,0 +1,418 @@
+#include <algorithm>
+#include <cctype>
+#include <cstdint>
+#include <exception>
+#include <iomanip>
+#include <iostream>
+#include <map>
+#include <sstream>
+#include <stdexcept>
+#include <string>
+#include <tuple>
+#include <type_traits>
+#include <unordered_map>
+#include <utility>
+#include <vector>
+
+// Tự phân tích JSON để wrapper không phụ thuộc thư viện ngoài của Judge0.
+namespace judge0_wrapper {
+
+struct JsonValue {
+    enum class Kind { Null, Bool, Number, String, Array, Object };
+    Kind kind = Kind::Null;
+    bool bool_val = false;
+    std::string num_text;
+    std::string str_val;
+    std::vector<JsonValue> arr_val;
+    std::map<std::string, JsonValue> obj_val;
+};
+
+class JsonParser {
+    const std::string& text_;
+    std::size_t pos_ = 0;
+
+    void skip_ws() {
+        while (pos_ < text_.size() && std::isspace(static_cast<unsigned char>(text_[pos_]))) {
+            ++pos_;
+        }
+    }
+
+    char peek() const {
+        return pos_ < text_.size() ? text_[pos_] : '\0';
+    }
+
+    char get() {
+        if (pos_ >= text_.size()) {
+            throw std::runtime_error("Unexpected end of JSON input");
+        }
+        return text_[pos_++];
+    }
+
+    std::string parse_string() {
+        if (get() != '"') throw std::runtime_error("Expected string");
+        std::string out;
+        while (pos_ < text_.size()) {
+            char c = get();
+            if (c == '"') return out;
+            if (c == '\\') {
+                char esc = get();
+                switch (esc) {
+                    case '"': out.push_back('"'); break;
+                    case '\\': out.push_back('\\'); break;
+                    case '/': out.push_back('/'); break;
+                    case 'b': out.push_back('\b'); break;
+                    case 'f': out.push_back('\f'); break;
+                    case 'n': out.push_back('\n'); break;
+                    case 'r': out.push_back('\r'); break;
+                    case 't': out.push_back('\t'); break;
+                    case 'u': {
+                        if (pos_ + 4 > text_.size()) throw std::runtime_error("Invalid unicode escape");
+                        unsigned int cp = std::stoul(text_.substr(pos_, 4), nullptr, 16);
+                        pos_ += 4;
+                        if (cp < 0x80) {
+                            out.push_back(static_cast<char>(cp));
+                        } else if (cp < 0x800) {
+                            out.push_back(static_cast<char>(0xC0 | (cp >> 6)));
+                            out.push_back(static_cast<char>(0x80 | (cp & 0x3F)));
+                        } else {
+                            out.push_back(static_cast<char>(0xE0 | (cp >> 12)));
+                            out.push_back(static_cast<char>(0x80 | ((cp >> 6) & 0x3F)));
+                            out.push_back(static_cast<char>(0x80 | (cp & 0x3F)));
+                        }
+                        break;
+                    }
+                    default: out.push_back(esc); break;
+                }
+            } else {
+                out.push_back(c);
+            }
+        }
+        throw std::runtime_error("Unterminated JSON string");
+    }
+
+    JsonValue parse_number() {
+        std::size_t start = pos_;
+        if (peek() == '-') ++pos_;
+        while (pos_ < text_.size() && std::isdigit(static_cast<unsigned char>(text_[pos_]))) ++pos_;
+        if (peek() == '.') {
+            ++pos_;
+            while (pos_ < text_.size() && std::isdigit(static_cast<unsigned char>(text_[pos_]))) ++pos_;
+        }
+        if (peek() == 'e' || peek() == 'E') {
+            ++pos_;
+            if (peek() == '+' || peek() == '-') ++pos_;
+            while (pos_ < text_.size() && std::isdigit(static_cast<unsigned char>(text_[pos_]))) ++pos_;
+        }
+        JsonValue v;
+        v.kind = JsonValue::Kind::Number;
+        v.num_text = text_.substr(start, pos_ - start);
+        return v;
+    }
+
+public:
+    explicit JsonParser(const std::string& text) : text_(text) {}
+
+    JsonValue parse() {
+        skip_ws();
+        char c = peek();
+        if (c == 'n') {
+            pos_ += 4;
+            return JsonValue{};
+        }
+        if (c == 't') {
+            pos_ += 4;
+            JsonValue v;
+            v.kind = JsonValue::Kind::Bool;
+            v.bool_val = true;
+            return v;
+        }
+        if (c == 'f') {
+            pos_ += 5;
+            JsonValue v;
+            v.kind = JsonValue::Kind::Bool;
+            v.bool_val = false;
+            return v;
+        }
+        if (c == '"') {
+            JsonValue v;
+            v.kind = JsonValue::Kind::String;
+            v.str_val = parse_string();
+            return v;
+        }
+        if (c == '[') {
+            get();
+            JsonValue v;
+            v.kind = JsonValue::Kind::Array;
+            skip_ws();
+            if (peek() == ']') {
+                get();
+                return v;
+            }
+            while (true) {
+                v.arr_val.push_back(parse());
+                skip_ws();
+                if (peek() == ',') {
+                    get();
+                    continue;
+                }
+                if (peek() == ']') {
+                    get();
+                    return v;
+                }
+                throw std::runtime_error("Expected ',' or ']' in array");
+            }
+        }
+        if (c == '{') {
+            get();
+            JsonValue v;
+            v.kind = JsonValue::Kind::Object;
+            skip_ws();
+            if (peek() == '}') {
+                get();
+                return v;
+            }
+            while (true) {
+                skip_ws();
+                std::string key = parse_string();
+                skip_ws();
+                if (get() != ':') throw std::runtime_error("Expected ':' in object");
+                v.obj_val.emplace(std::move(key), parse());
+                skip_ws();
+                if (peek() == ',') {
+                    get();
+                    continue;
+                }
+                if (peek() == '}') {
+                    get();
+                    return v;
+                }
+                throw std::runtime_error("Expected ',' or '}' in object");
+            }
+        }
+        return parse_number();
+    }
+};
+
+inline std::vector<JsonValue> parse_arguments(const std::string& raw) {
+    std::vector<std::string> lines;
+    std::istringstream iss(raw);
+    std::string line;
+    while (std::getline(iss, line)) {
+        auto first = line.find_first_not_of(" \t\r\n");
+        if (first != std::string::npos) {
+            auto last = line.find_last_not_of(" \t\r\n");
+            lines.push_back(line.substr(first, last - first + 1));
+        }
+    }
+    std::vector<JsonValue> values;
+    if (lines.empty()) return values;
+    if (lines.size() > 1) {
+        for (const auto& l : lines) {
+            values.push_back(JsonParser(l).parse());
+        }
+    } else {
+        values.push_back(JsonParser(lines[0]).parse());
+    }
+    return values;
+}
+
+template <typename T>
+T from_json(const JsonValue& v);
+
+template <>
+inline bool from_json<bool>(const JsonValue& v) {
+    return v.bool_val;
+}
+
+template <>
+inline std::string from_json<std::string>(const JsonValue& v) {
+    return v.str_val;
+}
+
+template <>
+inline char from_json<char>(const JsonValue& v) {
+    return v.str_val.empty() ? '\0' : v.str_val[0];
+}
+
+template <typename T>
+struct is_vector : std::false_type {};
+template <typename T, typename A>
+struct is_vector<std::vector<T, A>> : std::true_type {};
+
+template <typename T>
+struct is_map : std::false_type {};
+template <typename K, typename V, typename C, typename A>
+struct is_map<std::map<K, V, C, A>> : std::true_type {};
+template <typename K, typename V, typename H, typename E, typename A>
+struct is_map<std::unordered_map<K, V, H, E, A>> : std::true_type {};
+
+template <typename T>
+T from_json(const JsonValue& v) {
+    if constexpr (std::is_integral_v<T> && !std::is_same_v<T, bool>) {
+        return static_cast<T>(std::stoll(v.num_text));
+    } else if constexpr (std::is_floating_point_v<T>) {
+        return static_cast<T>(std::stod(v.num_text));
+    } else if constexpr (is_vector<T>::value) {
+        using Elem = typename T::value_type;
+        T out;
+        out.reserve(v.arr_val.size());
+        for (const auto& item : v.arr_val) {
+            out.push_back(from_json<Elem>(item));
+        }
+        return out;
+    } else if constexpr (is_map<T>::value) {
+        using Val = typename T::mapped_type;
+        T out;
+        for (const auto& [k, val] : v.obj_val) {
+            out.emplace(k, from_json<Val>(val));
+        }
+        return out;
+    } else {
+        static_assert(!sizeof(T), "Unsupported parameter type for Judge0 C++ wrapper");
+    }
+}
+
+inline std::string escape_json_string(const std::string& s) {
+    std::string out = "\"";
+    for (unsigned char c : s) {
+        switch (c) {
+            case '"': out += "\\\""; break;
+            case '\\': out += "\\\\"; break;
+            case '\b': out += "\\b"; break;
+            case '\f': out += "\\f"; break;
+            case '\n': out += "\\n"; break;
+            case '\r': out += "\\r"; break;
+            case '\t': out += "\\t"; break;
+            default:
+                if (c < 0x20) {
+                    std::ostringstream oss;
+                    oss << "\\u" << std::hex << std::setw(4) << std::setfill('0') << static_cast<int>(c);
+                    out += oss.str();
+                } else {
+                    out.push_back(static_cast<char>(c));
+                }
+        }
+    }
+    out.push_back('"');
+    return out;
+}
+
+template <typename T>
+inline std::string to_json(const T& value) {
+    if constexpr (std::is_same_v<T, bool>) {
+        return value ? "true" : "false";
+    } else if constexpr (std::is_same_v<T, char>) {
+        return escape_json_string(std::string(1, value));
+    } else if constexpr (std::is_same_v<T, std::string>) {
+        return escape_json_string(value);
+    } else if constexpr (std::is_integral_v<T>) {
+        return std::to_string(value);
+    } else if constexpr (std::is_floating_point_v<T>) {
+        std::ostringstream oss;
+        oss << std::setprecision(15) << value;
+        return oss.str();
+    } else if constexpr (std::is_same_v<T, std::vector<bool>>) {
+        std::string out = "[";
+        for (std::size_t i = 0; i < value.size(); ++i) {
+            if (i > 0) out += ",";
+            out += (value[i] ? "true" : "false");
+        }
+        out += "]";
+        return out;
+    } else if constexpr (is_vector<T>::value) {
+        std::string out = "[";
+        for (std::size_t i = 0; i < value.size(); ++i) {
+            if (i > 0) out += ",";
+            out += to_json(value[i]);
+        }
+        out += "]";
+        return out;
+    } else if constexpr (is_map<T>::value) {
+        std::string out = "{";
+        bool first = true;
+        for (const auto& [k, v] : value) {
+            if (!first) out += ",";
+            first = false;
+            out += escape_json_string(k) + ":" + to_json(v);
+        }
+        out += "}";
+        return out;
+    } else {
+        static_assert(!sizeof(T), "Unsupported return type for Judge0 C++ wrapper");
+    }
+}
+
+template <typename Tuple, std::size_t... Is>
+Tuple build_args_impl(const std::vector<JsonValue>& values, std::index_sequence<Is...>) {
+    return Tuple{from_json<std::tuple_element_t<Is, Tuple>>(values.at(Is))...};
+}
+
+template <typename... Args>
+std::tuple<std::decay_t<Args>...> build_args(const std::vector<JsonValue>& values) {
+    if (values.size() != sizeof...(Args)) {
+        throw std::runtime_error("Argument count mismatch");
+    }
+    return build_args_impl<std::tuple<std::decay_t<Args>...>>(values, std::index_sequence_for<Args...>{});
+}
+
+template <typename Class, typename R, typename... Args>
+void invoke_member(R (Class::*method)(Args...), const std::vector<JsonValue>& values) {
+    Class instance{};
+    auto args = build_args<Args...>(values);
+    if constexpr (std::is_void_v<R>) {
+        std::apply([&](auto&... unpacked) { (instance.*method)(unpacked...); }, args);
+        if constexpr (sizeof...(Args) > 0) {
+            std::cout << to_json(std::get<0>(args));
+        }
+    } else {
+        R result = std::apply([&](auto&... unpacked) { return (instance.*method)(unpacked...); }, args);
+        std::cout << to_json(result);
+    }
+}
+
+template <typename Class, typename R, typename... Args>
+void invoke_member(R (Class::*method)(Args...) const, const std::vector<JsonValue>& values) {
+    const Class instance{};
+    auto args = build_args<Args...>(values);
+    if constexpr (std::is_void_v<R>) {
+        std::apply([&](auto&... unpacked) { (instance.*method)(unpacked...); }, args);
+        if constexpr (sizeof...(Args) > 0) {
+            std::cout << to_json(std::get<0>(args));
+        }
+    } else {
+        R result = std::apply([&](auto&... unpacked) { return (instance.*method)(unpacked...); }, args);
+        std::cout << to_json(result);
+    }
+}
+
+template <typename R, typename... Args>
+void invoke_free(R (*fn)(Args...), const std::vector<JsonValue>& values) {
+    auto args = build_args<Args...>(values);
+    if constexpr (std::is_void_v<R>) {
+        std::apply([&](auto&... unpacked) { fn(unpacked...); }, args);
+        if constexpr (sizeof...(Args) > 0) {
+            std::cout << to_json(std::get<0>(args));
+        }
+    } else {
+        R result = std::apply([&](auto&... unpacked) { return fn(unpacked...); }, args);
+        std::cout << to_json(result);
+    }
+}
+
+}  // namespace judge0_wrapper
+
+int main() {
+    try {
+        std::ostringstream buffer;
+        buffer << std::cin.rdbuf();
+        auto values = judge0_wrapper::parse_arguments(buffer.str());
+        judge0_wrapper::invoke_member(&{CLASS}::{FUNCT}, values);
+    } catch (const std::exception& ex) {
+        std::cerr << ex.what() << "\n";
+        return 1;
+    } catch (...) {
+        std::cerr << "Unknown C++ runtime error\n";
+        return 1;
+    }
+    return 0;
+}
