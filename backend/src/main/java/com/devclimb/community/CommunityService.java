@@ -20,6 +20,7 @@ import com.devclimb.common.security.AuthenticatedFirebaseUser;
 import com.devclimb.role.CommunityAccessService;
 import com.devclimb.role.MemberRoleDTO;
 import com.devclimb.role.RoleService;
+import com.devclimb.upload.AttachmentCleanupService;
 import com.devclimb.upload.ImageUploadService;
 import com.devclimb.user.User;
 
@@ -38,16 +39,18 @@ public class CommunityService {
 	private final R2Properties r2Properties;
 	private final RoleService roleService;
 	private final CommunityAccessService communityAccessService;
+	private final AttachmentCleanupService attachmentCleanupService;
 
 	public CommunityService(CommunityRepository communityRepository, UserCommunityRepository userCommunityRepository,
 			AuthenticationService authenticationService, R2Properties r2Properties, RoleService roleService,
-			CommunityAccessService communityAccessService) {
+			CommunityAccessService communityAccessService, AttachmentCleanupService attachmentCleanupService) {
 		this.communityRepository = communityRepository;
 		this.userCommunityRepository = userCommunityRepository;
 		this.authenticationService = authenticationService;
 		this.r2Properties = r2Properties;
 		this.roleService = roleService;
 		this.communityAccessService = communityAccessService;
+		this.attachmentCleanupService = attachmentCleanupService;
 	}
 
 	@Transactional
@@ -146,6 +149,7 @@ public class CommunityService {
 		}
 
 		Integer communityId = community.getId();
+		attachmentCleanupService.removeFilesOfCommunity(communityId);
 		communityRepository.deleteAppealsOf(communityId);
 		communityRepository.deleteWarningsOf(communityId);
 		communityRepository.deleteCommunityWarningsOf(communityId);

@@ -4,6 +4,7 @@ import java.util.List;
 
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
@@ -29,6 +30,12 @@ public interface PostRepository extends JpaRepository<Post, Integer> {
 			order by p.id desc
 			""")
 	List<PostDTO> findPinned(@Param("communityId") Integer communityId);
+
+	// Xoá hết bài và bình luận của một người trong một cộng đồng; bình luận con, file đính kèm và reaction bị xoá theo bằng ON DELETE CASCADE.
+	// Bài thảo luận puzzle có comm_id null nên không bị ảnh hưởng.
+	@Modifying
+	@Query("delete from Post p where p.author.id = :userId and p.community.id = :communityId")
+	int deleteByAuthorInCommunity(@Param("userId") Integer userId, @Param("communityId") Integer communityId);
 
 	// Phân trang cuộn vô hạn cho thảo luận puzzle theo con trỏ beforeId giảm dần.
 	@Query("""

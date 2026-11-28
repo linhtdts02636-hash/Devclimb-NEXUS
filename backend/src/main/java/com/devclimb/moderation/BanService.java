@@ -15,9 +15,11 @@ import com.devclimb.community.CommunityRepository;
 import com.devclimb.community.UserCommunity;
 import com.devclimb.community.UserCommunityId;
 import com.devclimb.community.UserCommunityRepository;
+import com.devclimb.post.PostRepository;
 import com.devclimb.role.CommunityAccessService;
 import com.devclimb.role.CommunityPermission;
 import com.devclimb.role.RoleService;
+import com.devclimb.upload.AttachmentCleanupService;
 import com.devclimb.user.User;
 
 @Service
@@ -28,15 +30,20 @@ public class BanService {
 	private final AuthenticationService authenticationService;
 	private final CommunityAccessService communityAccessService;
 	private final RoleService roleService;
+	private final PostRepository postRepository;
+	private final AttachmentCleanupService attachmentCleanupService;
 
 	public BanService(CommunityRepository communityRepository, UserCommunityRepository userCommunityRepository,
 			AuthenticationService authenticationService, CommunityAccessService communityAccessService,
-			RoleService roleService) {
+			RoleService roleService, PostRepository postRepository,
+			AttachmentCleanupService attachmentCleanupService) {
 		this.communityRepository = communityRepository;
 		this.userCommunityRepository = userCommunityRepository;
 		this.authenticationService = authenticationService;
 		this.communityAccessService = communityAccessService;
 		this.roleService = roleService;
+		this.postRepository = postRepository;
+		this.attachmentCleanupService = attachmentCleanupService;
 	}
 
 	@Transactional
@@ -48,12 +55,15 @@ public class BanService {
 		banMember(target);
 	}
 
-	// Cũng được WarnService gọi khi số cảnh cáo còn hiệu lực vượt giới hạn.
+	// Cũng được WarnService gọi khi số cảnh cáo còn hiệu lực vượt giới hạn. Bài của người bị ban trong cộng đồng này bị xoá hết;
+	// puzzle họ đã tạo và bài thảo luận puzzle không bị đụng tới.
 	@Transactional
 	public void banMember(UserCommunity target) {
 		target.ban();
 		userCommunityRepository.save(target);
 		roleService.clearRolesOf(target.getId().userId(), target.getId().communityId());
+		attachmentCleanupService.removeFilesOfAuthorInCommunity(target.getId().userId(), target.getId().communityId());
+		postRepository.deleteByAuthorInCommunity(target.getId().userId(), target.getId().communityId());
 	}
 
 	// Gỡ ban không đưa người đó trở lại cộng đồng; họ phải tham gia lại.

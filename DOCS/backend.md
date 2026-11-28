@@ -191,8 +191,8 @@ Các endpoint `GET /api/contests`, `GET /api/contests/{id}` và `GET /api/contes
 - Một cảnh cáo còn hiệu lực khi `cwarn_enddate` chưa qua. Cảnh cáo hết hạn không được tính.
 - Cấm khi số cảnh cáo còn hiệu lực, tính cả cảnh cáo mới, lớn hơn `maxWarns`. Ví dụ với `maxWarns = 3`, cảnh cáo thứ 4 làm người đó bị cấm. Backend đếm cảnh cáo cũ trước khi lưu cảnh cáo mới, rồi cộng thêm 1.
 - `maxWarns` nằm trong khoảng 1 đến 20, chỉ owner đổi. Khi hạ giới hạn, owner xem trước danh sách người sẽ vượt, chọn từng cảnh cáo muốn kết thúc sớm (giữ lại làm lịch sử), người còn vượt sẽ bị cấm ngay.
-- Cảnh cáo có thể gắn với một bài qua `postId`. Bài phải thuộc đúng cộng đồng và do chính người bị cảnh cáo viết, nếu không trả `WARN_POST_INVALID`. Hệ thống lưu thêm tiêu đề bài. Với bài không có tiêu đề, hệ thống lấy đoạn đầu nội dung, tối đa 120 ký tự.
-- Bình luận cũng là một dòng trong bảng `post` nên cùng cột `cwarn_postid` dùng được cho bình luận về sau.
+- Cảnh cáo có thể gắn với một bài qua `postId`. Bài phải thuộc đúng cộng đồng và do chính người bị cảnh cáo viết, nếu không trả `WARN_POST_INVALID`. Hệ thống chụp lại tiêu đề (`cwarn_posttitle`, với bài không có tiêu đề thì lấy đoạn đầu nội dung, tối đa 120 ký tự) và toàn bộ nội dung (`cwarn_postcontent`), rồi **xoá bài ngay**. `cwarn_postid` về null nhờ khoá ngoại `ON DELETE SET NULL`. Bài thảo luận puzzle (`comm_id` null) không gắn được vào cảnh cáo.
+- Khi một người bị cấm (cấm tay, tự cấm do vượt `maxWarns`, hoặc bị cấm khi hạ giới hạn), mọi bài và bình luận của họ trong cộng đồng đó bị xoá (`BanService.banMember`). Bình luận con, file đính kèm và reaction bị xoá theo qua `ON DELETE CASCADE`. Puzzle họ đã tạo và bài thảo luận puzzle không bị xoá. File đính kèm của các bài bị xoá được xoá khỏi R2 (xem dưới).
 - Chưa có thông báo đẩy. Người bị cảnh cáo chỉ thấy khi vào trang cộng đồng.
 
 ### Upload và file đính kèm
@@ -200,7 +200,9 @@ Luồng tải file lên gồm ba bước:
 
 1. Client gọi endpoint upload để xin presigned URL.
 2. Client `PUT` file thẳng lên R2 bằng URL đó.
-3. Client gửi URL của file vào request tạo bài. Backend chỉ nhận URL nằm trong thư mục `posts/{userId}/` của chính người gửi.
+3. Client gửi URL của file vào request tạo bài. Backend chỉ nhận URL nằm trong thư mục `posts/{userId}/` của chính người gửi. Backend còn gọi `HeadObject` lên R2 để xác nhận file đã thật sự được upload; file không tồn tại thì trả `ATTACHMENT_INVALID`.
+
+Khi bài bị xoá (tác giả hoặc người có `REMOVE_CONTENT` xoá, bài bị gỡ khi cảnh cáo, bài của người bị cấm, hoặc xoá cả cộng đồng), `AttachmentCleanupService` lấy link file của bài trước khi xoá, rồi chỉ xoá object trên R2 sau khi giao dịch commit. Lỗi R2 chỉ được ghi log, không làm hỏng request. Chỉ xoá object nằm trong `posts/`.
 
 Thư mục trên R2: `communities/` cho ảnh và banner cộng đồng, `contests/` cho banner cuộc thi, `posts/{userId}/` cho file đính kèm bài viết.
 

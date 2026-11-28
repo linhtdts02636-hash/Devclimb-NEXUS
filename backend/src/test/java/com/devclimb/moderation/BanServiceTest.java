@@ -8,6 +8,7 @@ import static com.devclimb.support.TestData.user;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -19,6 +20,7 @@ import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.InOrder;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -31,9 +33,11 @@ import com.devclimb.community.CommunityRepository;
 import com.devclimb.community.UserCommunity;
 import com.devclimb.community.UserCommunityId;
 import com.devclimb.community.UserCommunityRepository;
+import com.devclimb.post.PostRepository;
 import com.devclimb.role.CommunityAccessService;
 import com.devclimb.role.CommunityPermission;
 import com.devclimb.role.RoleService;
+import com.devclimb.upload.AttachmentCleanupService;
 
 @ExtendWith(MockitoExtension.class)
 class BanServiceTest {
@@ -53,6 +57,10 @@ class BanServiceTest {
 	private CommunityAccessService communityAccessService;
 	@Mock
 	private RoleService roleService;
+	@Mock
+	private PostRepository postRepository;
+	@Mock
+	private AttachmentCleanupService attachmentCleanupService;
 	@InjectMocks
 	private BanService banService;
 
@@ -76,6 +84,9 @@ class BanServiceTest {
 		assertThat(target.isMember()).isFalse();
 		verify(userCommunityRepository).save(target);
 		verify(roleService).clearRolesOf(TARGET_ID, COMMUNITY_ID);
+		InOrder order = inOrder(attachmentCleanupService, postRepository);
+		order.verify(attachmentCleanupService).removeFilesOfAuthorInCommunity(TARGET_ID, COMMUNITY_ID);
+		order.verify(postRepository).deleteByAuthorInCommunity(TARGET_ID, COMMUNITY_ID);
 	}
 
 	@Test
@@ -86,6 +97,8 @@ class BanServiceTest {
 		assertErrorCode(() -> banService.ban(firebaseUser(), COMMUNITY_NAME, TARGET_ID), ErrorCode.MEMBER_PROTECTED);
 		verify(userCommunityRepository, never()).save(any());
 		verify(roleService, never()).clearRolesOf(any(), any());
+		verify(postRepository, never()).deleteByAuthorInCommunity(any(), any());
+		verify(attachmentCleanupService, never()).removeFilesOfAuthorInCommunity(any(), any());
 	}
 
 	@Test
@@ -98,6 +111,7 @@ class BanServiceTest {
 		assertThat(target.isMember()).isFalse();
 		verify(userCommunityRepository).save(target);
 		verify(roleService).clearRolesOf(TARGET_ID, COMMUNITY_ID);
+		verify(postRepository).deleteByAuthorInCommunity(TARGET_ID, COMMUNITY_ID);
 	}
 
 	@Test

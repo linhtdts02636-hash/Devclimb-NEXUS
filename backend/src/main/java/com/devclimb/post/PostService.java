@@ -34,6 +34,7 @@ import com.devclimb.role.MemberRoleDTO;
 import com.devclimb.role.RoleService;
 import com.devclimb.submission.SubmissionRepository;
 import com.devclimb.submission.SubmissionStatus;
+import com.devclimb.upload.AttachmentCleanupService;
 import com.devclimb.upload.PostAttachmentUploadService;
 import com.devclimb.user.User;
 
@@ -56,13 +57,14 @@ public class PostService {
 	private final ReactionService reactionService;
 	private final AttachmentRepository attachmentRepository;
 	private final PostAttachmentUploadService postAttachmentUploadService;
+	private final AttachmentCleanupService attachmentCleanupService;
 
 	public PostService(PostRepository postRepository, CommunityRepository communityRepository,
 			UserCommunityRepository userCommunityRepository, PuzzleRepository puzzleRepository,
 			SubmissionRepository submissionRepository, AuthenticationService authenticationService,
 			CommunityAccessService communityAccessService, RoleService roleService,
 			ReactionService reactionService, AttachmentRepository attachmentRepository,
-			PostAttachmentUploadService postAttachmentUploadService) {
+			PostAttachmentUploadService postAttachmentUploadService, AttachmentCleanupService attachmentCleanupService) {
 		this.postRepository = postRepository;
 		this.communityRepository = communityRepository;
 		this.userCommunityRepository = userCommunityRepository;
@@ -73,6 +75,7 @@ public class PostService {
 		this.roleService = roleService;
 		this.reactionService = reactionService;
 		this.attachmentRepository = attachmentRepository;
+		this.attachmentCleanupService = attachmentCleanupService;
 		this.postAttachmentUploadService = postAttachmentUploadService;
 	}
 
@@ -136,6 +139,7 @@ public class PostService {
 			communityAccessService.requirePermission(user.getId(), post.getCommunity().getId(),
 					CommunityPermission.REMOVE_CONTENT);
 		}
+		attachmentCleanupService.removeFilesOfPost(postId);
 		postRepository.delete(post);
 	}
 
@@ -246,6 +250,7 @@ public class PostService {
 					|| attachment.size() <= 0) {
 				throw new ApiException(ErrorCode.ATTACHMENT_INVALID);
 			}
+			postAttachmentUploadService.requireUploadedObject(attachment.url());
 			// Ảnh ai là thành viên cũng đăng được; file không phải ảnh cần quyền ATTACH_FILES.
 			if (postAttachmentUploadService.typeOfUploadedUrl(attachment.url()) == AttachmentType.FILE) {
 				communityAccessService.requirePermission(author.getId(), communityId,

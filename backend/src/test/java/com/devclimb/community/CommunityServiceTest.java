@@ -28,6 +28,7 @@ import com.devclimb.common.config.R2Properties;
 import com.devclimb.common.exception.ErrorCode;
 import com.devclimb.role.CommunityAccessService;
 import com.devclimb.role.RoleService;
+import com.devclimb.upload.AttachmentCleanupService;
 
 @ExtendWith(MockitoExtension.class)
 class CommunityServiceTest {
@@ -46,6 +47,8 @@ class CommunityServiceTest {
 	private RoleService roleService;
 	@Mock
 	private CommunityAccessService communityAccessService;
+	@Mock
+	private AttachmentCleanupService attachmentCleanupService;
 
 	private CommunityService communityService;
 	private Community publicCommunity;
@@ -54,7 +57,7 @@ class CommunityServiceTest {
 	void setUp() {
 		R2Properties r2Properties = new R2Properties("account", "key", "secret", "bucket", "https://cdn.example.com");
 		communityService = new CommunityService(communityRepository, userCommunityRepository, authenticationService,
-				r2Properties, roleService, communityAccessService);
+				r2Properties, roleService, communityAccessService, attachmentCleanupService);
 		publicCommunity = community(COMMUNITY_ID, COMMUNITY_NAME, true, 3);
 		when(authenticationService.findCurrentUser(any())).thenReturn(user(USER_ID));
 		// lenient vì test cộng đồng riêng tư tra một tên khác.
@@ -255,6 +258,7 @@ class CommunityServiceTest {
 				new DeleteCommunityRequest("wrong")), ErrorCode.DELETE_CONFIRMATION_MISMATCH);
 
 		communityService.delete(firebaseUser(), COMMUNITY_NAME, new DeleteCommunityRequest(COMMUNITY_NAME));
+		verify(attachmentCleanupService).removeFilesOfCommunity(COMMUNITY_ID);
 		verify(roleService).deleteCustomRolesOf(COMMUNITY_ID);
 		verify(communityRepository).deleteCommunityRow(COMMUNITY_ID);
 	}

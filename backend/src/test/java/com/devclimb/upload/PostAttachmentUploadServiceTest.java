@@ -3,6 +3,7 @@ package com.devclimb.upload;
 import static com.devclimb.support.TestData.assertErrorCode;
 import static com.devclimb.support.TestData.user;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
@@ -12,11 +13,15 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
+import java.util.function.Consumer;
+
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
+import org.mockito.ArgumentCaptor;
+import org.mockito.ArgumentMatchers;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
@@ -26,6 +31,11 @@ import com.devclimb.common.exception.ErrorCode;
 import com.devclimb.community.UserCommunityRepository;
 import com.devclimb.role.CommunityAccessService;
 import com.devclimb.role.CommunityPermission;
+
+import software.amazon.awssdk.services.s3.S3Client;
+import software.amazon.awssdk.services.s3.model.HeadObjectRequest;
+import software.amazon.awssdk.services.s3.model.NoSuchKeyException;
+import software.amazon.awssdk.services.s3.model.S3Exception;
 
 @ExtendWith(MockitoExtension.class)
 class PostAttachmentUploadServiceTest {
@@ -41,6 +51,8 @@ class PostAttachmentUploadServiceTest {
 	private CommunityAccessService communityAccessService;
 	@Mock
 	private UserCommunityRepository userCommunityRepository;
+	@Mock
+	private S3Client s3Client;
 
 	private PostAttachmentUploadService uploadService;
 
@@ -48,7 +60,7 @@ class PostAttachmentUploadServiceTest {
 	void setUp() {
 		R2Properties r2Properties = new R2Properties("account", "key", "secret", "bucket", PUBLIC_BASE_URL);
 		uploadService = new PostAttachmentUploadService(imageUploadService, communityAccessService,
-				userCommunityRepository, r2Properties);
+				userCommunityRepository, r2Properties, s3Client);
 	}
 
 	private void givenActiveMember() {
@@ -233,6 +245,36 @@ class PostAttachmentUploadServiceTest {
 		assertThat(uploadService.isOwnUploadedUrl(USER_ID, PUBLIC_BASE_URL + "/posts/1/abc.exe")).isFalse();
 		assertThat(uploadService.isOwnUploadedUrl(USER_ID, PUBLIC_BASE_URL + "/posts/1/abc")).isFalse();
 		assertThat(uploadService.isOwnUploadedUrl(USER_ID, null)).isFalse();
+	}
+
+	@Test
+	void uploadedObjectIsLookedUpInTheBucketByItsKey() {
+		uploadService.requireUploadedObject(PUBLIC_BASE_URL + "/posts/1/abc.png");
+
+		ArgumentCaptor<Consumer<HeadObjectRequest.Builder>> captured = ArgumentCaptor.forClass(Consumer.class);
+		verify(s3Client).headObject(captured.capture());
+		HeadObjectRequest.Builder builder = HeadObjectRequest.builder();
+		captured.getValue().accept(builder);
+		HeadObjectRequest request = builder.build();
+		assertThat(request.bucket()).isEqualTo("bucket");
+		assertThat(request.key()).isEqualTo("posts/1/abc.png");
+	}
+
+	@Test
+	void urlOfAnObjectThatDoesNotExistIsRejected() {
+		doThrow(NoSuchKeyException.builder().build()).when(s3Client).headObject(ArgumentMatchers.<Consumer<HeadObjectRequest.Builder>>any());
+
+		assertErrorCode(() -> uploadService.requireUploadedObject(PUBLIC_BASE_URL + "/posts/1/fake.png"),
+				ErrorCode.ATTACHMENT_INVALID);
+	}
+
+	@Test
+	void otherStorageFailuresAreNotReportedAsAnInvalidLink() {
+		doThrow(S3Exception.builder().statusCode(500).build()).when(s3Client)
+				.headObject(ArgumentMatchers.<Consumer<HeadObjectRequest.Builder>>any());
+
+		assertThatThrownBy(() -> uploadService.requireUploadedObject(PUBLIC_BASE_URL + "/posts/1/abc.png"))
+				.isInstanceOf(S3Exception.class);
 	}
 
 	@Test

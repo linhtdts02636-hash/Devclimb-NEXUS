@@ -275,6 +275,16 @@ async function confirmDelete() {
   }
 }
 
+// Backend xoá bài ngay khi cảnh cáo; hộp thoại phát 'warned' trước 'close' nên warnTargetPost còn giá trị ở đây.
+function handleWarned(message) {
+  const warnedPostId = warnTargetPost.value?.id
+  if (warnedPostId !== undefined) {
+    posts.value = posts.value.filter((post) => post.id !== warnedPostId)
+    pinnedPosts.value = pinnedPosts.value.filter((post) => post.id !== warnedPostId)
+  }
+  showToast(message)
+}
+
 function showToast(message) {
   toast.value = message
   if (toastTimer) window.clearTimeout(toastTimer)
@@ -474,7 +484,7 @@ onBeforeUnmount(() => {
     :community-name="community.name"
     :post="warnTargetPost"
     @close="warnTargetPost = null"
-    @warned="showToast($event)"
+    @warned="handleWarned"
   />
 
   <Transition name="toast">

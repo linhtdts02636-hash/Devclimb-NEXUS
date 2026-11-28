@@ -43,6 +43,7 @@ import com.devclimb.reaction.ReactionService;
 import com.devclimb.role.CommunityAccessService;
 import com.devclimb.role.CommunityPermission;
 import com.devclimb.role.RoleService;
+import com.devclimb.upload.AttachmentCleanupService;
 import com.devclimb.upload.PostAttachmentUploadService;
 
 @ExtendWith(MockitoExtension.class)
@@ -71,6 +72,8 @@ class PostServiceTest {
 	private AttachmentRepository attachmentRepository;
 	@Mock
 	private PostAttachmentUploadService postAttachmentUploadService;
+	@Mock
+	private AttachmentCleanupService attachmentCleanupService;
 	@InjectMocks
 	private PostService postService;
 
@@ -230,6 +233,18 @@ class PostServiceTest {
 	void urlThatWasNotUploadedByTheAuthorIsRejected() {
 		givenActiveMember();
 		when(postAttachmentUploadService.isOwnUploadedUrl(AUTHOR_ID, IMAGE_URL)).thenReturn(false);
+
+		assertErrorCode(() -> postService.create(firebaseUser(), COMMUNITY_ID, request(image())),
+				ErrorCode.ATTACHMENT_INVALID);
+		verify(postRepository, never()).save(any());
+	}
+
+	@Test
+	void urlOfAFileThatWasNeverUploadedIsRejected() {
+		givenActiveMember();
+		when(postAttachmentUploadService.isOwnUploadedUrl(AUTHOR_ID, IMAGE_URL)).thenReturn(true);
+		doThrow(new ApiException(ErrorCode.ATTACHMENT_INVALID)).when(postAttachmentUploadService)
+				.requireUploadedObject(IMAGE_URL);
 
 		assertErrorCode(() -> postService.create(firebaseUser(), COMMUNITY_ID, request(image())),
 				ErrorCode.ATTACHMENT_INVALID);

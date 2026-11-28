@@ -15,6 +15,9 @@ import com.devclimb.role.CommunityAccessService;
 import com.devclimb.role.CommunityPermission;
 import com.devclimb.user.User;
 
+import software.amazon.awssdk.services.s3.S3Client;
+import software.amazon.awssdk.services.s3.model.NoSuchKeyException;
+
 @Service
 public class PostAttachmentUploadService {
 
@@ -62,14 +65,16 @@ public class PostAttachmentUploadService {
 	private final CommunityAccessService communityAccessService;
 	private final UserCommunityRepository userCommunityRepository;
 	private final R2Properties r2Properties;
+	private final S3Client s3Client;
 
 	public PostAttachmentUploadService(ImageUploadService imageUploadService,
 			CommunityAccessService communityAccessService, UserCommunityRepository userCommunityRepository,
-			R2Properties r2Properties) {
+			R2Properties r2Properties, S3Client s3Client) {
 		this.imageUploadService = imageUploadService;
 		this.communityAccessService = communityAccessService;
 		this.userCommunityRepository = userCommunityRepository;
 		this.r2Properties = r2Properties;
+		this.s3Client = s3Client;
 	}
 
 	@Transactional(readOnly = true)
@@ -114,6 +119,17 @@ public class PostAttachmentUploadService {
 		String extension = extensionOf(url);
 		return IMAGE_CONTENT_TYPE_BY_EXTENSION.containsKey(extension)
 				|| FILE_CONTENT_TYPE_BY_EXTENSION.containsKey(extension);
+	}
+
+	// Link đúng dạng vẫn có thể là link tự bịa; hỏi R2 (HeadObject) xem file đã thật sự được upload chưa.
+	// Chỉ lỗi "không có file" mới bị coi là link sai; lỗi mạng hay lỗi R2 khác được ném lên như lỗi hệ thống.
+	public void requireUploadedObject(String url) {
+		String objectKey = url.substring(r2Properties.publicUrlOf("").length());
+		try {
+			s3Client.headObject(request -> request.bucket(r2Properties.bucket()).key(objectKey));
+		} catch (NoSuchKeyException exception) {
+			throw new ApiException(ErrorCode.ATTACHMENT_INVALID);
+		}
 	}
 
 	// Loại suy ra từ đuôi trong link do server tạo, không tin content type client gửi lúc tạo bài.

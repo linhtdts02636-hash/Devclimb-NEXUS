@@ -46,6 +46,10 @@ public class CommunityWarn {
 	@Column(name = "cwarn_posttitle", length = 255)
 	private String postTitle;
 
+	// Bài bị xoá cùng lúc cảnh cáo, nên nội dung đầy đủ được chụp lại ở đây để người bị cảnh cáo vẫn đọc được mình đã viết gì.
+	@Column(name = "cwarn_postcontent", columnDefinition = "text")
+	private String postContent;
+
 	protected CommunityWarn() {
 	}
 
@@ -61,9 +65,15 @@ public class CommunityWarn {
 
 	public CommunityWarn(Integer userId, Integer warnerId, Integer communityId, String content, Instant startDate,
 			Instant endDate, Integer postId, String postTitle) {
+		this(userId, warnerId, communityId, content, startDate, endDate, postId, postTitle, null);
+	}
+
+	public CommunityWarn(Integer userId, Integer warnerId, Integer communityId, String content, Instant startDate,
+			Instant endDate, Integer postId, String postTitle, String postContent) {
 		this(userId, warnerId, communityId, content, startDate, endDate);
 		this.postId = postId;
 		this.postTitle = postTitle;
+		this.postContent = postContent;
 	}
 
 	// Kết thúc cảnh cáo ngay: không còn được tính nhưng vẫn giữ lại làm lịch sử.
@@ -106,5 +116,9 @@ public class CommunityWarn {
 
 	public String getPostTitle() {
 		return postTitle;
+	}
+
+	public String getPostContent() {
+		return postContent;
 	}
 }

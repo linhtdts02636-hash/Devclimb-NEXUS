@@ -22,6 +22,7 @@ import com.devclimb.post.Post;
 import com.devclimb.post.PostRepository;
 import com.devclimb.role.CommunityAccessService;
 import com.devclimb.role.CommunityPermission;
+import com.devclimb.upload.AttachmentCleanupService;
 import com.devclimb.user.User;
 import com.devclimb.user.UserRepository;
 
@@ -40,20 +41,23 @@ public class WarnService {
 	private final BanService banService;
 	private final PostRepository postRepository;
 	private final UserRepository userRepository;
+	private final AttachmentCleanupService attachmentCleanupService;
 	private final Clock clock;
 
 	@Autowired
 	public WarnService(CommunityRepository communityRepository, CommunityWarnRepository communityWarnRepository,
 			AuthenticationService authenticationService, CommunityAccessService communityAccessService,
-			BanService banService, PostRepository postRepository, UserRepository userRepository) {
+			BanService banService, PostRepository postRepository, UserRepository userRepository,
+			AttachmentCleanupService attachmentCleanupService) {
 		this(communityRepository, communityWarnRepository, authenticationService, communityAccessService, banService,
-				postRepository, userRepository, Clock.systemUTC());
+				postRepository, userRepository, attachmentCleanupService, Clock.systemUTC());
 	}
 
 	// Cho phép test cố định thời gian để kiểm tra ngày hết hạn.
 	WarnService(CommunityRepository communityRepository, CommunityWarnRepository communityWarnRepository,
 			AuthenticationService authenticationService, CommunityAccessService communityAccessService,
-			BanService banService, PostRepository postRepository, UserRepository userRepository, Clock clock) {
+			BanService banService, PostRepository postRepository, UserRepository userRepository,
+			AttachmentCleanupService attachmentCleanupService, Clock clock) {
 		this.communityRepository = communityRepository;
 		this.communityWarnRepository = communityWarnRepository;
 		this.authenticationService = authenticationService;
@@ -61,6 +65,7 @@ public class WarnService {
 		this.banService = banService;
 		this.postRepository = postRepository;
 		this.userRepository = userRepository;
+		this.attachmentCleanupService = attachmentCleanupService;
 		this.clock = clock;
 	}
 
@@ -86,7 +91,13 @@ public class WarnService {
 				targetUserId, now) + 1;
 		CommunityWarn warn = communityWarnRepository.save(new CommunityWarn(targetUserId, actor.getId(),
 				community.getId(), content, now, now.plus(Duration.ofDays(durationDays)),
-				sourcePost == null ? null : sourcePost.getId(), snapshotTitleOf(sourcePost)));
+				sourcePost == null ? null : sourcePost.getId(), snapshotTitleOf(sourcePost),
+				sourcePost == null ? null : sourcePost.getContent()));
+		// Bài vi phạm bị gỡ ngay; cwarn_postid về null nhờ khoá ngoại, còn tiêu đề và nội dung đã được chụp ở trên.
+		if (sourcePost != null) {
+			attachmentCleanupService.removeFilesOfPost(sourcePost.getId());
+			postRepository.delete(sourcePost);
+		}
 		boolean banned = activeWarns > community.getMaxWarns();
 		if (banned) {
 			banService.banMember(target);
@@ -126,7 +137,9 @@ public class WarnService {
 			return null;
 		}
 		Post post = postRepository.findById(postId).orElseThrow(() -> new ApiException(ErrorCode.WARN_POST_INVALID));
-		if (!post.getCommunity().getId().equals(community.getId()) || !post.getAuthor().getId().equals(targetUserId)) {
+		// Bài thảo luận puzzle không thuộc cộng đồng nào (community null) nên không thể gắn vào cảnh cáo của cộng đồng.
+		if (post.getCommunity() == null || !post.getCommunity().getId().equals(community.getId())
+				|| !post.getAuthor().getId().equals(targetUserId)) {
 			throw new ApiException(ErrorCode.WARN_POST_INVALID);
 		}
 		return post;

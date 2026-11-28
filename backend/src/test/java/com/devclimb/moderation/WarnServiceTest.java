@@ -36,7 +36,9 @@ import com.devclimb.community.UserCommunity;
 import com.devclimb.role.CommunityAccessService;
 import com.devclimb.post.Post;
 import com.devclimb.post.PostRepository;
+import com.devclimb.puzzle.Puzzle;
 import com.devclimb.role.CommunityPermission;
+import com.devclimb.upload.AttachmentCleanupService;
 import com.devclimb.user.User;
 import com.devclimb.user.UserRepository;
 
@@ -63,6 +65,8 @@ class WarnServiceTest {
 	private PostRepository postRepository;
 	@Mock
 	private UserRepository userRepository;
+	@Mock
+	private AttachmentCleanupService attachmentCleanupService;
 
 	private WarnService warnService;
 	private UserCommunity target;
@@ -70,7 +74,7 @@ class WarnServiceTest {
 	@BeforeEach
 	void setUp() {
 		warnService = new WarnService(communityRepository, communityWarnRepository, authenticationService,
-				communityAccessService, banService, postRepository, userRepository, Clock.fixed(NOW, ZoneOffset.UTC));
+				communityAccessService, banService, postRepository, userRepository, attachmentCleanupService, Clock.fixed(NOW, ZoneOffset.UTC));
 		target = membership(TARGET_ID, COMMUNITY_ID, false);
 	}
 
@@ -113,6 +117,49 @@ class WarnServiceTest {
 	}
 
 	@Test
+	void warnSnapshotsThePostContentAndThenDeletesThePost() {
+		givenModeratorWarningMember(3);
+		givenSavedWarnsReturnedAsGiven();
+		givenActiveWarnsBeforeThisOne(0);
+		Post post = givenPost(77, COMMUNITY_ID, TARGET_ID, "Buy cheap watches", "full body of the post");
+
+		WarnDTO result = warnService.warn(firebaseUser(), COMMUNITY_NAME, TARGET_ID,
+				new WarnRequest("Spam", null, 77));
+
+		assertThat(result.postContent()).isEqualTo("full body of the post");
+		InOrder order = inOrder(communityWarnRepository, attachmentCleanupService, postRepository);
+		order.verify(communityWarnRepository).save(any(CommunityWarn.class));
+		order.verify(attachmentCleanupService).removeFilesOfPost(77);
+		order.verify(postRepository).delete(post);
+	}
+
+	@Test
+	void warnWithoutAPostDeletesNothing() {
+		givenModeratorWarningMember(3);
+		givenSavedWarnsReturnedAsGiven();
+		givenActiveWarnsBeforeThisOne(0);
+
+		WarnDTO result = warnService.warn(firebaseUser(), COMMUNITY_NAME, TARGET_ID, new WarnRequest("General", null));
+
+		assertThat(result.postContent()).isNull();
+		verify(postRepository, never()).delete(any(Post.class));
+		verify(attachmentCleanupService, never()).removeFilesOfPost(any());
+	}
+
+	@Test
+	void puzzleDiscussionPostWithoutCommunityIsRejectedInsteadOfCrashing() {
+		givenModeratorWarningMember(3);
+		Post discussion = new Post(user(TARGET_ID), (Puzzle) null, "Hint", "body");
+		ReflectionTestUtils.setField(discussion, "id", 90);
+		when(postRepository.findById(90)).thenReturn(Optional.of(discussion));
+
+		assertErrorCode(() -> warnService.warn(firebaseUser(), COMMUNITY_NAME, TARGET_ID,
+				new WarnRequest("Spam", null, 90)), ErrorCode.WARN_POST_INVALID);
+		verify(communityWarnRepository, never()).save(any());
+		verify(postRepository, never()).delete(any(Post.class));
+	}
+
+	@Test
 	void commentWithoutTitleUsesTheStartOfItsContentAsTheSnapshot() {
 		givenModeratorWarningMember(3);
 		givenSavedWarnsReturnedAsGiven();
@@ -145,6 +192,7 @@ class WarnServiceTest {
 		assertErrorCode(() -> warnService.warn(firebaseUser(), COMMUNITY_NAME, TARGET_ID,
 				new WarnRequest("Spam", null, 79)), ErrorCode.WARN_POST_INVALID);
 		verify(communityWarnRepository, never()).save(any());
+		verify(postRepository, never()).delete(any(Post.class));
 	}
 
 	@Test
