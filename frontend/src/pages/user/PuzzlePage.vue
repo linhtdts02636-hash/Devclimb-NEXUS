@@ -1,9 +1,7 @@
 <script setup>
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
-import ContestCard from '../../features/contest/components/ContestCard.vue'
-import { fetchContests } from '../../features/contest/contestApi'
-import { toContestCard } from '../../features/contest/contestMapper'
+import ContestCarousel from '../../features/contest/components/ContestCarousel.vue'
 import PuzzleCatalog from '../../components/common/PuzzleCatalog.vue'
 import SiteFooter from '../../components/layouts/SiteFooter.vue'
 import UserNavbar from '../../components/layouts/user/UserNavbar.vue'
@@ -13,25 +11,7 @@ import { useAuthStore } from '../../stores/authStore'
 
 const authStore = useAuthStore()
 const router = useRouter()
-const contestTrack = ref(null)
-
-// Danh sách các cuộc thi được tải từ backend
-const contests = ref([])
-const contestsLoading = ref(true)
-const contestsError = ref('')
-
-async function loadContests() {
-  contestsLoading.value = true
-  contestsError.value = ''
-  try {
-    const data = await fetchContests()
-    contests.value = (Array.isArray(data) ? data : []).map(toContestCard)
-  } catch (err) {
-    contestsError.value = 'Failed to load contests.'
-  } finally {
-    contestsLoading.value = false
-  }
-}
+const isAuthenticated = ref(false)
 
 const difficultyOptions = [
   { label: 'All', value: '' },
@@ -114,22 +94,11 @@ onMounted(async () => {
     router.push('/login')
     return
   }
+  isAuthenticated.value = true
   loadPuzzles()
-  loadContests()
 })
 
 onBeforeUnmount(() => clearTimeout(searchTimer))
-
-function scrollContests(direction) {
-  const track = contestTrack.value
-  if (!track) return
-
-  const card = track.querySelector('.challenge-card')
-  const gap = Number.parseFloat(getComputedStyle(track).columnGap) || 0
-  const distance = (card?.getBoundingClientRect().width ?? track.clientWidth) + gap
-
-  track.scrollBy({ left: direction * distance, behavior: 'smooth' })
-}
 </script>
 
 <template>
@@ -158,21 +127,7 @@ function scrollContests(direction) {
     <UserNavbar />
 
     <main class="puzzles">
-      <div v-if="contests.length > 0" class="contest-carousel">
-        <button class="carousel-arrow prev" type="button" aria-label="Previous contests" @click="scrollContests(-1)">
-          <svg class="ic"><use href="#ic-chevron-left" /></svg>
-        </button>
-        <section ref="contestTrack" class="top-cards" aria-label="Contests">
-          <ContestCard
-            v-for="contest in contests"
-            :key="contest.id"
-            v-bind="contest"
-          />
-        </section>
-        <button class="carousel-arrow next" type="button" aria-label="Next contests" @click="scrollContests(1)">
-          <svg class="ic"><use href="#ic-chevron-right" /></svg>
-        </button>
-      </div>
+      <ContestCarousel v-if="isAuthenticated" />
       <PuzzleCatalog
         v-model:query="query"
         v-model:difficulty="difficulty"
@@ -269,7 +224,7 @@ function scrollContests(direction) {
 }
 
 .dot {
-  color: var(--tx3);
+  color: var(--tx2);
 }
 
 .muted {
@@ -278,51 +233,6 @@ function scrollContests(direction) {
 
 .accent {
   color: var(--ac);
-}
-
-.contest-carousel {
-  position: relative;
-}
-
-.carousel-arrow {
-  position: absolute;
-  top: 50%;
-  z-index: 2;
-  display: grid;
-  place-items: center;
-  width: 32px;
-  height: 32px;
-  transform: translateY(-50%);
-  background: var(--s1);
-  border: 1px solid var(--line2);
-  border-radius: 50%;
-  color: var(--tx2);
-  transition: background 0.15s var(--ease), color 0.15s var(--ease);
-}
-
-.carousel-arrow:hover {
-  background: var(--s3);
-  color: var(--tx);
-}
-
-.carousel-arrow.prev {
-  left: -12px;
-}
-
-.carousel-arrow.next {
-  right: -12px;
-}
-
-.top-cards {
-  display: flex;
-  gap: var(--s-4);
-  overflow-x: auto;
-  padding-bottom: 2px;
-  scrollbar-width: none;
-}
-
-.top-cards::-webkit-scrollbar {
-  display: none;
 }
 
 .toolbar {

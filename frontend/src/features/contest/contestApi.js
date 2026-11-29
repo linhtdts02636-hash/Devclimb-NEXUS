@@ -1,8 +1,12 @@
 import { apiClient } from '../../config/apiClient'
 
-// Lấy danh sách tất cả các cuộc thi từ backend (/api/contests)
-export async function fetchContests() {
-  const response = await apiClient.get('/contests')
+// Lấy danh sách cuộc thi phân trang từ backend (/api/contests), trả về { contests, hasMore }.
+export async function fetchContests({ communityId = null, page = 0, size = 6 } = {}) {
+  const params = { page, size }
+  if (communityId !== null && communityId !== undefined) {
+    params.communityId = communityId
+  }
+  const response = await apiClient.get('/contests', { params })
   return response.data
 }
 

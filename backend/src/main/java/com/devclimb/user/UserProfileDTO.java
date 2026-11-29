@@ -13,7 +13,7 @@ public record UserProfileDTO(
 		int followersCount) {
 
 	public static UserProfileDTO from(User user, int followingCount, int followersCount) {
-		return new UserProfileDTO(user.getId(), user.getName(), user.getBiography(), user.getImageUrl(),
+		return new UserProfileDTO(user.getId(), user.getName(), user.getBio(), user.getImageUrl(),
 				user.getBannerUrl(), user.getCreatedAt(), followingCount, followersCount);
 	}
 }

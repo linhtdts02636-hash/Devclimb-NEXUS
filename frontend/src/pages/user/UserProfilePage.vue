@@ -2,27 +2,20 @@
 import { computed, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import Avatar from '../../components/common/Avatar.vue'
-import GuestNavbar from '../../components/layouts/guest/GuestNavbar.vue'
 import UserNavbar from '../../components/layouts/user/UserNavbar.vue'
 import { describeApiError } from '../../config/apiClient'
-import EditProfileModal from '../../features/profile/components/EditProfileModal.vue'
-import { fetchUserProfile } from '../../features/profile/profileApi'
+import EditProfileModal from '../../features/user/components/EditProfileModal.vue'
+import { fetchUserProfile } from '../../features/user/userApi'
 import { useAuthStore } from '../../stores/authStore'
 
 const route = useRoute()
 const authStore = useAuthStore()
-
-// Trang profile là route công khai nên không còn authGuard khởi tạo phiên giúp.
-authStore.initialize()
 
 const profile = ref(null)
 const isLoading = ref(true)
 const errorMessage = ref('')
 const editOpen = ref(false)
 let requestId = 0
-
-const isSignedIn = computed(() => authStore.status === 'authenticated')
-const isAuthResolved = computed(() => authStore.status !== 'unknown')
 
 const userId = computed(() => {
   const value = Number(route.params.id)
@@ -69,6 +62,13 @@ async function loadProfile() {
 
 function handleProfileSaved(savedProfile) {
   profile.value = savedProfile
+  if (authStore.profile && Number(authStore.profile.id) === Number(savedProfile.id)) {
+    authStore.profile = {
+      ...authStore.profile,
+      name: savedProfile.name,
+      imageUrl: savedProfile.imageUrl,
+    }
+  }
   editOpen.value = false
 }
 
@@ -76,8 +76,7 @@ watch(() => route.params.id, loadProfile, { immediate: true })
 </script>
 
 <template>
-  <UserNavbar v-if="isSignedIn" />
-  <GuestNavbar v-else />
+  <UserNavbar />
   <main class="page">
     <p v-if="isLoading" class="state" aria-busy="true">Loading profile…</p>
 
@@ -104,7 +103,7 @@ watch(() => route.params.id, loadProfile, { immediate: true })
           <button v-if="isOwnProfile" type="button" class="btn" @click="editOpen = true">
             Edit Profile
           </button>
-          <button v-else-if="isAuthResolved" type="button" class="btn p">Follow</button>
+          <button v-else type="button" class="btn p">Follow</button>
         </div>
 
         <h1 class="name">{{ profile.name }}</h1>

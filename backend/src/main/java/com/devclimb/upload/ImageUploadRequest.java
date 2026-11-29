@@ -7,6 +7,6 @@ public record ImageUploadRequest(Purpose purpose, String contentType, long size)
 		BANNER,
 		CONTEST_BANNER,
 		AVATAR,
-		PROFILE_BANNER
+		USER_BANNER
 	}
 }

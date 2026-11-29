@@ -8,6 +8,8 @@ import java.util.Map;
 import java.util.Set;
 import java.util.stream.Collectors;
 
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Slice;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -65,9 +67,20 @@ public class ContestService {
 		this.imageUploadService = imageUploadService;
 	}
 
+	private static final int MAX_PAGE_SIZE = 20;
+
 	@Transactional(readOnly = true)
-	public List<ContestDTO> listContests() {
-		List<Contest> contests = contestRepository.findAllOrdered();
+	public ContestPageDTO listContests(Integer communityId, int page, int size) {
+		int safePage = Math.max(0, page);
+		int safeSize = Math.min(Math.max(1, size), MAX_PAGE_SIZE);
+		PageRequest pageable = PageRequest.of(safePage, safeSize);
+		Slice<Contest> slice = communityId != null
+				? contestRepository.findPageByCommunityIdOrdered(communityId, pageable)
+				: contestRepository.findPageOrdered(pageable);
+		return new ContestPageDTO(enrichContests(slice.getContent()), slice.hasNext());
+	}
+
+	private List<ContestDTO> enrichContests(List<Contest> contests) {
 		if (contests.isEmpty()) {
 			return List.of();
 		}

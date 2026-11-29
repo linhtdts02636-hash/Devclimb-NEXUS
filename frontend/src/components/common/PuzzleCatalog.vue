@@ -766,7 +766,7 @@ const hasActiveFilters = computed(() => Boolean(localQuery.value.trim() || local
 
 .tag-menu-sub {
   font: 400 11px var(--f-mono);
-  color: var(--tx3);
+  color: var(--tx2);
 }
 
 .tag-menu-list {
@@ -833,7 +833,7 @@ const hasActiveFilters = computed(() => Boolean(localQuery.value.trim() || local
 .tag-count {
   flex: none;
   margin-left: auto;
-  color: var(--tx3);
+  color: var(--tx2);
   font: 500 11px var(--f-mono);
   font-variant-numeric: tabular-nums;
 }
@@ -924,7 +924,7 @@ const hasActiveFilters = computed(() => Boolean(localQuery.value.trim() || local
 
 .help-sub {
   font: 400 10.5px var(--f-head);
-  color: var(--tx3);
+  color: var(--tx2);
 }
 
 .help-list {
@@ -992,7 +992,7 @@ const hasActiveFilters = computed(() => Boolean(localQuery.value.trim() || local
 
 .help-sample {
   font: 400 10.5px var(--f-mono);
-  color: var(--tx3);
+  color: var(--tx2);
   white-space: nowrap;
 }
 
@@ -1183,7 +1183,7 @@ const hasActiveFilters = computed(() => Boolean(localQuery.value.trim() || local
   padding: var(--s-2) var(--s-4);
   text-align: center;
   font: 400 11px var(--f-head);
-  color: var(--tx3);
+  color: var(--tx2);
   font-style: italic;
   border-top: 1px solid var(--line);
 }

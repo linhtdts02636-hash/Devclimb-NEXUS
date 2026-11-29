@@ -13,6 +13,8 @@ public enum ErrorCode {
 	ACCOUNT_CONFLICT(HttpStatus.CONFLICT, "An account with these details already exists."),
 	USER_NOT_FOUND(HttpStatus.NOT_FOUND, "No account found for this session. Sign in again."),
 	PROFILE_NOT_FOUND(HttpStatus.NOT_FOUND, "This user does not exist."),
+	PUZZLE_NOT_FOUND(HttpStatus.NOT_FOUND, "This puzzle does not exist."),
+	PUZZLE_DISCUSSION_LOCKED(HttpStatus.FORBIDDEN, "Pass every test to join the discussion."),
 	PUZZLE_LANGUAGE_NOT_FOUND(HttpStatus.NOT_FOUND, "This puzzle does not support the selected language."),
 	PUZZLE_LANGUAGE_INVALID(HttpStatus.BAD_REQUEST, "Select a supported language for this puzzle."),
 	TESTCASES_NOT_FOUND(HttpStatus.NOT_FOUND, "This puzzle has no test cases yet."),

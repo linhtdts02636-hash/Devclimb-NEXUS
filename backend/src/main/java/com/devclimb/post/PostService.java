@@ -16,12 +16,16 @@ import com.devclimb.community.Community;
 import com.devclimb.community.CommunityRepository;
 import com.devclimb.community.UserCommunityId;
 import com.devclimb.community.UserCommunityRepository;
+import com.devclimb.puzzle.Puzzle;
+import com.devclimb.puzzle.PuzzleRepository;
 import com.devclimb.reaction.ReactionService;
 import com.devclimb.reaction.ReactionSummaryDTO;
 import com.devclimb.role.CommunityAccessService;
 import com.devclimb.role.CommunityPermission;
 import com.devclimb.role.MemberRoleDTO;
 import com.devclimb.role.RoleService;
+import com.devclimb.submission.SubmissionRepository;
+import com.devclimb.submission.SubmissionStatus;
 import com.devclimb.user.User;
 
 @Service
@@ -33,18 +37,23 @@ public class PostService {
 	private final PostRepository postRepository;
 	private final CommunityRepository communityRepository;
 	private final UserCommunityRepository userCommunityRepository;
+	private final PuzzleRepository puzzleRepository;
+	private final SubmissionRepository submissionRepository;
 	private final AuthenticationService authenticationService;
 	private final CommunityAccessService communityAccessService;
 	private final RoleService roleService;
 	private final ReactionService reactionService;
 
 	public PostService(PostRepository postRepository, CommunityRepository communityRepository,
-			UserCommunityRepository userCommunityRepository, AuthenticationService authenticationService,
+			UserCommunityRepository userCommunityRepository, PuzzleRepository puzzleRepository,
+			SubmissionRepository submissionRepository, AuthenticationService authenticationService,
 			CommunityAccessService communityAccessService, RoleService roleService,
 			ReactionService reactionService) {
 		this.postRepository = postRepository;
 		this.communityRepository = communityRepository;
 		this.userCommunityRepository = userCommunityRepository;
+		this.puzzleRepository = puzzleRepository;
+		this.submissionRepository = submissionRepository;
 		this.authenticationService = authenticationService;
 		this.communityAccessService = communityAccessService;
 		this.roleService = roleService;
@@ -83,6 +92,9 @@ public class PostService {
 	public PostDTO setPinned(AuthenticatedFirebaseUser firebaseUser, Integer postId, boolean pinned) {
 		User user = authenticationService.findCurrentUser(firebaseUser);
 		Post post = findPost(postId);
+		if (post.getCommunity() == null) {
+			throw new ApiException(ErrorCode.POST_FORBIDDEN);
+		}
 		communityAccessService.requirePermission(user.getId(), post.getCommunity().getId(), CommunityPermission.PIN_POSTS);
 		post.setPinned(pinned);
 		return withAuthorRole(PostDTO.of(postRepository.save(post)), user.getId());
@@ -94,6 +106,9 @@ public class PostService {
 		Post post = findPost(postId);
 		boolean isAuthor = post.getAuthor().getId().equals(user.getId());
 		if (!isAuthor) {
+			if (post.getCommunity() == null) {
+				throw new ApiException(ErrorCode.POST_FORBIDDEN);
+			}
 			communityAccessService.requirePermission(user.getId(), post.getCommunity().getId(),
 					CommunityPermission.REMOVE_CONTENT);
 		}
@@ -114,6 +129,36 @@ public class PostService {
 		return new PostPageDTO(withAuthorRoles(page, communityId, user.getId()), nextCursor);
 	}
 
+	@Transactional
+	public PostDTO createForPuzzle(AuthenticatedFirebaseUser firebaseUser, Integer puzzleId, CreatePostRequest request) {
+		User author = authenticationService.findCurrentUser(firebaseUser);
+		Puzzle puzzle = findPuzzle(puzzleId);
+		requirePuzzleReadable(author, puzzle);
+		requirePuzzleDiscussionUnlocked(author, puzzleId);
+		Post post = new Post(author, puzzle, validateTitle(request.title()), requireContent(request.content()));
+		Integer communityId = puzzle.getCommunity() != null ? puzzle.getCommunity().getId() : null;
+		return withAuthorRoles(List.of(PostDTO.of(postRepository.save(post))), communityId, author.getId()).get(0);
+	}
+
+	@Transactional(readOnly = true)
+	public PostPageDTO listForPuzzle(AuthenticatedFirebaseUser firebaseUser, Integer puzzleId, Integer before) {
+		User user = authenticationService.findCurrentUser(firebaseUser);
+		Puzzle puzzle = findPuzzle(puzzleId);
+		requirePuzzleReadable(user, puzzle);
+		requirePuzzleDiscussionUnlocked(user, puzzleId);
+
+		int beforeId = before == null ? Integer.MAX_VALUE : before;
+		// Lấy dư một bài để xác định còn trang sau hay không cho cuộn vô hạn.
+		List<PostDTO> fetched = postRepository.findPuzzleDiscussions(puzzleId, beforeId,
+				PageRequest.of(0, PAGE_SIZE + 1));
+		boolean hasMore = fetched.size() > PAGE_SIZE;
+		List<PostDTO> page = hasMore ? fetched.subList(0, PAGE_SIZE) : fetched;
+
+		Integer nextCursor = hasMore ? page.get(page.size() - 1).id() : null;
+		Integer communityId = puzzle.getCommunity() != null ? puzzle.getCommunity().getId() : null;
+		return new PostPageDTO(withAuthorRoles(page, communityId, user.getId()), nextCursor);
+	}
+
 	@Transactional(readOnly = true)
 	public List<PostDTO> listPinned(AuthenticatedFirebaseUser firebaseUser, Integer communityId) {
 		User user = requireReadable(firebaseUser, communityId);
@@ -129,12 +174,14 @@ public class PostService {
 		return user;
 	}
 
-	// Gắn vai trò tác giả và reaction cho cả trang chỉ bằng một lượt truy vấn mỗi loại, không truy vấn từng bài.
+	// Gắn vai trò tác giả (nếu bài thuộc cộng đồng) và reaction cho cả trang chỉ bằng một lượt truy vấn mỗi loại.
 	private List<PostDTO> withAuthorRoles(List<PostDTO> posts, Integer communityId, Integer viewerId) {
 		if (posts.isEmpty()) {
 			return posts;
 		}
-		Map<Integer, MemberRoleDTO> displayRoles = roleService.displayRolesByMemberOf(communityId);
+		Map<Integer, MemberRoleDTO> displayRoles = communityId != null
+				? roleService.displayRolesByMemberOf(communityId)
+				: Map.of();
 		Map<Integer, ReactionSummaryDTO> reactions = reactionService.summariesFor(posts.stream().map(PostDTO::id).toList(), viewerId);
 		return posts.stream()
 				.map(post -> post.withAuthorRole(displayRoles.get(post.author().userId()))
@@ -184,5 +231,28 @@ public class PostService {
 		return communityRepository.findById(communityId)
 				.filter(Community::isActive)
 				.orElseThrow(() -> new ApiException(ErrorCode.COMMUNITY_NOT_FOUND));
+	}
+
+	private Puzzle findPuzzle(Integer puzzleId) {
+		return puzzleRepository.findById(puzzleId)
+				.orElseThrow(() -> new ApiException(ErrorCode.PUZZLE_NOT_FOUND));
+	}
+
+	private void requirePuzzleReadable(User user, Puzzle puzzle) {
+		Community community = puzzle.getCommunity();
+		if (community != null && !community.isPublic()) {
+			requireMembership(user, community.getId());
+		}
+	}
+
+	// Khoá thảo luận khi người dùng chưa có bài nộp ACCEPTED cho puzzle này; dùng chung truy vấn với tab Submissions.
+	private void requirePuzzleDiscussionUnlocked(User user, Integer puzzleId) {
+		boolean solved = submissionRepository
+				.findCardsByUserAndPuzzle(user.getId(), puzzleId)
+				.stream()
+				.anyMatch(submission -> submission.status() == SubmissionStatus.ACCEPTED);
+		if (!solved) {
+			throw new ApiException(ErrorCode.PUZZLE_DISCUSSION_LOCKED);
+		}
 	}
 }

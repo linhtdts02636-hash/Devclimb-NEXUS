@@ -46,8 +46,20 @@ h2 .ac{color:var(--ac)}
 .hero-in{position:relative;z-index:3;text-align:center;padding:var(--s-8) var(--s-5);max-width:900px}
 .ascii{position:absolute;bottom:58px;font:400 9px/1.05 var(--f-mono);color:var(--tx3);white-space:pre;pointer-events:none;z-index:-1;letter-spacing:.5px}
 .ascii.l{right:calc(50% + 230px)}.ascii.r{left:calc(50% + 230px)}
-.hero h1{font:500 var(--t-xxl)/1.04 var(--f-head);letter-spacing:-.035em}
-.hero h1 .l2{color:var(--ac);display:block}
+.hero h1 {
+  font: 500 var(--t-xxl) / 1.15 var(--f-head);
+  letter-spacing: -0.035em;
+}
+
+.hero h1 span {
+  display: block;
+  padding-bottom: 0.08em;
+  margin-bottom: -0.08em;
+}
+
+.hero h1 .l2 {
+  color: var(--ac);
+}
 .hero .sub{font-size:var(--t-lg);color:var(--tx2);max-width:46ch;margin:var(--s-5) auto var(--s-6)}
 .cta-row{display:flex;gap:var(--s-3);justify-content:center;flex-wrap:wrap}
 /* ---------- quét cấu trúc trang ---------- */
@@ -67,9 +79,9 @@ h2 .ac{color:var(--ac)}
 .el.top .sk{margin:0;height:10px}
 .navs{display:flex;gap:var(--s-2);margin-left:auto}.navs .sk{width:56px}
 .ava{width:26px;height:26px;border-radius:50%;background:var(--s3)}
-.el.edit,.el.edit.on{background:var(--code-bg)}
-.el.edit .sk{background:color-mix(in srgb,var(--code-tx) 16%,transparent)}
-.el.edit .sk.k{background:color-mix(in srgb,var(--syn-k) 45%,transparent)}
+.el.edit,.el.edit.on{background:var(--editor-bg)}
+.el.edit .sk{background:color-mix(in srgb,var(--editor-tx) 16%,transparent)}
+.el.edit .sk.k{background:color-mix(in srgb,var(--editor-syn-k) 45%,transparent)}
 .tests{display:grid;gap:var(--s-2)}
 .tests div{display:flex;align-items:center;gap:var(--s-2)}
 .tests i{width:12px;height:12px;border-radius:50%;background:var(--s3);flex:none}
@@ -93,7 +105,7 @@ h2 .ac{color:var(--ac)}
 .rail .copy{margin:auto var(--s-4) var(--s-4)}
 .pane{font:400 13px/1.85 var(--f-mono);padding:var(--s-5);min-height:320px;overflow:auto}
 .pane .ln{display:block;white-space:pre}
-.pane .ln::before{content:attr(data-n);display:inline-block;width:2.4em;color:var(--syn-n);user-select:none}
+.pane .ln::before{content:attr(data-n);display:inline-block;width:2.4em;color:var(--editor-syn-n);user-select:none}
 .pane.src .k{color:var(--ac)}.pane.src .t{color:var(--ok)}.pane.src .c{color:var(--tx2)}
 .pane.out{background:var(--s1);border-left:1px solid var(--line);display:flex;flex-direction:column;gap:var(--s-3);font-family:var(--f-head)}
 .ohead{display:flex;align-items:center;justify-content:space-between;font:400 var(--t-xs) var(--f-mono);color:var(--tx2);text-transform:uppercase;letter-spacing:.06em}
@@ -183,12 +195,12 @@ h2 .ac{color:var(--ac)}
 .ready h2{margin-bottom:var(--s-4)}
 .ready p{color:var(--tx2);margin-bottom:var(--s-6);max-width:42ch}
 .ready .cta-row{justify-content:flex-start}
-.start{background:var(--code-bg);color:var(--code-tx);border-radius:var(--r-lg);padding:var(--s-5);font:400 13px/1.6 var(--f-mono);box-shadow:var(--sh-card)}
-.start .h{color:var(--syn-c);margin-bottom:var(--s-3)}
-.start div.st{display:flex;align-items:center;gap:var(--s-3);padding:var(--s-3) 0;border-top:1px solid color-mix(in srgb,var(--code-tx) 10%,transparent)}
-.start div.st i{width:8px;height:8px;border-radius:50%;flex:none;background:color-mix(in srgb,var(--code-tx) 25%,transparent);transition:background .25s}
+.start{background:var(--editor-bg);color:var(--editor-tx);border-radius:var(--r-lg);padding:var(--s-5);font:400 13px/1.6 var(--f-mono);box-shadow:var(--sh-card)}
+.start .h{color:var(--editor-syn-c);margin-bottom:var(--s-3)}
+.start div.st{display:flex;align-items:center;gap:var(--s-3);padding:var(--s-3) 0;border-top:1px solid color-mix(in srgb,var(--editor-tx) 10%,transparent)}
+.start div.st i{width:8px;height:8px;border-radius:50%;flex:none;background:color-mix(in srgb,var(--editor-tx) 25%,transparent);transition:background .25s}
 .start div.st.ok i{background:var(--ok)}
-.start div.st small{margin-left:auto;color:var(--syn-c);font:inherit}
+.start div.st small{margin-left:auto;color:var(--editor-syn-c);font:inherit}
 .start div.st.ok small{color:var(--ok)}
 .rv{opacity:0;transform:translateY(18px)}
 .rv.in{opacity:1;transform:none;transition:opacity .7s var(--ease),transform .7s var(--ease)}

@@ -38,14 +38,14 @@ public class UserProfileService {
 			throw new ApiException(ErrorCode.INVALID_REQUEST);
 		}
 
-		String biography = request.bio() == null ? user.getBiography() : request.bio();
+		String bio = request.bio() == null ? user.getBio() : request.bio();
 		String imageUrl = resolveImageUrl(request.imageUrl(), user.getImageUrl(),
-				ImageUploadService.profileAvatarFolder(user.getId()));
+				ImageUploadService.userAvatarFolder(user.getId()));
 		String bannerUrl = resolveImageUrl(request.bannerUrl(), user.getBannerUrl(),
-				ImageUploadService.profileBannerFolder(user.getId()));
+				ImageUploadService.userBannerFolder(user.getId()));
 
 		user.setName(name);
-		user.setBiography(biography);
+		user.setBio(bio);
 		user.setImageUrl(imageUrl);
 		user.setBannerUrl(bannerUrl);
 		// Flush ngay để vi phạm UNIQUE của user_name được dịch thành 409 qua GlobalExceptionHandler.

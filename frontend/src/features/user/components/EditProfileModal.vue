@@ -1,9 +1,10 @@
 <script setup>
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import BaseModal from '../../../components/common/BaseModal.vue'
+import ImageUploadField from '../../../components/common/ImageUploadField.vue'
 import { describeApiError } from '../../../config/apiClient'
-import ImageUploadField from '../../community/components/ImageUploadField.vue'
-import { updateMyProfile, uploadProfileImage } from '../profileApi'
+import { uploadImage } from '../../../config/uploadApi'
+import { updateMyProfile } from '../userApi'
 
 const props = defineProps({
   open: { type: Boolean, default: false },
@@ -125,7 +126,7 @@ async function save() {
   try {
     let nextImageUrl = imageUrl.value
     if (imageFile.value && !imageUploaded.value) {
-      nextImageUrl = await uploadProfileImage('AVATAR', imageFile.value)
+      nextImageUrl = await uploadImage('AVATAR', imageFile.value)
       imageUrl.value = nextImageUrl
       imageUploaded.value = true
       clearPreview(imagePreviewUrl)
@@ -133,7 +134,7 @@ async function save() {
 
     let nextBannerUrl = bannerUrl.value
     if (bannerFile.value && !bannerUploaded.value) {
-      nextBannerUrl = await uploadProfileImage('PROFILE_BANNER', bannerFile.value)
+      nextBannerUrl = await uploadImage('USER_BANNER', bannerFile.value)
       bannerUrl.value = nextBannerUrl
       bannerUploaded.value = true
       clearPreview(bannerPreviewUrl)
@@ -229,7 +230,7 @@ onBeforeUnmount(() => {
       <ImageUploadField
         :model-value="bannerUrl"
         label="Banner"
-        purpose="PROFILE_BANNER"
+        purpose="USER_BANNER"
         defer
         :removable="false"
         :disabled="isSaving"

@@ -12,7 +12,7 @@ export const sampleContestPuzzles = [
     languages: ['java', 'python', 'cpp'],
     tags: ['bit-manipulation', 'prefix-sums'],
     authorName: 'Dr. K. Varma',
-    createdLabel: 'Problem A',
+    createdLabel: 'Puzzle A',
     acceptance: '99.2%',
     community: {
       src: '',
@@ -31,7 +31,7 @@ export const sampleContestPuzzles = [
     languages: ['java', 'python', 'cpp'],
     tags: ['greedy', 'monostack'],
     authorName: 'Alex Chen',
-    createdLabel: 'Problem B',
+    createdLabel: 'Puzzle B',
     acceptance: '86.4%',
     community: {
       src: '',
@@ -50,7 +50,7 @@ export const sampleContestPuzzles = [
     languages: ['java', 'cpp'],
     tags: ['order-statistic-tree', 'fenwick-2d'],
     authorName: 'MIT CSAIL Algorithms Lab',
-    createdLabel: 'Problem C',
+    createdLabel: 'Puzzle C',
     acceptance: '32.1%',
     community: {
       src: '',
@@ -69,7 +69,7 @@ export const sampleContestPuzzles = [
     languages: ['java', 'cpp', 'python'],
     tags: ['dinic-flow', 'min-cut'],
     authorName: 'MIT CSAIL Algorithms Lab',
-    createdLabel: 'Problem D',
+    createdLabel: 'Puzzle D',
     acceptance: '8.9%',
     community: {
       src: '',
@@ -88,7 +88,7 @@ export const sampleContestPuzzles = [
     languages: ['cpp', 'java'],
     tags: ['lattice-reduction', 'generating-functions', 'ntt-convolution'],
     authorName: 'Dr. K. Varma',
-    createdLabel: 'Problem E',
+    createdLabel: 'Puzzle E',
     acceptance: '1.4%',
     community: {
       src: '',

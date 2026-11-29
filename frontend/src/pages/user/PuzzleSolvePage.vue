@@ -1,16 +1,35 @@
 <script setup>
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import UserNavbar from '../../components/layouts/user/UserNavbar.vue'
+import PuzzleDiscussion from '../../features/post/components/PuzzleDiscussion.vue'
+import PuzzleSubmissions from '../../features/submission/components/PuzzleSubmissions.vue'
 import { EDITOR_LANGUAGES, buildStarter, createCodeEditor, getEditorLanguage } from '../../features/editor/codeEditor'
+import { useCodeDraft } from '../../features/editor/composables/useCodeDraft'
 import { fetchPuzzle } from '../../features/puzzle/puzzleApi'
 import { getBackendLanguageId, getEditorLanguageId } from '../../features/submission/submissionApi'
 import { usePuzzleSubmission } from '../../features/submission/usePuzzleSubmission'
+import { useAuthStore } from '../../stores/authStore'
 
 const editorHost = ref(null)
 const selectedLanguage = ref('python')
 const cursorLine = ref(1)
 const cursorColumn = ref(1)
 const runHint = 'Ctrl+Enter to submit'
+
+// Quản lý 3 tab của panel bên trái và chỉ số để trượt ngang theo thứ tự tab.
+const puzzleTabs = [
+  { id: 'description', label: 'Description' },
+  { id: 'discussions', label: 'Discussions' },
+  { id: 'submissions', label: 'Submissions' },
+]
+const authStore = useAuthStore()
+const currentUserId = computed(() => authStore.profile?.id ?? null)
+
+const activeTab = ref('description')
+const tabButtons = ref([])
+const activeTabIndex = computed(() => Math.max(0, puzzleTabs.findIndex((tab) => tab.id === activeTab.value)))
+const discussionCount = ref(0)
+const submissionCount = ref(0)
 
 let editor = null
 let activeLanguage = 'python'
@@ -64,9 +83,27 @@ const {
   getLanguageId: () => getBackendLanguageId(selectedLanguage.value),
 })
 
-function handleUpdate({ line, column }) {
+const {
+  runWithoutSave,
+  scheduleSave,
+  flushSave,
+  clearDraft,
+  restoreDraft,
+  getPreferredLanguage,
+  savePreferredLanguage,
+} = useCodeDraft({
+  getUserId: () => currentUserId.value,
+  getPuzzleId: () => puzzleId.value,
+  getLanguageId: () => selectedLanguage.value,
+})
+
+function handleUpdate({ line, column, docChanged, code }) {
   cursorLine.value = line
   cursorColumn.value = column
+  if (docChanged && puzzle.value) {
+    languageDrafts.set(activeLanguage, code)
+    scheduleSave(code, activeLanguage)
+  }
 }
 
 function starterFor(languageId) {
@@ -83,17 +120,30 @@ function handleLanguageChange(event) {
     return
   }
 
+  const currentCode = editor.getValue()
+  languageDrafts.set(activeLanguage, currentCode)
+  flushSave(currentCode, activeLanguage)
+
   selectedLanguage.value = nextLanguage
-  languageDrafts.set(activeLanguage, editor.getValue())
   activeLanguage = selectedLanguage.value
-  editor.setLanguage(activeLanguage)
-  editor.setValue(languageDrafts.get(activeLanguage) ?? starterFor(activeLanguage))
+  savePreferredLanguage(activeLanguage)
+
+  runWithoutSave(() => {
+    editor.setLanguage(activeLanguage)
+    editor.setValue(
+      languageDrafts.get(activeLanguage) ?? restoreDraft(starterFor(activeLanguage), activeLanguage),
+    )
+  })
   nextTick(() => editor?.focus())
 }
 
 function resetCode() {
   if (!editor) return
-  editor.setValue(starterFor(selectedLanguage.value))
+  languageDrafts.delete(selectedLanguage.value)
+  clearDraft(selectedLanguage.value)
+  runWithoutSave(() => {
+    editor.setValue(starterFor(selectedLanguage.value))
+  })
   editor.focus()
 }
 
@@ -118,17 +168,20 @@ async function loadPuzzle() {
     const data = await fetchPuzzle(puzzleId.value)
     if (token !== puzzleRequest) return
     puzzle.value = data
-    // Nếu ngôn ngữ đang chọn không thuộc puzzle, chuyển sang ngôn ngữ hợp lệ đầu tiên.
-    const nextLanguage = submissionLanguages.value.some((language) => language.id === selectedLanguage.value)
-      ? selectedLanguage.value
-      : submissionLanguages.value[0]?.id
+    // Ưu tiên khôi phục ngôn ngữ đã lưu; nếu không có hoặc không hợp lệ thì chọn ngôn ngữ đầu tiên.
+    const allowedIds = submissionLanguages.value.map((language) => language.id)
+    const preferredLanguage = getPreferredLanguage(allowedIds)
+    const nextLanguage = preferredLanguage
+      ?? (allowedIds.includes(selectedLanguage.value) ? selectedLanguage.value : allowedIds[0])
     if (nextLanguage) {
       selectedLanguage.value = nextLanguage
       activeLanguage = nextLanguage
-      editor?.setLanguage(nextLanguage)
+      runWithoutSave(() => editor?.setLanguage(nextLanguage))
     }
     languageDrafts.clear()
-    editor?.setValue(starterFor(selectedLanguage.value))
+    runWithoutSave(() => {
+      editor?.setValue(restoreDraft(starterFor(selectedLanguage.value), selectedLanguage.value))
+    })
   } catch (error) {
     if (token !== puzzleRequest) return
     puzzle.value = null
@@ -137,6 +190,28 @@ async function loadPuzzle() {
     if (token === puzzleRequest) puzzleLoading.value = false
   }
 }
+
+function selectTab(tabId) {
+  activeTab.value = tabId
+}
+
+// Hỗ trợ điều hướng tab bằng phím mũi tên, Home và End theo chuẩn accessibility.
+function handleTabKeydown(event, currentIndex) {
+  let nextIndex = null
+  if (event.key === 'ArrowRight') nextIndex = (currentIndex + 1) % puzzleTabs.length
+  else if (event.key === 'ArrowLeft') nextIndex = (currentIndex - 1 + puzzleTabs.length) % puzzleTabs.length
+  else if (event.key === 'Home') nextIndex = 0
+  else if (event.key === 'End') nextIndex = puzzleTabs.length - 1
+
+  if (nextIndex === null) return
+  event.preventDefault()
+  activeTab.value = puzzleTabs[nextIndex].id
+  nextTick(() => tabButtons.value[nextIndex]?.focus())
+}
+
+watch(puzzleId, () => {
+  activeTab.value = 'description'
+})
 
 watch(puzzleId, loadPuzzle, { immediate: true })
 
@@ -151,6 +226,9 @@ onMounted(() => {
 })
 
 onBeforeUnmount(() => {
+  if (editor && puzzle.value) {
+    flushSave(editor.getValue(), activeLanguage)
+  }
   editor?.destroy()
   editor = null
 })
@@ -162,31 +240,91 @@ onBeforeUnmount(() => {
 
     <div class="solve-frame">
       <main class="workspace">
-      <section class="panel problem-panel" aria-label="Problem description">
+      <section class="panel problem-panel" aria-label="Puzzle details">
         <header class="panel-head problem-head">
-          <nav class="tabs" aria-label="Problem sections">
-            <button class="tab active" type="button">Description</button>
-            <button class="tab" type="button">Discussions</button>
-            <button class="tab" type="button">Submissions</button>
+          <nav class="tabs" role="tablist" aria-label="Puzzle sections">
+            <button
+              v-for="(tab, index) in puzzleTabs"
+              :key="tab.id"
+              :ref="(el) => (tabButtons[index] = el)"
+              :id="`puzzle-tab-${tab.id}`"
+              class="tab"
+              :class="{ active: activeTab === tab.id }"
+              type="button"
+              role="tab"
+              :aria-selected="activeTab === tab.id"
+              :aria-controls="`puzzle-tabpanel-${tab.id}`"
+              :tabindex="activeTab === tab.id ? 0 : -1"
+              @click="selectTab(tab.id)"
+              @keydown="handleTabKeydown($event, index)"
+            >
+              <span>{{ tab.label }}</span>
+              <span v-if="tab.id === 'discussions' && discussionCount" class="tab-count">{{ discussionCount }}</span>
+              <span v-else-if="tab.id === 'submissions' && submissionCount" class="tab-count">{{ submissionCount }}</span>
+            </button>
           </nav>
         </header>
 
-        <div class="panel-scroll problem-scroll">
-          <div v-if="puzzleLoading" class="problem-state">Loading puzzle...</div>
-          <div v-else-if="puzzleError" class="problem-state problem-error">{{ puzzleError }}</div>
+        <div class="puzzle-pane-viewport">
+          <div class="puzzle-pane-track" :style="{ '--active-tab-index': activeTabIndex }">
+            <div
+              id="puzzle-tabpanel-description"
+              class="panel-scroll problem-scroll puzzle-tab-pane"
+              role="tabpanel"
+              aria-labelledby="puzzle-tab-description"
+              :aria-hidden="activeTab !== 'description'"
+              :inert="activeTab !== 'description'"
+            >
+              <div v-if="puzzleLoading" class="problem-state">Loading puzzle...</div>
+              <div v-else-if="puzzleError" class="problem-state problem-error">{{ puzzleError }}</div>
 
-          <template v-else-if="puzzle">
-            <div class="problem-title-row">
-              <h1>{{ puzzle.id }}. {{ puzzle.title || 'Untitled puzzle' }}</h1>
-              <span class="difficulty" :class="difficultyTone">{{ difficultyLabel }}</span>
+              <template v-else-if="puzzle">
+                <div class="problem-title-row">
+                  <h1>{{ puzzle.id }}. {{ puzzle.title || 'Untitled puzzle' }}</h1>
+                  <span class="difficulty" :class="difficultyTone">{{ difficultyLabel }}</span>
+                </div>
+
+                <hr class="rule" />
+
+                <div class="statement">
+                  <p>{{ puzzle.content }}</p>
+                </div>
+              </template>
             </div>
 
-            <hr class="rule" />
-
-            <div class="statement">
-              <p>{{ puzzle.content }}</p>
+            <div
+              id="puzzle-tabpanel-discussions"
+              class="puzzle-tab-pane"
+              role="tabpanel"
+              aria-labelledby="puzzle-tab-discussions"
+              :aria-hidden="activeTab !== 'discussions'"
+              :inert="activeTab !== 'discussions'"
+            >
+              <PuzzleDiscussion
+                :puzzle-id="puzzleId"
+                :current-user-id="currentUserId"
+                :auth-ready="authReady"
+                :solved="Boolean(submission?.passed)"
+                @count="discussionCount = $event"
+              />
             </div>
-          </template>
+
+            <div
+              id="puzzle-tabpanel-submissions"
+              class="puzzle-tab-pane"
+              role="tabpanel"
+              aria-labelledby="puzzle-tab-submissions"
+              :aria-hidden="activeTab !== 'submissions'"
+              :inert="activeTab !== 'submissions'"
+            >
+              <PuzzleSubmissions
+                :puzzle-id="puzzleId"
+                :auth-ready="authReady"
+                :latest-submission="submission"
+                @count="submissionCount = $event"
+              />
+            </div>
+          </div>
         </div>
       </section>
 
@@ -402,6 +540,9 @@ onBeforeUnmount(() => {
 }
 
 .tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
   flex: none;
   padding: 0 0 var(--s-2);
   color: var(--tx2);
@@ -420,8 +561,28 @@ onBeforeUnmount(() => {
 }
 
 .tab-count {
-  color: var(--tx3);
+  color: var(--tx2);
   font: 400 10px var(--f-mono);
+}
+
+.puzzle-pane-viewport {
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.puzzle-pane-track {
+  display: flex;
+  height: 100%;
+  transform: translateX(calc(var(--active-tab-index, 0) * -100%));
+  transition: transform 0.28s var(--ease);
+}
+
+.puzzle-tab-pane {
+  flex: 0 0 100%;
+  width: 100%;
+  height: 100%;
+  min-width: 0;
 }
 
 .problem-scroll {
@@ -579,7 +740,7 @@ onBeforeUnmount(() => {
   margin-top: var(--s-5);
   padding-top: var(--s-3);
   border-top: 1px solid var(--line);
-  color: var(--tx3);
+  color: var(--tx2);
   font: 400 10px var(--f-mono);
   text-transform: uppercase;
   letter-spacing: 0.08em;
@@ -694,8 +855,8 @@ onBeforeUnmount(() => {
 
 .editor-scroll {
   overflow: hidden;
-  background: var(--code-bg);
-  color: var(--code-tx);
+  background: var(--editor-bg);
+  color: var(--editor-tx);
 }
 
 .editor-scroll :deep(.cm-editor) {
@@ -743,7 +904,7 @@ onBeforeUnmount(() => {
 }
 
 .tests-count {
-  color: var(--tx3);
+  color: var(--tx2);
   font: 400 10px var(--f-mono);
 }
 
@@ -778,9 +939,8 @@ onBeforeUnmount(() => {
   letter-spacing: 0.08em;
 }
 
-/* ::selection toàn cục (base.css) tô chữ theo --tx, tối ở theme sáng; nền ô này luôn tối nên phải ép chữ sáng. */
 .result-output pre::selection {
-  color: var(--code-tx);
+  color: var(--editor-tx);
   background: color-mix(in srgb, var(--ac) 30%, transparent);
 }
 
@@ -789,9 +949,8 @@ onBeforeUnmount(() => {
   margin: 0;
   padding: 10px;
   overflow: auto;
-  /* Nền code luôn tối ở cả hai theme nên chữ phải dùng token code, không dùng --tx (đổi theo theme). */
-  color: var(--code-tx);
-  background: var(--code-bg);
+  color: var(--editor-tx);
+  background: var(--editor-bg);
   border: 1px solid var(--line2);
   border-radius: var(--r-sm);
   font: 400 10px/1.6 var(--f-mono);
@@ -1004,7 +1163,7 @@ onBeforeUnmount(() => {
 }
 
 .metric-dot {
-  color: var(--tx3);
+  color: var(--tx2);
 }
 
 .verdict-actions {
@@ -1095,6 +1254,12 @@ onBeforeUnmount(() => {
   .secondary-btn,
   .primary-btn {
     padding: 0 10px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .puzzle-pane-track {
+    transition: none;
   }
 }
 </style>

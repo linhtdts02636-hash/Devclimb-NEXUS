@@ -1,7 +1,7 @@
 <script setup>
 import { computed, reactive, ref, useId } from 'vue'
 import TextField from '../../../components/common/TextField.vue'
-import ImageUploadField from './ImageUploadField.vue'
+import ImageUploadField from '../../../components/common/ImageUploadField.vue'
 
 const props = defineProps({
   initialValues: { type: Object, default: () => ({}) },

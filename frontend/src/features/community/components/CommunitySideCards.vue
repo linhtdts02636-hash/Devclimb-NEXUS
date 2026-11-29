@@ -14,7 +14,7 @@ defineProps({
     <ol class="solvers">
       <li v-for="(solver, index) in sampleSolvers" :key="solver.name">
         <span class="position">{{ index + 1 }}</span>
-        <Avatar :name="solver.name" :size="26" :round="true" :show-name="false" />
+        <Avatar :name="solver.name" type="user" :size="26" :round="true" :show-name="false" :clickable="false" />
         {{ solver.name }}<span class="solves">{{ solver.solves }}</span>
       </li>
     </ol>

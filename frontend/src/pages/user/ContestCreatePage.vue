@@ -7,7 +7,7 @@ import SiteFooter from '../../components/layouts/SiteFooter.vue'
 import UserNavbar from '../../components/layouts/user/UserNavbar.vue'
 import { describeApiError } from '../../config/apiClient'
 import { fetchCommunity } from '../../features/community/communityApi'
-import ImageUploadField from '../../features/community/components/ImageUploadField.vue'
+import ImageUploadField from '../../components/common/ImageUploadField.vue'
 import {
   createContest,
   fetchContest,
@@ -461,7 +461,7 @@ onMounted(() => {
 }
 
 .hero-title-input::placeholder {
-  color: var(--tx3);
+  color: var(--tx2);
 }
 
 .contest-hero-card.has-image .hero-title-input {
@@ -528,7 +528,7 @@ onMounted(() => {
 }
 
 .contest-description-input::placeholder {
-  color: var(--tx3);
+  color: var(--tx2);
 }
 
 .meta-line {
@@ -541,7 +541,7 @@ onMounted(() => {
 }
 
 .dot {
-  color: var(--tx3);
+  color: var(--tx2);
 }
 
 /* Nút bấm chuẩn DESIGN.md */

@@ -20,8 +20,8 @@ public class ImageUploadService {
 
 	public static final String COMMUNITY_IMAGE_FOLDER = "communities/";
 	public static final String CONTEST_IMAGE_FOLDER = "contests/";
-	public static final String PROFILE_AVATAR_FOLDER = "users/avatars/";
-	public static final String PROFILE_BANNER_FOLDER = "users/banners/";
+	public static final String USER_AVATAR_FOLDER = "users/avatars/";
+	public static final String USER_BANNER_FOLDER = "users/banners/";
 
 	private static final Map<String, String> EXTENSION_BY_CONTENT_TYPE = Map.of(
 			"image/jpeg", "jpg",
@@ -39,29 +39,18 @@ public class ImageUploadService {
 		this.r2Properties = r2Properties;
 	}
 
-	public ImageUploadDTO createCommunityImageUpload(User user, ImageUploadRequest request) {
+	public ImageUploadDTO createImageUpload(User user, ImageUploadRequest request) {
 		ImageUploadRequest.Purpose purpose = request.purpose();
-		if (purpose == null || (purpose != ImageUploadRequest.Purpose.IMAGE
-				&& purpose != ImageUploadRequest.Purpose.BANNER
-				&& purpose != ImageUploadRequest.Purpose.CONTEST_BANNER)) {
+		if (purpose == null) {
 			throw new ApiException(ErrorCode.UPLOAD_REJECTED);
 		}
-		long maximumBytes = purpose == ImageUploadRequest.Purpose.IMAGE ? MAXIMUM_IMAGE_BYTES : MAXIMUM_BANNER_BYTES;
-		String folder = purpose == ImageUploadRequest.Purpose.CONTEST_BANNER
-				? CONTEST_IMAGE_FOLDER
-				: COMMUNITY_IMAGE_FOLDER;
-		return createUpload(folder + user.getId() + "/", request, maximumBytes);
-	}
-
-	public ImageUploadDTO createProfileImageUpload(User user, ImageUploadRequest request) {
-		ImageUploadRequest.Purpose purpose = request.purpose();
-		if (purpose == ImageUploadRequest.Purpose.AVATAR) {
-			return createUpload(profileAvatarFolder(user.getId()), request, MAXIMUM_IMAGE_BYTES);
-		}
-		if (purpose == ImageUploadRequest.Purpose.PROFILE_BANNER) {
-			return createUpload(profileBannerFolder(user.getId()), request, MAXIMUM_BANNER_BYTES);
-		}
-		throw new ApiException(ErrorCode.UPLOAD_REJECTED);
+		return switch (purpose) {
+			case IMAGE -> createUpload(COMMUNITY_IMAGE_FOLDER + user.getId() + "/", request, MAXIMUM_IMAGE_BYTES);
+			case BANNER -> createUpload(COMMUNITY_IMAGE_FOLDER + user.getId() + "/", request, MAXIMUM_BANNER_BYTES);
+			case CONTEST_BANNER -> createUpload(CONTEST_IMAGE_FOLDER + user.getId() + "/", request, MAXIMUM_BANNER_BYTES);
+			case AVATAR -> createUpload(userAvatarFolder(user.getId()), request, MAXIMUM_IMAGE_BYTES);
+			case USER_BANNER -> createUpload(userBannerFolder(user.getId()), request, MAXIMUM_BANNER_BYTES);
+		};
 	}
 
 	private ImageUploadDTO createUpload(String folder, ImageUploadRequest request, long maximumBytes) {
@@ -84,12 +73,12 @@ public class ImageUploadService {
 		return new ImageUploadDTO(uploadUrl, r2Properties.publicUrlOf(objectKey));
 	}
 
-	public static String profileAvatarFolder(Integer userId) {
-		return PROFILE_AVATAR_FOLDER + userId + "/";
+	public static String userAvatarFolder(Integer userId) {
+		return USER_AVATAR_FOLDER + userId + "/";
 	}
 
-	public static String profileBannerFolder(Integer userId) {
-		return PROFILE_BANNER_FOLDER + userId + "/";
+	public static String userBannerFolder(Integer userId) {
+		return USER_BANNER_FOLDER + userId + "/";
 	}
 
 	// Chỉ nhận URL do chính DevClimb cấp trong thư mục tương ứng, tránh lưu ảnh từ nguồn ngoài.
