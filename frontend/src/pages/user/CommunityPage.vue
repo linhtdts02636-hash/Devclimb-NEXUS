@@ -9,6 +9,7 @@ import PuzzleCatalog from '../../components/common/PuzzleCatalog.vue'
 import UserNavbar from '../../components/layouts/user/UserNavbar.vue'
 import { describeApiError } from '../../config/apiClient'
 import { fetchCommunity, fetchCommunityPuzzles, fetchMembers, joinCommunity, leaveCommunity } from '../../features/community/communityApi'
+import { fetchCommunityTagList } from '../../features/community/communityTagApi'
 import CommunityContests from '../../features/contest/components/CommunityContests.vue'
 import CommunityHeaderActions from '../../features/community/components/CommunityHeaderActions.vue'
 import CommunitySideCards from '../../features/community/components/CommunitySideCards.vue'
@@ -31,6 +32,8 @@ const TABS = [
 
 const community = ref(null)
 const members = ref([])
+const communityTags = ref([])
+const communityTagsError = ref('')
 const loadStatus = ref('loading') // loading | ready | missing | failed
 const loadError = ref('')
 const activeTab = ref('posts')
@@ -154,10 +157,21 @@ async function loadCommunity() {
     community.value = loadedCommunity
     members.value = loadedMembers
     loadStatus.value = 'ready'
-    await loadFeed()
+    await Promise.all([loadCommunityTags(), loadFeed()])
   } catch (error) {
     loadStatus.value = error.response?.status === 404 ? 'missing' : 'failed'
     loadError.value = describeApiError(error).message
+  }
+}
+
+// Tag là phần phụ; lỗi tải tag không được làm hỏng cả trang community.
+async function loadCommunityTags() {
+  communityTagsError.value = ''
+  try {
+    communityTags.value = await fetchCommunityTagList(route.params.name)
+  } catch (error) {
+    communityTags.value = []
+    communityTagsError.value = describeApiError(error).message
   }
 }
 
@@ -286,6 +300,8 @@ watch(
     editingPost.value = null
     puzzles.value = []
     puzzlesError.value = ''
+    communityTags.value = []
+    communityTagsError.value = ''
     resetDeleteConfirm()
     loadCommunity()
   },
@@ -423,7 +439,7 @@ onBeforeUnmount(() => {
             </section>
 
             <RoleList :community-name="community.name" :members="members" :can-manage-members="canManageMembers" @members-changed="refreshMembers" />
-            <CommunitySideCards />
+            <CommunitySideCards :tags="communityTags" :error="communityTagsError" />
           </aside>
         </div>
       </template>
