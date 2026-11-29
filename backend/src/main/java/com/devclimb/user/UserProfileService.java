@@ -59,6 +59,7 @@ public class UserProfileService {
 			"HARD", "#f08a6c");
 
 	private final UserRepository userRepository;
+	private final FollowRepository followRepository;
 	private final SubmissionRepository submissionRepository;
 	private final PuzzleRepository puzzleRepository;
 	private final PuzzleService puzzleService;
@@ -71,6 +72,7 @@ public class UserProfileService {
 
 	public UserProfileService(
 			UserRepository userRepository,
+			FollowRepository followRepository,
 			SubmissionRepository submissionRepository,
 			PuzzleRepository puzzleRepository,
 			PuzzleService puzzleService,
@@ -81,6 +83,7 @@ public class UserProfileService {
 			AuthenticationService authenticationService,
 			ImageUploadService imageUploadService) {
 		this.userRepository = userRepository;
+		this.followRepository = followRepository;
 		this.submissionRepository = submissionRepository;
 		this.puzzleRepository = puzzleRepository;
 		this.puzzleService = puzzleService;
@@ -94,8 +97,46 @@ public class UserProfileService {
 
 	@Transactional(readOnly = true)
 	public UserProfileDTO getProfile(Integer userId) {
+		return getProfile(userId, null);
+	}
+
+	@Transactional(readOnly = true)
+	public UserProfileDTO getProfile(Integer userId, AuthenticatedFirebaseUser firebaseUser) {
 		User user = findUserOrThrow(userId);
-		return toProfileDTO(user);
+		boolean following = false;
+		if (firebaseUser != null) {
+			try {
+				User viewer = authenticationService.findCurrentUser(firebaseUser);
+				if (viewer != null && !viewer.getId().equals(userId)) {
+					following = followRepository.existsByIdFollowerIdAndIdFolloweeId(viewer.getId(), userId);
+				}
+			} catch (Exception ex) {
+				// Không để lỗi xác thực làm sập endpoint xem hồ sơ
+				following = false;
+			}
+		}
+		return toProfileDTO(user, following);
+	}
+
+	// Theo dõi người dùng khác (idempotent).
+	@Transactional
+	public FollowStatusDTO followUser(Integer targetUserId, AuthenticatedFirebaseUser firebaseUser) {
+		User follower = authenticationService.findCurrentUser(firebaseUser);
+		requireUserExists(targetUserId);
+		if (follower.getId().equals(targetUserId)) {
+			throw new ApiException(ErrorCode.CANNOT_FOLLOW_SELF);
+		}
+		followRepository.followUser(follower.getId(), targetUserId);
+		return buildFollowStatus(targetUserId, true);
+	}
+
+	// Hủy theo dõi người dùng khác (idempotent).
+	@Transactional
+	public FollowStatusDTO unfollowUser(Integer targetUserId, AuthenticatedFirebaseUser firebaseUser) {
+		User follower = authenticationService.findCurrentUser(firebaseUser);
+		requireUserExists(targetUserId);
+		followRepository.deleteByIdFollowerIdAndIdFolloweeId(follower.getId(), targetUserId);
+		return buildFollowStatus(targetUserId, false);
 	}
 
 	@Transactional(readOnly = true)
@@ -364,15 +405,18 @@ public class UserProfileService {
 	}
 
 	private UserProfileDTO toProfileDTO(User user) {
-		return UserProfileDTO.from(user, demoFollowingCount(user.getId()), demoFollowersCount(user.getId()));
+		return toProfileDTO(user, false);
 	}
 
-	// Following/Followers chỉ để hiển thị demo; không dùng bảng follow.
-	private static int demoFollowingCount(Integer userId) {
-		return 120 + Math.floorMod(userId, 50);
+	private UserProfileDTO toProfileDTO(User user, boolean following) {
+		int followingCount = Math.toIntExact(followRepository.countByIdFollowerId(user.getId()));
+		int followersCount = Math.toIntExact(followRepository.countByIdFolloweeId(user.getId()));
+		return UserProfileDTO.from(user, followingCount, followersCount, following);
 	}
 
-	private static int demoFollowersCount(Integer userId) {
-		return 340 + Math.floorMod(userId, 70);
+	private FollowStatusDTO buildFollowStatus(Integer userId, boolean following) {
+		int followingCount = Math.toIntExact(followRepository.countByIdFollowerId(userId));
+		int followersCount = Math.toIntExact(followRepository.countByIdFolloweeId(userId));
+		return new FollowStatusDTO(following, followingCount, followersCount);
 	}
 }

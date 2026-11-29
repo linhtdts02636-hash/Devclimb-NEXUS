@@ -1,6 +1,6 @@
 <script setup>
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
-import { useRoute } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import { CalendarHeatmap } from 'vue3-calendar-heatmap'
 import 'vue3-calendar-heatmap/dist/style.css'
 import Avatar from '../../components/common/Avatar.vue'
@@ -20,6 +20,8 @@ import {
   fetchUserPosts,
   fetchUserProfile,
   fetchUserSolvedPuzzles,
+  followUser,
+  unfollowUser,
 } from '../../features/user/userApi'
 import { useAuthStore } from '../../stores/authStore'
 
@@ -60,12 +62,18 @@ const EMPTY_OVERVIEW = {
 }
 
 const route = useRoute()
+const router = useRouter()
 const authStore = useAuthStore()
 
 const profile = ref(null)
 const isLoading = ref(true)
 const errorMessage = ref('')
 const editOpen = ref(false)
+// followConfirmed: trạng thái server xác nhận gần nhất; followDesired: trạng thái hiển thị tức thì.
+const followConfirmed = ref({ following: false, followersCount: 0, followingCount: 0 })
+const followDesired = ref(false)
+const followInFlight = ref(false)
+const followError = ref('')
 const activeTab = ref('overview')
 const selectedYear = ref(new Date().getUTCFullYear())
 const overview = ref(EMPTY_OVERVIEW)
@@ -81,6 +89,69 @@ const userId = computed(() => {
 const isOwnProfile = computed(
   () => Boolean(profile.value) && Number(authStore.profile?.id) === Number(profile.value.id),
 )
+
+watch(
+  () => profile.value,
+  (value) => {
+    if (!value || followInFlight.value) return
+    followConfirmed.value = {
+      following: Boolean(value.following),
+      followersCount: Number(value.followersCount ?? 0),
+      followingCount: Number(value.followingCount ?? 0),
+    }
+    followDesired.value = followConfirmed.value.following
+  },
+  { immediate: true },
+)
+
+const displayedFollowersCount = computed(() => {
+  const delta = (followDesired.value ? 1 : 0) - (followConfirmed.value.following ? 1 : 0)
+  return Math.max(0, followConfirmed.value.followersCount + delta)
+})
+
+// Mỗi lúc chỉ có một request bay; xong thì gửi tiếp nếu người dùng đổi ý giữa chừng.
+async function flushFollow(targetId) {
+  if (followInFlight.value || followDesired.value === followConfirmed.value.following) return
+
+  const sent = followDesired.value
+  followInFlight.value = true
+  try {
+    const status = sent ? await followUser(targetId) : await unfollowUser(targetId)
+    if (profile.value?.id !== targetId) return
+    followConfirmed.value = {
+      following: Boolean(status.following),
+      followersCount: Number(status.followersCount ?? followConfirmed.value.followersCount),
+      followingCount: Number(status.followingCount ?? followConfirmed.value.followingCount),
+    }
+    profile.value.following = followConfirmed.value.following
+    profile.value.followersCount = followConfirmed.value.followersCount
+    profile.value.followingCount = followConfirmed.value.followingCount
+  } catch (error) {
+    if (profile.value?.id !== targetId) return
+    followDesired.value = followConfirmed.value.following
+    followError.value = describeApiError(error).message || 'Failed to update follow status.'
+  } finally {
+    if (profile.value?.id === targetId) {
+      followInFlight.value = false
+    }
+  }
+
+  if (profile.value?.id === targetId && followDesired.value !== followConfirmed.value.following) {
+    flushFollow(targetId)
+  }
+}
+
+function handleToggleFollow() {
+  if (!profile.value || isOwnProfile.value) return
+  if (authStore.status !== 'authenticated') {
+    router.push('/login')
+    return
+  }
+
+  followDesired.value = !followDesired.value
+  followError.value = ''
+  flushFollow(profile.value.id)
+}
 
 const joinedLabel = computed(() => {
   const value = profile.value?.joinedAt
@@ -334,6 +405,10 @@ async function loadProfile() {
   const currentRequest = ++requestId
   const id = userId.value
   errorMessage.value = ''
+  followError.value = ''
+  followInFlight.value = false
+  followConfirmed.value = { following: false, followersCount: 0, followingCount: 0 }
+  followDesired.value = false
   activeTab.value = 'overview'
   overview.value = EMPTY_OVERVIEW
   solvedPuzzles.value = []
@@ -411,9 +486,19 @@ watch(() => route.params.id, loadProfile, { immediate: true })
           <button v-if="isOwnProfile" type="button" class="btn" @click="editOpen = true">
             Edit Profile
           </button>
-          <button v-else type="button" class="btn p">Follow</button>
+          <button
+            v-else
+            type="button"
+            class="btn"
+            :class="{ p: !followDesired }"
+            :aria-pressed="followDesired"
+            @click="handleToggleFollow"
+          >
+            {{ followDesired ? 'Following' : 'Follow' }}
+          </button>
         </div>
 
+        <p v-if="followError" class="follow-error" role="alert">{{ followError }}</p>
         <h1 class="name">{{ profile.name }}</h1>
         <p v-if="profile.bio" class="bio">{{ profile.bio }}</p>
         <div v-if="joinedLabel" class="meta-row">
@@ -427,7 +512,7 @@ watch(() => route.params.id, loadProfile, { immediate: true })
         </div>
         <p class="counts">
           <span><b>{{ profile.followingCount }}</b> Following</span>
-          <span><b>{{ profile.followersCount }}</b> Followers</span>
+          <span><b>{{ displayedFollowersCount }}</b> Followers</span>
         </p>
       </div>
 
@@ -722,6 +807,12 @@ watch(() => route.params.id, loadProfile, { immediate: true })
 .counts b {
   font: 500 var(--t-sm) var(--f-mono);
   color: var(--tx);
+}
+
+.follow-error {
+  margin: var(--s-2) 0 0;
+  color: var(--err);
+  font-size: var(--t-xs);
 }
 
 .tabs {

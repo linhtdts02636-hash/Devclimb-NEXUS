@@ -35,3 +35,13 @@ export async function updateMyProfile(profile) {
   const response = await apiClient.patch('/users/me', profile)
   return response.data
 }
+
+export async function followUser(userId) {
+  const response = await apiClient.post(`/users/${encodeURIComponent(userId)}/follow`)
+  return response.data
+}
+
+export async function unfollowUser(userId) {
+  const response = await apiClient.delete(`/users/${encodeURIComponent(userId)}/follow`)
+  return response.data
+}

@@ -1,8 +1,10 @@
 package com.devclimb.user;
 
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestAttribute;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -31,8 +33,26 @@ public class UserController {
 	}
 
 	@GetMapping("/{id}")
-	public UserProfileDTO get(@PathVariable Integer id) {
-		return userProfileService.getProfile(id);
+	public UserProfileDTO get(
+			@PathVariable Integer id,
+			@RequestAttribute(value = FIREBASE_USER, required = false) AuthenticatedFirebaseUser firebaseUser) {
+		return userProfileService.getProfile(id, firebaseUser);
+	}
+
+	// Theo dõi người dùng khác
+	@PostMapping("/{id}/follow")
+	public FollowStatusDTO follow(
+			@PathVariable Integer id,
+			@RequestAttribute(FIREBASE_USER) AuthenticatedFirebaseUser firebaseUser) {
+		return userProfileService.followUser(id, firebaseUser);
+	}
+
+	// Hủy theo dõi người dùng khác
+	@DeleteMapping("/{id}/follow")
+	public FollowStatusDTO unfollow(
+			@PathVariable Integer id,
+			@RequestAttribute(FIREBASE_USER) AuthenticatedFirebaseUser firebaseUser) {
+		return userProfileService.unfollowUser(id, firebaseUser);
 	}
 
 	@GetMapping("/{id}/overview")

@@ -124,7 +124,7 @@ async function loadPageData() {
 
 // Tạo mới hoặc cập nhật thông tin cuộc thi
 async function handleSubmit() {
-  if (submitting.value) return
+  if (submitting.value || deleting.value) return
   submitError.value = ''
   submitSuccess.value = ''
 
