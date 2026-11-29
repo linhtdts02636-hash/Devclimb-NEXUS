@@ -84,7 +84,7 @@ async function loadPageData() {
     try {
       community.value = await fetchCommunity(route.params.name)
       // Backend vẫn kiểm tra lại quyền này; chuyển hướng để người không có quyền không điền một form không thể gửi.
-      if (!community.value.permissions?.includes('RUN_CONTESTS')) {
+      if (!community.value.membership?.permissions?.includes('RUN_CONTESTS')) {
         router.replace(`/community/${route.params.name}`)
         return
       }
@@ -381,7 +381,7 @@ onMounted(() => {
               <span class="catalog-count">{{ contestPuzzles.length }} Puzzles</span>
             </div>
 
-            <RouterLink v-if="community?.permissions?.includes('CREATE_PUZZLES')" class="btn p" :to="createPuzzleRoute">
+            <RouterLink v-if="community?.membership?.permissions?.includes('CREATE_PUZZLES')" class="btn p" :to="createPuzzleRoute">
               <svg class="ic" viewBox="0 0 24 24" aria-hidden="true">
                 <path d="M12 5v14M5 12h14" />
               </svg>

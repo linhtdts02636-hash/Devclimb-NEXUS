@@ -17,9 +17,11 @@ import com.devclimb.common.config.R2Properties;
 import com.devclimb.common.exception.ApiException;
 import com.devclimb.common.exception.ErrorCode;
 import com.devclimb.common.security.AuthenticatedFirebaseUser;
+import com.devclimb.ctag.CtagService;
 import com.devclimb.role.CommunityAccessService;
 import com.devclimb.role.MemberRoleDTO;
 import com.devclimb.role.RoleService;
+import com.devclimb.upload.AttachmentCleanupService;
 import com.devclimb.upload.ImageUploadService;
 import com.devclimb.user.User;
 
@@ -38,16 +40,21 @@ public class CommunityService {
 	private final R2Properties r2Properties;
 	private final RoleService roleService;
 	private final CommunityAccessService communityAccessService;
+	private final AttachmentCleanupService attachmentCleanupService;
+	private final CtagService ctagService;
 
 	public CommunityService(CommunityRepository communityRepository, UserCommunityRepository userCommunityRepository,
 			AuthenticationService authenticationService, R2Properties r2Properties, RoleService roleService,
-			CommunityAccessService communityAccessService) {
+			CommunityAccessService communityAccessService, AttachmentCleanupService attachmentCleanupService,
+			CtagService ctagService) {
 		this.communityRepository = communityRepository;
 		this.userCommunityRepository = userCommunityRepository;
 		this.authenticationService = authenticationService;
 		this.r2Properties = r2Properties;
 		this.roleService = roleService;
 		this.communityAccessService = communityAccessService;
+		this.attachmentCleanupService = attachmentCleanupService;
+		this.ctagService = ctagService;
 	}
 
 	@Transactional
@@ -68,6 +75,10 @@ public class CommunityService {
 		}
 		userCommunityRepository.save(new UserCommunity(user.getId(), community.getId(), true));
 		roleService.assignOwnerRole(user.getId(), community.getId());
+		// Lưu tag chung transaction với community: tag lỗi thì không tạo community.
+		if (request.tags() != null) {
+			ctagService.replaceTags(community, request.tags());
+		}
 		return CommunityDTO.of(community, 1, true, true).withAllPermissions();
 	}
 
@@ -117,8 +128,11 @@ public class CommunityService {
 		}
 		community.update(cleanShoutout(request.shoutout()), request.isPublic(), cleanImageUrl(request.imageUrl()),
 				cleanImageUrl(request.bannerUrl()));
-		return CommunityDTO.of(community, userCommunityRepository.countByIdCommunityId(community.getId()), true, true)
-				.withAllPermissions();
+		if (request.tags() != null) {
+			ctagService.replaceTags(community, request.tags());
+		}
+		return CommunityDTO.of(community, userCommunityRepository.countByIdCommunityIdAndMemberTrue(community.getId()),
+				true, true).withAllPermissions();
 	}
 
 	// Link cũ dùng tên trước khi đổi sẽ không còn tìm thấy cộng đồng (quyết định có chủ đích: không lưu lịch sử tên).
@@ -146,8 +160,10 @@ public class CommunityService {
 		}
 
 		Integer communityId = community.getId();
+		attachmentCleanupService.removeFilesOfCommunity(communityId);
 		communityRepository.deleteAppealsOf(communityId);
 		communityRepository.deleteWarningsOf(communityId);
+		communityRepository.deleteCommunityWarningsOf(communityId);
 		communityRepository.deleteSubmissionsOf(communityId);
 		communityRepository.deleteAchievementsOf(communityId);
 		communityRepository.deleteContestsOf(communityId);
@@ -160,25 +176,39 @@ public class CommunityService {
 	public CommunityDTO join(AuthenticatedFirebaseUser firebaseUser, String name) {
 		User user = authenticationService.findCurrentUser(firebaseUser);
 		Community community = requireVisibleCommunity(name, user);
-		if (findMembership(user, community).isPresent()) {
-			throw new ApiException(ErrorCode.ALREADY_MEMBER);
-		}
 		// Cộng đồng riêng tư đã bị requireVisibleCommunity chặn, nên tới đây chắc chắn là cộng đồng công khai.
-		userCommunityRepository.save(new UserCommunity(user.getId(), community.getId(), false));
+		Optional<UserCommunity> existingMembership = findMembership(user, community);
+		if (existingMembership.isPresent()) {
+			UserCommunity membership = existingMembership.get();
+			if (membership.isBanned()) {
+				throw new ApiException(ErrorCode.USER_BANNED);
+			}
+			if (membership.isMember()) {
+				throw new ApiException(ErrorCode.ALREADY_MEMBER);
+			}
+			// Người từng rời hoặc bị kick: dòng cũ được giữ nên chỉ cần bật lại cờ thành viên.
+			membership.rejoin();
+			userCommunityRepository.save(membership);
+		} else {
+			userCommunityRepository.save(new UserCommunity(user.getId(), community.getId(), false));
+		}
 		roleService.assignDefaultRole(user.getId(), community.getId());
-		return CommunityDTO.of(community, userCommunityRepository.countByIdCommunityId(community.getId()), true, false);
+		return CommunityDTO.of(community, userCommunityRepository.countByIdCommunityIdAndMemberTrue(community.getId()), true, false);
 	}
 
 	@Transactional
 	public void leave(AuthenticatedFirebaseUser firebaseUser, String name) {
 		User user = authenticationService.findCurrentUser(firebaseUser);
 		Community community = requireVisibleCommunity(name, user);
-		UserCommunity membership = findMembership(user, community)
+		UserCommunity membership = findMembership(user, community).filter(UserCommunity::isMember)
 				.orElseThrow(() -> new ApiException(ErrorCode.NOT_A_MEMBER));
 		if (membership.isOwner()) {
 			throw new ApiException(ErrorCode.OWNER_CANNOT_LEAVE);
 		}
-		userCommunityRepository.delete(membership);
+		// Giữ dòng thành viên (lịch sử cảnh cáo, cờ ban) nhưng gỡ mọi vai trò.
+		membership.leave();
+		userCommunityRepository.save(membership);
+		roleService.clearRolesOf(user.getId(), community.getId());
 	}
 
 	private Optional<UserCommunity> findMembership(User user, Community community) {
@@ -189,7 +219,7 @@ public class CommunityService {
 	private Community requireVisibleCommunity(String name, User user) {
 		Community community = communityRepository.findByNameAndActiveTrue(name)
 				.orElseThrow(() -> new ApiException(ErrorCode.COMMUNITY_NOT_FOUND));
-		if (!community.isPublic() && findMembership(user, community).isEmpty()) {
+		if (!community.isPublic() && findMembership(user, community).filter(UserCommunity::isMember).isEmpty()) {
 			throw new ApiException(ErrorCode.COMMUNITY_NOT_FOUND);
 		}
 		return community;
@@ -199,7 +229,7 @@ public class CommunityService {
 	private CommunityDTO requireVisibleCommunityView(String name, User user) {
 		CommunityDTO community = communityRepository.findViewableByName(name, user.getId())
 				.orElseThrow(() -> new ApiException(ErrorCode.COMMUNITY_NOT_FOUND));
-		if (!community.isPublic() && !community.isMember()) {
+		if (!community.isPublic() && !community.membership().isMember()) {
 			throw new ApiException(ErrorCode.COMMUNITY_NOT_FOUND);
 		}
 		return community;
@@ -207,7 +237,8 @@ public class CommunityService {
 
 	private Community requireOwnedCommunity(String name, User user) {
 		Community community = requireVisibleCommunity(name, user);
-		boolean isOwner = findMembership(user, community).map(UserCommunity::isOwner).orElse(false);
+		boolean isOwner = findMembership(user, community).filter(UserCommunity::isMember).map(UserCommunity::isOwner)
+				.orElse(false);
 		if (!isOwner) {
 			throw new ApiException(ErrorCode.COMMUNITY_FORBIDDEN);
 		}

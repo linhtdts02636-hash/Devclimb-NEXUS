@@ -102,7 +102,7 @@ async function loadCommunity() {
   try {
     const loaded = await fetchCommunity(route.params.name)
     community.value = loaded
-    if (!loaded.permissions?.includes('CREATE_PUZZLES')) {
+    if (!loaded.membership?.permissions?.includes('CREATE_PUZZLES')) {
       // Backend vẫn kiểm tra lại quyền này. Ẩn form ở client để người không
       // có quyền không mất thời gian điền một draft không thể gửi.
       communityStatus.value = 'blocked'

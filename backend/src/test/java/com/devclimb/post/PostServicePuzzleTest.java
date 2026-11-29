@@ -45,6 +45,9 @@ import com.devclimb.role.RoleType;
 import com.devclimb.submission.SubmissionCardDTO;
 import com.devclimb.submission.SubmissionRepository;
 import com.devclimb.submission.SubmissionStatus;
+import com.devclimb.upload.AttachmentRepository;
+import com.devclimb.upload.AttachmentCleanupService;
+import com.devclimb.upload.PostAttachmentUploadService;
 import com.devclimb.user.User;
 
 @ExtendWith(MockitoExtension.class)
@@ -68,6 +71,12 @@ class PostServicePuzzleTest {
 	private RoleService roleService;
 	@Mock
 	private ReactionService reactionService;
+	@Mock
+	private AttachmentRepository attachmentRepository;
+	@Mock
+	private PostAttachmentUploadService postAttachmentUploadService;
+	@Mock
+	private AttachmentCleanupService attachmentCleanupService;
 
 	private PostService postService;
 	private AuthenticatedFirebaseUser firebaseUser;
@@ -86,7 +95,10 @@ class PostServicePuzzleTest {
 				authenticationService,
 				communityAccessService,
 				roleService,
-				reactionService);
+				reactionService,
+				attachmentRepository,
+				postAttachmentUploadService,
+				attachmentCleanupService);
 
 		firebaseUser = new AuthenticatedFirebaseUser("uid-1", "viewer@devclimb.dev", "Viewer", "", true, "password");
 		viewer = createUser(1, "Viewer", "uid-1");
@@ -110,7 +122,7 @@ class PostServicePuzzleTest {
 	void listForPuzzle_throwsNotAMember_whenPrivateCommunityAndNotMember() {
 		Puzzle puzzle = createPuzzle(5, privateCommunity);
 		when(puzzleRepository.findById(5)).thenReturn(Optional.of(puzzle));
-		when(userCommunityRepository.existsById(new UserCommunityId(1, 20))).thenReturn(false);
+		when(userCommunityRepository.existsByIdUserIdAndIdCommunityIdAndMemberTrue(1, 20)).thenReturn(false);
 
 		assertThatThrownBy(() -> postService.listForPuzzle(firebaseUser, 5, null))
 				.isInstanceOf(ApiException.class)
@@ -254,6 +266,7 @@ class PostServicePuzzleTest {
 		when(postRepository.findById(78)).thenReturn(Optional.of(ownPuzzlePost));
 
 		postService.delete(firebaseUser, 78);
+		verify(attachmentCleanupService).removeFilesOfPost(78);
 		verify(postRepository).delete(ownPuzzlePost);
 	}
 

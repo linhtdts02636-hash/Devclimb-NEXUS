@@ -31,7 +31,6 @@ import com.devclimb.user.User;
 @Service
 public class RoleService {
 
-	private static final int MAXIMUM_CUSTOM_ROLES = 25;
 	private static final int MAXIMUM_NAME_LENGTH = 50;
 	// Ký tự điều khiển, ký tự định dạng cùng các chữ và ký hiệu trông như khoảng trắng (Hangul filler, Braille trống) mà trim() không loại được.
 	private static final Pattern INVISIBLE_CHARACTERS = Pattern.compile("[\\p{C}\\p{Zl}\\p{Zp}\\u1160\\u115F\\u3164\\u2800]");
@@ -74,6 +73,12 @@ public class RoleService {
 	@Transactional
 	public void assignDefaultRole(Integer userId, Integer communityId) {
 		assignSystemRole(userId, communityId, RoleType.DEFAULT_ROLE_NAME);
+	}
+
+	// Rời, bị kick hoặc bị ban giữ lại dòng user_community nên các dòng vai trò không còn tự bị xoá theo.
+	@Transactional
+	public void clearRolesOf(Integer userId, Integer communityId) {
+		userCommunityRoleRepository.deleteByIdUserIdAndIdCommunityId(userId, communityId);
 	}
 
 	// Dòng vai trò tuỳ chỉnh không có khoá ngoại tới community nên phải xoá trước dòng community.
@@ -180,10 +185,6 @@ public class RoleService {
 		User owner = authenticationService.findCurrentUser(firebaseUser);
 		Community community = requireOwnedCommunity(communityName, owner);
 		List<Role> customRoles = roleRepository.findCustomRolesOf(community.getId());
-		if (customRoles.size() >= MAXIMUM_CUSTOM_ROLES) {
-			throw new ApiException(ErrorCode.ROLE_LIMIT_REACHED);
-		}
-
 		ValidatedRole validated = validate(request, customRoles, null);
 		Role role = roleRepository.saveAndFlush(new Role(validated.name(), validated.color(), validated.permissions()));
 		// Dòng đánh dấu của chủ cộng đồng là thứ gắn vai trò này với cộng đồng; dòng này bị ẩn khỏi danh sách và số đếm người giữ vai trò.
@@ -261,8 +262,11 @@ public class RoleService {
 		}
 		requireChangeableMember(community, targetUserId);
 		requireWithin(actorPermissions, communityAccessService.permissionsOf(targetUserId, community.getId()));
-		// Các dòng user_community_role bị xoá theo tư cách thành viên nhờ ON DELETE CASCADE.
-		userCommunityRepository.deleteById(new UserCommunityId(targetUserId, community.getId()));
+		UserCommunity membership = userCommunityRepository.findById(new UserCommunityId(targetUserId, community.getId()))
+				.orElseThrow(() -> new ApiException(ErrorCode.MEMBER_NOT_FOUND));
+		membership.leave();
+		userCommunityRepository.save(membership);
+		clearRolesOf(targetUserId, community.getId());
 	}
 
 	private void assignSystemRole(Integer userId, Integer communityId, String roleName) {
@@ -284,7 +288,8 @@ public class RoleService {
 	private Community requireVisibleCommunity(String name, User user) {
 		Community community = communityRepository.findByNameAndActiveTrue(name)
 				.orElseThrow(() -> new ApiException(ErrorCode.COMMUNITY_NOT_FOUND));
-		boolean isMember = userCommunityRepository.existsById(new UserCommunityId(user.getId(), community.getId()));
+		boolean isMember = userCommunityRepository.existsByIdUserIdAndIdCommunityIdAndMemberTrue(user.getId(),
+				community.getId());
 		if (!community.isPublic() && !isMember) {
 			throw new ApiException(ErrorCode.COMMUNITY_NOT_FOUND);
 		}
@@ -294,7 +299,7 @@ public class RoleService {
 	private Community requireOwnedCommunity(String name, User user) {
 		Community community = requireVisibleCommunity(name, user);
 		boolean isOwner = userCommunityRepository.findById(new UserCommunityId(user.getId(), community.getId()))
-				.map(UserCommunity::isOwner).orElse(false);
+				.filter(UserCommunity::isMember).map(UserCommunity::isOwner).orElse(false);
 		if (!isOwner) {
 			throw new ApiException(ErrorCode.COMMUNITY_FORBIDDEN);
 		}
@@ -311,7 +316,7 @@ public class RoleService {
 
 	private void requireChangeableMember(Community community, Integer targetUserId) {
 		UserCommunity membership = userCommunityRepository.findById(new UserCommunityId(targetUserId, community.getId()))
-				.orElseThrow(() -> new ApiException(ErrorCode.MEMBER_NOT_FOUND));
+				.filter(UserCommunity::isMember).orElseThrow(() -> new ApiException(ErrorCode.MEMBER_NOT_FOUND));
 		if (membership.isOwner()) {
 			throw new ApiException(ErrorCode.MEMBER_PROTECTED);
 		}

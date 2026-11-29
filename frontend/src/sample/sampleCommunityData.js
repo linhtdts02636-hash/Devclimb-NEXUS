@@ -1,4 +1,4 @@
-// Dữ liệu minh hoạ cho các phần chưa có backend (bài viết, vai trò, cuộc thi, bảng xếp hạng, chủ đề).
+// Dữ liệu minh hoạ cho các phần chưa có backend (bài viết, vai trò, cuộc thi, bảng xếp hạng).
 // Mọi nơi dùng file này phải hiển thị nhãn "sample data for illustration".
 
 function sampleImage(title, hue) {
@@ -84,5 +84,3 @@ export const sampleSolvers = [
   { name: 'khoa.nexus', solves: 29 },
   { name: 'byte_me', solves: 24 },
 ]
-
-export const sampleTopics = ['dynamic programming', 'graphs', 'binary search', 'hash map', 'two pointers', 'greedy']

@@ -116,6 +116,8 @@ function handleSubmit() {
     <ImageUploadField v-model="values.imageUrl" label="Community image" purpose="IMAGE" :disabled="busy" @update:model-value="emit('edit')" />
     <ImageUploadField v-model="values.bannerUrl" label="Banner" purpose="BANNER" :disabled="busy" @update:model-value="emit('edit')" />
 
+    <slot name="after-banner" />
+
     <p v-if="formError" class="form-error" role="alert">{{ formError }}</p>
     <button v-if="!hideSubmit" type="submit" class="btn p" :disabled="busy || isShoutoutTooLong" :aria-busy="busy">
       <span v-if="busy" class="spinner" aria-hidden="true"></span>

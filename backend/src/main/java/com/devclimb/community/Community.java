@@ -16,6 +16,10 @@ import jakarta.persistence.Table;
 @Table(name = "community")
 public class Community {
 
+	public static final int DEFAULT_MAX_WARNS = 3;
+	public static final int MINIMUM_MAX_WARNS = 1;
+	public static final int MAXIMUM_MAX_WARNS = 20;
+
 	@Id
 	@GeneratedValue(strategy = GenerationType.IDENTITY)
 	@Column(name = "comm_id")
@@ -39,6 +43,10 @@ public class Community {
 	@Column(name = "comm_isactive", nullable = false)
 	private boolean active;
 
+	// Số cảnh cáo còn hiệu lực được phép có; cảnh cáo thứ maxWarns + 1 sẽ bị ban.
+	@Column(name = "comm_maxwarns", nullable = false)
+	private int maxWarns = DEFAULT_MAX_WARNS;
+
 	@Generated(event = EventType.INSERT)
 	@Column(name = "comm_createdat", insertable = false, updatable = false)
 	private Instant createdAt;
@@ -60,6 +68,10 @@ public class Community {
 		this.publicCommunity = publicCommunity;
 		this.imageUrl = imageUrl;
 		this.bannerUrl = bannerUrl;
+	}
+
+	public void changeMaxWarns(int maxWarns) {
+		this.maxWarns = maxWarns;
 	}
 
 	public void rename(String newName) {
@@ -88,6 +100,10 @@ public class Community {
 
 	public boolean isPublic() {
 		return publicCommunity;
+	}
+
+	public int getMaxWarns() {
+		return maxWarns;
 	}
 
 	public boolean isActive() {

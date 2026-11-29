@@ -1,19 +1,27 @@
 package com.devclimb.post;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.stream.Collectors;
 
 import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import com.devclimb.upload.Attachment;
+import com.devclimb.upload.AttachmentDTO;
+import com.devclimb.upload.AttachmentRepository;
+import com.devclimb.upload.AttachmentRequest;
+import com.devclimb.upload.AttachmentType;
 import com.devclimb.auth.AuthenticationService;
 import com.devclimb.common.exception.ApiException;
 import com.devclimb.common.exception.ErrorCode;
 import com.devclimb.common.security.AuthenticatedFirebaseUser;
 import com.devclimb.community.Community;
 import com.devclimb.community.CommunityRepository;
+import com.devclimb.community.UserCommunity;
 import com.devclimb.community.UserCommunityId;
 import com.devclimb.community.UserCommunityRepository;
 import com.devclimb.puzzle.Puzzle;
@@ -26,6 +34,8 @@ import com.devclimb.role.MemberRoleDTO;
 import com.devclimb.role.RoleService;
 import com.devclimb.submission.SubmissionRepository;
 import com.devclimb.submission.SubmissionStatus;
+import com.devclimb.upload.AttachmentCleanupService;
+import com.devclimb.upload.PostAttachmentUploadService;
 import com.devclimb.user.User;
 
 @Service
@@ -33,6 +43,8 @@ public class PostService {
 
 	private static final int MAXIMUM_TITLE_LENGTH = 255;
 	private static final int PAGE_SIZE = 20;
+	private static final int MAXIMUM_ATTACHMENTS = 10;
+	private static final int MAXIMUM_ATTACHMENT_NAME_LENGTH = 255;
 
 	private final PostRepository postRepository;
 	private final CommunityRepository communityRepository;
@@ -43,12 +55,16 @@ public class PostService {
 	private final CommunityAccessService communityAccessService;
 	private final RoleService roleService;
 	private final ReactionService reactionService;
+	private final AttachmentRepository attachmentRepository;
+	private final PostAttachmentUploadService postAttachmentUploadService;
+	private final AttachmentCleanupService attachmentCleanupService;
 
 	public PostService(PostRepository postRepository, CommunityRepository communityRepository,
 			UserCommunityRepository userCommunityRepository, PuzzleRepository puzzleRepository,
 			SubmissionRepository submissionRepository, AuthenticationService authenticationService,
 			CommunityAccessService communityAccessService, RoleService roleService,
-			ReactionService reactionService) {
+			ReactionService reactionService, AttachmentRepository attachmentRepository,
+			PostAttachmentUploadService postAttachmentUploadService, AttachmentCleanupService attachmentCleanupService) {
 		this.postRepository = postRepository;
 		this.communityRepository = communityRepository;
 		this.userCommunityRepository = userCommunityRepository;
@@ -58,6 +74,9 @@ public class PostService {
 		this.communityAccessService = communityAccessService;
 		this.roleService = roleService;
 		this.reactionService = reactionService;
+		this.attachmentRepository = attachmentRepository;
+		this.attachmentCleanupService = attachmentCleanupService;
+		this.postAttachmentUploadService = postAttachmentUploadService;
 	}
 
 	@Transactional
@@ -65,8 +84,16 @@ public class PostService {
 		User author = authenticationService.findCurrentUser(firebaseUser);
 		Community community = findActiveCommunity(communityId);
 		requireMembership(author, communityId);
-		Post post = new Post(author, community, validateTitle(request.title()), requireContent(request.content()));
-		return withAuthorRole(PostDTO.of(postRepository.save(post)), author.getId());
+		String title = validateTitle(request.title());
+		String content = requireContent(request.content());
+		// Kiểm tra mọi file đính kèm trước khi lưu bài, để bài không bị lưu dở nếu một file bị từ chối.
+		List<AttachmentRequest> attachmentRequests = requireValidAttachments(author, communityId,
+				request.attachments());
+
+		Post saved = postRepository.save(new Post(author, community, title, content));
+		attachmentRepository.saveAll(attachmentRequests.stream()
+				.map(attachment -> toAttachment(saved, attachment)).toList());
+		return withAuthorRole(PostDTO.of(saved), author.getId());
 	}
 
 	@Transactional
@@ -112,6 +139,7 @@ public class PostService {
 			communityAccessService.requirePermission(user.getId(), post.getCommunity().getId(),
 					CommunityPermission.REMOVE_CONTENT);
 		}
+		attachmentCleanupService.removeFilesOfPost(postId);
 		postRepository.delete(post);
 	}
 
@@ -201,11 +229,67 @@ public class PostService {
 		Map<Integer, MemberRoleDTO> displayRoles = communityId != null
 				? roleService.displayRolesByMemberOf(communityId)
 				: Map.of();
-		Map<Integer, ReactionSummaryDTO> reactions = reactionService.summariesFor(posts.stream().map(PostDTO::id).toList(), viewerId);
+		List<Integer> postIds = posts.stream().map(PostDTO::id).toList();
+		Map<Integer, ReactionSummaryDTO> reactions = reactionService.summariesFor(postIds, viewerId);
+		Map<Integer, List<Attachment>> attachmentsByPost = attachmentRepository.findByPostIdInOrderByIdAsc(postIds)
+				.stream().collect(Collectors.groupingBy(Attachment::getPostId));
 		return posts.stream()
-				.map(post -> post.withAuthorRole(displayRoles.get(post.author().userId()))
+				.map(post -> withAttachments(post, attachmentsByPost.getOrDefault(post.id(), List.of()))
+						.withAuthorRole(displayRoles.get(post.author().userId()))
 						.withReaction(reactions.get(post.id())))
 				.toList();
+	}
+
+	// Ảnh đi vào images (giữ dạng link), mọi loại còn lại đi vào files.
+	private PostDTO withAttachments(PostDTO post, List<Attachment> attachments) {
+		if (attachments.isEmpty()) {
+			return post;
+		}
+		List<String> images = attachments.stream().filter(this::isImage).map(Attachment::getUrl).toList();
+		List<AttachmentDTO> files = attachments.stream().filter(attachment -> !isImage(attachment))
+				.map(AttachmentDTO::of).toList();
+		return post.withAttachments(images, files);
+	}
+
+	private boolean isImage(Attachment attachment) {
+		return attachment.getType() == AttachmentType.IMAGE;
+	}
+
+	private List<AttachmentRequest> requireValidAttachments(User author, Integer communityId,
+			List<AttachmentRequest> attachments) {
+		if (attachments == null || attachments.isEmpty()) {
+			return List.of();
+		}
+		if (attachments.size() > MAXIMUM_ATTACHMENTS) {
+			throw new ApiException(ErrorCode.ATTACHMENT_LIMIT_REACHED);
+		}
+		List<AttachmentRequest> validAttachments = new ArrayList<>();
+		for (AttachmentRequest attachment : attachments) {
+			if (attachment == null || !postAttachmentUploadService.isOwnUploadedUrl(author.getId(), attachment.url())
+					|| attachment.size() <= 0) {
+				throw new ApiException(ErrorCode.ATTACHMENT_INVALID);
+			}
+			postAttachmentUploadService.requireUploadedObject(attachment.url());
+			// Ảnh ai là thành viên cũng đăng được; file không phải ảnh cần quyền ATTACH_FILES.
+			if (postAttachmentUploadService.typeOfUploadedUrl(attachment.url()) == AttachmentType.FILE) {
+				communityAccessService.requirePermission(author.getId(), communityId,
+						CommunityPermission.ATTACH_FILES);
+			}
+			validAttachments.add(attachment);
+		}
+		return validAttachments;
+	}
+
+	private Attachment toAttachment(Post post, AttachmentRequest request) {
+		String name = request.name() == null ? "" : request.name().strip();
+		if (name.isEmpty()) {
+			name = "file";
+		}
+		if (name.length() > MAXIMUM_ATTACHMENT_NAME_LENGTH) {
+			name = name.substring(0, MAXIMUM_ATTACHMENT_NAME_LENGTH);
+		}
+		return new Attachment(post.getId(), request.url(),
+				postAttachmentUploadService.typeOfUploadedUrl(request.url()), name, request.size());
 	}
 
 	private PostDTO withAuthorRole(PostDTO post, Integer viewerId) {
@@ -213,9 +297,12 @@ public class PostService {
 	}
 
 	private void requireMembership(User user, Integer communityId) {
-		if (!userCommunityRepository.existsById(new UserCommunityId(user.getId(), communityId))) {
-			throw new ApiException(ErrorCode.NOT_A_MEMBER);
+		if (userCommunityRepository.existsByIdUserIdAndIdCommunityIdAndMemberTrue(user.getId(), communityId)) {
+			return;
 		}
+		boolean isBanned = userCommunityRepository.findById(new UserCommunityId(user.getId(), communityId))
+				.map(UserCommunity::isBanned).orElse(false);
+		throw new ApiException(isBanned ? ErrorCode.USER_BANNED : ErrorCode.NOT_A_MEMBER);
 	}
 
 	private Post findPost(Integer postId) {

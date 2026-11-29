@@ -5,13 +5,17 @@ import Avatar from '../../components/common/Avatar.vue'
 import UserNavbar from '../../components/layouts/user/UserNavbar.vue'
 import { describeApiError } from '../../config/apiClient'
 import CommunityForm from '../../features/community/components/CommunityForm.vue'
+import CommunityTagsField from '../../features/community/components/CommunityTagsField.vue'
 import DeleteCommunityDialog from '../../features/community/components/DeleteCommunityDialog.vue'
+import ModerationSettings from '../../features/community/components/ModerationSettings.vue'
 import RoleManager from '../../features/community/components/RoleManager.vue'
 import { deleteCommunity, fetchCommunity, updateCommunity } from '../../features/community/communityApi'
+import { fetchCommunityTagList } from '../../features/community/communityTagApi'
 
 const SECTIONS = [
   { id: 'general', label: 'General' },
   { id: 'roles', label: 'Roles' },
+  { id: 'moderation', label: 'Moderation' },
   { id: 'danger', label: 'Danger zone' },
 ]
 
@@ -29,19 +33,42 @@ const formError = ref('')
 const isDeleteDialogOpen = ref(false)
 const isDeleting = ref(false)
 const deleteError = ref('')
+const selectedTags = ref([])
+const savedTags = ref([])
+const tagsReady = ref(false)
+const tagsLoading = ref(false)
+const tagsLoadError = ref('')
 
 onMounted(async () => {
   try {
     const loadedCommunity = await fetchCommunity(communityName)
-    if (!loadedCommunity.isOwner) {
+    if (!loadedCommunity.membership?.isOwner) {
       router.replace(`/community/${communityName}`)
       return
     }
     community.value = loadedCommunity
+    await loadTags()
   } catch (error) {
     loadError.value = describeApiError(error).message
   }
 })
+
+// Tag lỗi thì không cho sửa, để lần lưu khác không ghi đè danh sách hiện có bằng mảng rỗng.
+async function loadTags() {
+  tagsLoading.value = true
+  tagsLoadError.value = ''
+  try {
+    const tags = await fetchCommunityTagList(communityName)
+    selectedTags.value = tags.map((tag) => tag.name)
+    savedTags.value = [...selectedTags.value]
+    tagsReady.value = true
+  } catch (error) {
+    tagsLoadError.value = describeApiError(error).message
+    tagsReady.value = false
+  } finally {
+    tagsLoading.value = false
+  }
+}
 
 function markDirty() {
   formError.value = ''
@@ -51,6 +78,7 @@ function markDirty() {
 // Đổi key để dựng lại form từ giá trị đã lưu, bỏ mọi thay đổi chưa lưu.
 function discardChanges() {
   formVersion.value++
+  selectedTags.value = [...savedTags.value]
   isDirty.value = false
   formError.value = ''
 }
@@ -59,7 +87,10 @@ async function handleSave({ name, shoutout, isPublic, imageUrl, bannerUrl }) {
   isSaving.value = true
   formError.value = ''
   try {
-    const savedCommunity = await updateCommunity(communityName, { name, shoutout, isPublic, imageUrl, bannerUrl })
+    const changes = { name, shoutout, isPublic, imageUrl, bannerUrl }
+    // Chỉ gửi tags khi đã tải được danh sách hiện tại; nếu không backend giữ nguyên tags cũ.
+    if (tagsReady.value) changes.tags = [...selectedTags.value]
+    const savedCommunity = await updateCommunity(communityName, changes)
     router.push(`/community/${savedCommunity.name}`)
   } catch (error) {
     formError.value = describeApiError(error).message
@@ -112,7 +143,7 @@ function closeDeleteDialog() {
         <section v-show="activeSection === 'general'" class="panel" aria-labelledby="general-heading">
           <header>
             <h2 id="general-heading">General</h2>
-            <p>Name, description, visibility, image and banner.</p>
+            <p>Name, description, visibility, image, banner and tags.</p>
           </header>
           <div class="card">
             <CommunityForm
@@ -125,11 +156,29 @@ function closeDeleteDialog() {
               :form-error="formError"
               @submit="handleSave"
               @edit="markDirty"
-            />
+            >
+              <template #after-banner>
+                <CommunityTagsField
+                  v-if="tagsReady"
+                  v-model="selectedTags"
+                  :disabled="isSaving"
+                  @edit="markDirty"
+                />
+                <div v-else class="tags-state">
+                  <p v-if="tagsLoading">Loading tags...</p>
+                  <template v-else>
+                    <p class="tags-error" role="alert">{{ tagsLoadError }}</p>
+                    <button type="button" class="btn" @click="loadTags">Try again</button>
+                  </template>
+                </div>
+              </template>
+            </CommunityForm>
           </div>
         </section>
 
         <RoleManager v-if="activeSection === 'roles'" :community-name="communityName" />
+
+        <ModerationSettings v-if="activeSection === 'moderation'" :community="community" />
 
         <section v-show="activeSection === 'danger'" class="panel" aria-labelledby="danger-heading">
           <header>
@@ -315,6 +364,23 @@ h1 span {
 
 .load-error {
   color: var(--bad);
+}
+
+.tags-state {
+  display: grid;
+  gap: var(--s-2);
+  justify-items: start;
+  font-size: var(--t-sm);
+  color: var(--tx2);
+}
+
+.tags-error {
+  color: var(--bad);
+}
+
+.tags-state .btn {
+  height: 32px;
+  padding: 0 var(--s-3);
 }
 
 .save-bar {
