@@ -17,6 +17,7 @@ import com.devclimb.common.config.R2Properties;
 import com.devclimb.common.exception.ApiException;
 import com.devclimb.common.exception.ErrorCode;
 import com.devclimb.common.security.AuthenticatedFirebaseUser;
+import com.devclimb.ctag.CtagService;
 import com.devclimb.role.CommunityAccessService;
 import com.devclimb.role.MemberRoleDTO;
 import com.devclimb.role.RoleService;
@@ -40,10 +41,12 @@ public class CommunityService {
 	private final RoleService roleService;
 	private final CommunityAccessService communityAccessService;
 	private final AttachmentCleanupService attachmentCleanupService;
+	private final CtagService ctagService;
 
 	public CommunityService(CommunityRepository communityRepository, UserCommunityRepository userCommunityRepository,
 			AuthenticationService authenticationService, R2Properties r2Properties, RoleService roleService,
-			CommunityAccessService communityAccessService, AttachmentCleanupService attachmentCleanupService) {
+			CommunityAccessService communityAccessService, AttachmentCleanupService attachmentCleanupService,
+			CtagService ctagService) {
 		this.communityRepository = communityRepository;
 		this.userCommunityRepository = userCommunityRepository;
 		this.authenticationService = authenticationService;
@@ -51,6 +54,7 @@ public class CommunityService {
 		this.roleService = roleService;
 		this.communityAccessService = communityAccessService;
 		this.attachmentCleanupService = attachmentCleanupService;
+		this.ctagService = ctagService;
 	}
 
 	@Transactional
@@ -71,6 +75,10 @@ public class CommunityService {
 		}
 		userCommunityRepository.save(new UserCommunity(user.getId(), community.getId(), true));
 		roleService.assignOwnerRole(user.getId(), community.getId());
+		// Lưu tag chung transaction với community: tag lỗi thì không tạo community.
+		if (request.tags() != null) {
+			ctagService.replaceTags(community, request.tags());
+		}
 		return CommunityDTO.of(community, 1, true, true).withAllPermissions();
 	}
 
@@ -120,6 +128,9 @@ public class CommunityService {
 		}
 		community.update(cleanShoutout(request.shoutout()), request.isPublic(), cleanImageUrl(request.imageUrl()),
 				cleanImageUrl(request.bannerUrl()));
+		if (request.tags() != null) {
+			ctagService.replaceTags(community, request.tags());
+		}
 		return CommunityDTO.of(community, userCommunityRepository.countByIdCommunityIdAndMemberTrue(community.getId()),
 				true, true).withAllPermissions();
 	}

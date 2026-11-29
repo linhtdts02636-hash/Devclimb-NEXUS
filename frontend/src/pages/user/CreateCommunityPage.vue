@@ -4,6 +4,7 @@ import { useRouter } from 'vue-router'
 import UserNavbar from '../../components/layouts/user/UserNavbar.vue'
 import { describeApiError } from '../../config/apiClient'
 import CommunityForm from '../../features/community/components/CommunityForm.vue'
+import CommunityTagsField from '../../features/community/components/CommunityTagsField.vue'
 import { createCommunity } from '../../features/community/communityApi'
 
 const NAME_ERROR_CODES = ['COMMUNITY_NAME_TAKEN', 'COMMUNITY_NAME_INVALID']
@@ -12,6 +13,7 @@ const router = useRouter()
 const isBusy = ref(false)
 const nameError = ref('')
 const formError = ref('')
+const selectedTags = ref([])
 
 function clearErrors() {
   nameError.value = ''
@@ -22,7 +24,7 @@ async function handleSubmit(community) {
   isBusy.value = true
   clearErrors()
   try {
-    const createdCommunity = await createCommunity(community)
+    const createdCommunity = await createCommunity({ ...community, tags: [...selectedTags.value] })
     router.push(`/community/${createdCommunity.name}`)
   } catch (error) {
     const { code, message } = describeApiError(error)
@@ -48,7 +50,11 @@ async function handleSubmit(community) {
         :form-error="formError"
         @submit="handleSubmit"
         @edit="clearErrors"
-      />
+      >
+        <template #after-banner>
+          <CommunityTagsField v-model="selectedTags" :disabled="isBusy" @edit="clearErrors" />
+        </template>
+      </CommunityForm>
     </div>
   </main>
 </template>

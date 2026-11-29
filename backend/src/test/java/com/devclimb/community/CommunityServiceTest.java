@@ -26,6 +26,7 @@ import org.springframework.test.util.ReflectionTestUtils;
 import com.devclimb.auth.AuthenticationService;
 import com.devclimb.common.config.R2Properties;
 import com.devclimb.common.exception.ErrorCode;
+import com.devclimb.ctag.CtagService;
 import com.devclimb.role.CommunityAccessService;
 import com.devclimb.role.RoleService;
 import com.devclimb.upload.AttachmentCleanupService;
@@ -49,6 +50,8 @@ class CommunityServiceTest {
 	private CommunityAccessService communityAccessService;
 	@Mock
 	private AttachmentCleanupService attachmentCleanupService;
+	@Mock
+	private CtagService ctagService;
 
 	private CommunityService communityService;
 	private Community publicCommunity;
@@ -57,7 +60,7 @@ class CommunityServiceTest {
 	void setUp() {
 		R2Properties r2Properties = new R2Properties("account", "key", "secret", "bucket", "https://cdn.example.com");
 		communityService = new CommunityService(communityRepository, userCommunityRepository, authenticationService,
-				r2Properties, roleService, communityAccessService, attachmentCleanupService);
+				r2Properties, roleService, communityAccessService, attachmentCleanupService, ctagService);
 		publicCommunity = community(COMMUNITY_ID, COMMUNITY_NAME, true, 3);
 		when(authenticationService.findCurrentUser(any())).thenReturn(user(USER_ID));
 		// lenient vì test cộng đồng riêng tư tra một tên khác.
@@ -161,7 +164,7 @@ class CommunityServiceTest {
 	@Test
 	void nonOwnerCannotUpdateTheCommunity() {
 		givenMembership(membership(USER_ID, COMMUNITY_ID, false));
-		UpdateCommunityRequest request = new UpdateCommunityRequest(null, "About", true, null, null);
+		UpdateCommunityRequest request = new UpdateCommunityRequest(null, "About", true, null, null, null);
 
 		assertErrorCode(() -> communityService.update(firebaseUser(), COMMUNITY_NAME, request),
 				ErrorCode.COMMUNITY_FORBIDDEN);
@@ -172,7 +175,7 @@ class CommunityServiceTest {
 		UserCommunity former = membership(USER_ID, COMMUNITY_ID, false);
 		former.leave();
 		givenMembership(former);
-		UpdateCommunityRequest request = new UpdateCommunityRequest(null, "About", true, null, null);
+		UpdateCommunityRequest request = new UpdateCommunityRequest(null, "About", true, null, null, null);
 
 		assertErrorCode(() -> communityService.update(firebaseUser(), COMMUNITY_NAME, request),
 				ErrorCode.COMMUNITY_FORBIDDEN);
@@ -189,7 +192,7 @@ class CommunityServiceTest {
 
 		CommunityDTO created = communityService.create(firebaseUser(),
 				new CreateCommunityRequest("  Algo-Club  ", "  Learn together  ", true,
-						"https://cdn.example.com/communities/5/icon.png", null));
+						"https://cdn.example.com/communities/5/icon.png", null, null));
 
 		assertThat(created.name()).isEqualTo("algo-club");
 		assertThat(created.shoutout()).isEqualTo("Learn together");
@@ -200,19 +203,19 @@ class CommunityServiceTest {
 	@Test
 	void create_rejectsInvalidNameDuplicateNameLongShoutoutAndExternalImage() {
 		assertErrorCode(() -> communityService.create(firebaseUser(),
-				new CreateCommunityRequest("-bad-", null, true, null, null)), ErrorCode.COMMUNITY_NAME_INVALID);
+				new CreateCommunityRequest("-bad-", null, true, null, null, null)), ErrorCode.COMMUNITY_NAME_INVALID);
 
 		when(communityRepository.existsByName("taken")).thenReturn(true);
 		assertErrorCode(() -> communityService.create(firebaseUser(),
-				new CreateCommunityRequest("taken", null, true, null, null)), ErrorCode.COMMUNITY_NAME_TAKEN);
+				new CreateCommunityRequest("taken", null, true, null, null, null)), ErrorCode.COMMUNITY_NAME_TAKEN);
 
 		when(communityRepository.existsByName("valid-name")).thenReturn(false);
 		assertErrorCode(() -> communityService.create(firebaseUser(),
-				new CreateCommunityRequest("valid-name", "a".repeat(301), true, null, null)),
+				new CreateCommunityRequest("valid-name", "a".repeat(301), true, null, null, null)),
 				ErrorCode.COMMUNITY_SHOUTOUT_TOO_LONG);
 
 		assertErrorCode(() -> communityService.create(firebaseUser(),
-				new CreateCommunityRequest("valid-name", null, true, "https://evil.example.com/a.png", null)),
+				new CreateCommunityRequest("valid-name", null, true, "https://evil.example.com/a.png", null, null)),
 				ErrorCode.IMAGE_URL_INVALID);
 	}
 
@@ -239,7 +242,7 @@ class CommunityServiceTest {
 		when(userCommunityRepository.countByIdCommunityIdAndMemberTrue(COMMUNITY_ID)).thenReturn(4L);
 
 		CommunityDTO updated = communityService.update(firebaseUser(), COMMUNITY_NAME,
-				new UpdateCommunityRequest("new-algo", "Updated", false, null, null));
+				new UpdateCommunityRequest("new-algo", "Updated", false, null, null, null));
 
 		assertThat(updated.name()).isEqualTo("new-algo");
 		assertThat(updated.shoutout()).isEqualTo("Updated");
