@@ -11,6 +11,7 @@ import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionTemplate;
 
+import com.devclimb.achievement.AchievementAwardService;
 import com.devclimb.auth.AuthenticationService;
 import com.devclimb.common.exception.ApiException;
 import com.devclimb.common.exception.ErrorCode;
@@ -48,6 +49,7 @@ public class SubmissionService {
 	private final TestcaseRepository testcaseRepository;
 	private final SubmissionRepository submissionRepository;
 	private final AuthenticationService authenticationService;
+	private final AchievementAwardService achievementAwardService;
 	private final SubmissionWrapper submissionWrapper;
 	private final Judge0Client judge0Client;
 	private final TransactionTemplate transactionTemplate;
@@ -59,6 +61,7 @@ public class SubmissionService {
 			TestcaseRepository testcaseRepository,
 			SubmissionRepository submissionRepository,
 			AuthenticationService authenticationService,
+			AchievementAwardService achievementAwardService,
 			SubmissionWrapper submissionWrapper,
 			Judge0Client judge0Client,
 			PlatformTransactionManager transactionManager,
@@ -68,6 +71,7 @@ public class SubmissionService {
 		this.testcaseRepository = testcaseRepository;
 		this.submissionRepository = submissionRepository;
 		this.authenticationService = authenticationService;
+		this.achievementAwardService = achievementAwardService;
 		this.submissionWrapper = submissionWrapper;
 		this.judge0Client = judge0Client;
 		this.transactionTemplate = new TransactionTemplate(transactionManager);
@@ -251,7 +255,11 @@ public class SubmissionService {
 			User user = entityManager.getReference(User.class, context.userId());
 			Language language = entityManager.getReference(Language.class, context.languageId());
 			Submission submission = new Submission(puzzle, user, language, sourceCode, status, timeInMilliseconds);
-			return submissionRepository.save(submission).getId();
+			Integer submissionId = submissionRepository.saveAndFlush(submission).getId();
+			if (status == SubmissionStatus.ACCEPTED) {
+				achievementAwardService.awardForPuzzleSubmission(context.userId(), context.puzzleId());
+			}
+			return submissionId;
 		}), "Submission id is required.");
 	}
 

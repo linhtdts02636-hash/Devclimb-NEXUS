@@ -10,6 +10,7 @@ import { fetchCommunity } from '../../features/community/communityApi'
 import ImageUploadField from '../../components/common/ImageUploadField.vue'
 import {
   createContest,
+  deleteContest,
   fetchContest,
   fetchContestPuzzles,
   updateContest,
@@ -206,6 +207,26 @@ async function handleSubmit() {
   }
 }
 
+const deleting = ref(false)
+
+// Xóa cuộc thi hiện tại sau khi xác nhận
+async function handleDelete() {
+  if (!isEditMode.value || !contestId.value || submitting.value || deleting.value) return
+  if (!window.confirm('Delete this contest? This cannot be undone.')) return
+
+  submitError.value = ''
+  submitSuccess.value = ''
+  deleting.value = true
+  try {
+    await deleteContest(contestId.value)
+    router.replace(`/community/${communityName.value}`)
+  } catch (error) {
+    submitError.value = describeApiError(error).message || 'Failed to delete contest.'
+  } finally {
+    deleting.value = false
+  }
+}
+
 watch([() => route.params.name, () => route.params.contestId], () => {
   loadPageData()
 })
@@ -284,7 +305,16 @@ onMounted(() => {
 
             <div class="hero-actions">
               <span v-if="submitSuccess" class="submit-success" role="status">{{ submitSuccess }}</span>
-              <button class="btn p" type="button" :disabled="submitting" @click="handleSubmit">
+              <button
+                v-if="isEditMode"
+                class="btn danger"
+                type="button"
+                :disabled="submitting || deleting"
+                @click="handleDelete"
+              >
+                <span>{{ deleting ? 'Deleting...' : 'Delete' }}</span>
+              </button>
+              <button class="btn p" type="button" :disabled="submitting || deleting" @click="handleSubmit">
                 <span>
                   {{ submitting
                     ? (isEditMode ? 'Applying...' : 'Creating...')
@@ -311,7 +341,7 @@ onMounted(() => {
           <div v-if="isEditMode" class="achievement-setup">
             <div class="achievement-setup-head">
               <span class="achievement-setup-title">Contest Achievement</span>
-              <span class="field-limit">{{ form.achievementContent.length }} / 140</span>
+              <span class="field-limit">{{ form.achievementContent.length }} / 80</span>
             </div>
 
             <ImageUploadField
@@ -334,7 +364,7 @@ onMounted(() => {
               v-model="form.achievementContent"
               class="contest-description-input"
               rows="2"
-              maxlength="140"
+              maxlength="80"
               placeholder="Short requirement (e.g. Finish in the top 5)"
               aria-label="Achievement content"
             ></textarea>
@@ -643,6 +673,16 @@ onMounted(() => {
 .btn.p:hover:not(:disabled) {
   background: var(--ac);
   filter: brightness(1.08);
+}
+
+.btn.danger {
+  color: var(--err);
+  border-color: color-mix(in srgb, var(--err) 35%, var(--line2));
+}
+
+.btn.danger:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--err) 12%, var(--s2));
+  border-color: color-mix(in srgb, var(--err) 55%, var(--line2));
 }
 
 /* Bố cục 1 cột toàn chiều rộng cho PuzzleCatalog 3 cột */

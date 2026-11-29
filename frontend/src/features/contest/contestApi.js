@@ -28,6 +28,11 @@ export async function updateContest(id, contest) {
   return response.data
 }
 
+// Xóa cuộc thi (/api/contests/:id)
+export async function deleteContest(id) {
+  await apiClient.delete(`/contests/${id}`)
+}
+
 // Lấy danh sách bài toán của cuộc thi kèm điểm số (/api/contests/:id/puzzles)
 export async function fetchContestPuzzles(contestId) {
   const response = await apiClient.get(`/contests/${contestId}/puzzles`)

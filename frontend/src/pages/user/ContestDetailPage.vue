@@ -220,11 +220,12 @@ async function handleJoin() {
   joining.value = true
   try {
     await joinContest(contest.value.id)
-    const data = await fetchContestants(contest.value.id)
+    const [contestData, data] = await Promise.all([
+      fetchContest(contest.value.id),
+      fetchContestants(contest.value.id),
+    ])
+    contest.value = toContestDetail(contestData)
     contestants.value = Array.isArray(data) ? data : []
-    if (contest.value) {
-      contest.value.registeredCount = `${contestants.value.length.toLocaleString()} devs`
-    }
   } catch (err) {
     console.error('Failed to join contest:', err)
     joinError.value = describeApiError(err).message || 'Failed to join contest.'
@@ -399,7 +400,12 @@ const filteredLeaderboard = computed(() => {
             </ExpandableText>
             <div v-else></div>
 
-            <aside v-if="contest.achievement" class="hero-achievement-card" aria-label="Contest achievement">
+            <aside
+              v-if="contest.achievement"
+              class="hero-achievement-card"
+              :class="{ 'is-earned': contest.achievement.earned }"
+              aria-label="Contest achievement"
+            >
               <img
                 v-if="contest.achievement.image"
                 :src="contest.achievement.image"
@@ -412,7 +418,15 @@ const filteredLeaderboard = computed(() => {
                 </svg>
               </div>
               <div class="hero-achievement-body">
-                <span class="hero-achievement-kicker">Achievement</span>
+                <div class="hero-achievement-head">
+                  <span class="hero-achievement-kicker">Achievement</span>
+                  <span v-if="contest.achievement.earned" class="badge easy hero-achievement-badge">
+                    <svg class="hero-achievement-check" viewBox="0 0 24 24" aria-hidden="true">
+                      <path d="M20 6 9 17l-5-5" />
+                    </svg>
+                    Earned
+                  </span>
+                </div>
                 <strong class="hero-achievement-name">{{ contest.achievement.name }}</strong>
                 <p class="hero-achievement-content">{{ contest.achievement.content }}</p>
               </div>
@@ -755,6 +769,10 @@ const filteredLeaderboard = computed(() => {
   min-width: 0;
 }
 
+.hero-achievement-card.is-earned {
+  border-color: color-mix(in srgb, var(--ok) 35%, var(--line2));
+}
+
 .hero-achievement-img,
 .hero-achievement-fallback {
   width: 72px;
@@ -781,6 +799,14 @@ const filteredLeaderboard = computed(() => {
   flex-direction: column;
   gap: 2px;
   min-width: 0;
+  flex: 1;
+}
+
+.hero-achievement-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s-2);
 }
 
 .hero-achievement-kicker {
@@ -788,6 +814,23 @@ const filteredLeaderboard = computed(() => {
   text-transform: uppercase;
   letter-spacing: 0.04em;
   color: var(--tx2);
+}
+
+.hero-achievement-badge {
+  height: 18px;
+  padding: 0 6px;
+  gap: 4px;
+  font-size: 10px;
+}
+
+.hero-achievement-check {
+  width: 11px;
+  height: 11px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
 
 .hero-achievement-name {

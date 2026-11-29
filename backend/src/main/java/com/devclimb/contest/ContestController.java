@@ -3,6 +3,7 @@ package com.devclimb.contest;
 import java.util.List;
 
 import org.springframework.http.HttpStatus;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -41,8 +42,10 @@ public class ContestController {
 	}
 
 	@GetMapping("/{id}")
-	public ContestDTO getContest(@PathVariable Integer id) {
-		return contestService.getContest(id);
+	public ContestDTO getContest(
+			@PathVariable Integer id,
+			@RequestAttribute(name = FIREBASE_USER, required = false) AuthenticatedFirebaseUser firebaseUser) {
+		return contestService.getContest(id, firebaseUser);
 	}
 
 	// Tạo cuộc thi mới thuộc về một cộng đồng
@@ -61,6 +64,15 @@ public class ContestController {
 			@Valid @RequestBody UpdateContestRequest request,
 			@RequestAttribute(FIREBASE_USER) AuthenticatedFirebaseUser firebaseUser) {
 		return contestService.updateContest(id, request, firebaseUser);
+	}
+
+	// Xóa cuộc thi khỏi cộng đồng
+	@DeleteMapping("/{id}")
+	@ResponseStatus(HttpStatus.NO_CONTENT)
+	public void deleteContest(
+			@PathVariable Integer id,
+			@RequestAttribute(FIREBASE_USER) AuthenticatedFirebaseUser firebaseUser) {
+		contestService.deleteContest(id, firebaseUser);
 	}
 
 	// Đăng ký tham gia cuộc thi
