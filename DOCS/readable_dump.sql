@@ -756,6 +756,7 @@ CREATE TABLE public.submission (
     subm_id integer NOT NULL,
     puzz_id integer NOT NULL,
     user_id integer NOT NULL,
+    lang_id integer NOT NULL,
     subm_code text,
     subm_status public.subm_status_enum DEFAULT 'PENDING'::public.subm_status_enum NOT NULL,
     subm_time integer,
@@ -1730,6 +1731,10 @@ ALTER TABLE ONLY public.report
 --
 -- Name: submission submission_puzz_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: avnadmin
 --
+
+ALTER TABLE ONLY public.submission
+    ADD CONSTRAINT submission_lang_id_fkey FOREIGN KEY (lang_id) REFERENCES public.language(lang_id);
+
 
 ALTER TABLE ONLY public.submission
     ADD CONSTRAINT submission_puzz_id_fkey FOREIGN KEY (puzz_id) REFERENCES public.puzzle(puzz_id);

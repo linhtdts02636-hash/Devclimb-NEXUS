@@ -19,6 +19,7 @@ import com.devclimb.judge0.Judge0Client;
 import com.devclimb.judge0.Judge0Exception;
 import com.devclimb.judge0.Judge0Testcase;
 import com.devclimb.judge0.Judge0TimeoutException;
+import com.devclimb.language.Language;
 import com.devclimb.language.PuzzleLanguage;
 import com.devclimb.language.PuzzleLanguageId;
 import com.devclimb.language.PuzzleLanguageRepository;
@@ -133,6 +134,7 @@ public class SubmissionService {
 			return new SubmissionContext(
 					user.getId(),
 					puzzleLanguage.getPuzzle().getId(),
+					puzzleLanguage.getLanguage().getId(),
 					judge0LanguageId,
 					functionName,
 					judge0Testcases);
@@ -247,7 +249,8 @@ public class SubmissionService {
 		return Objects.requireNonNull(transactionTemplate.execute(transactionStatus -> {
 			Puzzle puzzle = entityManager.getReference(Puzzle.class, context.puzzleId());
 			User user = entityManager.getReference(User.class, context.userId());
-			Submission submission = new Submission(puzzle, user, sourceCode, status, timeInMilliseconds);
+			Language language = entityManager.getReference(Language.class, context.languageId());
+			Submission submission = new Submission(puzzle, user, language, sourceCode, status, timeInMilliseconds);
 			return submissionRepository.save(submission).getId();
 		}), "Submission id is required.");
 	}
@@ -300,6 +303,7 @@ public class SubmissionService {
 	private record SubmissionContext(
 			Integer userId,
 			Integer puzzleId,
+			Integer languageId,
 			Integer judge0LanguageId,
 			String functionName,
 			List<Judge0Testcase> testcases) {

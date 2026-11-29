@@ -1,18 +1,47 @@
 <script setup>
-import { computed, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
+import { CalendarHeatmap } from 'vue3-calendar-heatmap'
+import 'vue3-calendar-heatmap/dist/style.css'
 import Avatar from '../../components/common/Avatar.vue'
+import ContestCatalog from '../../components/common/ContestCatalog.vue'
+import PuzzleCatalog from '../../components/common/PuzzleCatalog.vue'
 import UserNavbar from '../../components/layouts/user/UserNavbar.vue'
 import { describeApiError } from '../../config/apiClient'
+import PostList from '../../features/post/components/PostList.vue'
 import EditProfileModal from '../../features/user/components/EditProfileModal.vue'
+import ProfileAchievementsCarousel from '../../features/user/components/ProfileAchievementsCarousel.vue'
+import ProfileBreakdownChart from '../../features/user/components/ProfileBreakdownChart.vue'
+import ProfileTagsChart from '../../features/user/components/ProfileTagsChart.vue'
 import { fetchUserProfile } from '../../features/user/userApi'
+import {
+  sampleDifficultyBreakdown,
+  sampleLanguageBreakdown,
+  sampleMostSolvedTags,
+  sampleProfileAchievements,
+  sampleProfileContests,
+  sampleProfileHeatmapByYear,
+  sampleProfileHeatmapYears,
+  sampleProfileOverviewStats,
+  sampleProfilePosts,
+  sampleProfileSolvedPuzzles,
+  sampleRecentProfilePuzzles,
+} from '../../sample/sampleUserProfileData'
 import { useAuthStore } from '../../stores/authStore'
 
 const PROFILE_TABS = [
   { id: 'overview', label: 'Overview' },
-  { id: 'puzzles', label: 'Puzzles' },
+  { id: 'puzzles', label: 'Solved Puzzles' },
   { id: 'contests', label: 'Contests' },
   { id: 'posts', label: 'Posts' },
+]
+
+const HEATMAP_COLORS = [
+  'var(--s2)',
+  'color-mix(in srgb, var(--ok) 28%, var(--s2))',
+  'color-mix(in srgb, var(--ok) 55%, var(--s2))',
+  'color-mix(in srgb, var(--ok) 78%, var(--s2))',
+  'var(--ok)',
 ]
 
 const route = useRoute()
@@ -23,6 +52,7 @@ const isLoading = ref(true)
 const errorMessage = ref('')
 const editOpen = ref(false)
 const activeTab = ref('overview')
+const selectedYear = ref(sampleProfileHeatmapYears[0])
 let requestId = 0
 
 const userId = computed(() => {
@@ -42,11 +72,101 @@ const joinedLabel = computed(() => {
   return `Joined ${date.toLocaleDateString('en-US', { month: 'long', year: 'numeric', timeZone: 'UTC' })}`
 })
 
-const puzzlesSolvedCount = computed(() => Number(profile.value?.puzzlesSolvedCount ?? 0))
-const contestsEnteredCount = computed(() => Number(profile.value?.contestsEnteredCount ?? 0))
 const currentTab = computed(
   () => PROFILE_TABS.find((tab) => tab.id === activeTab.value) ?? PROFILE_TABS[0],
 )
+
+const heatmapValues = computed(() => sampleProfileHeatmapByYear[selectedYear.value] ?? [])
+const heatmapTotal = computed(() =>
+  heatmapValues.value.reduce((sum, entry) => sum + Number(entry.count || 0), 0),
+)
+const heatmapEndDate = computed(() => `${selectedYear.value}-12-31`)
+
+const puzzleQuery = ref('')
+const puzzleDifficulty = ref('')
+const puzzlePage = ref(0)
+const puzzleSize = ref(10)
+
+const filteredSolvedPuzzles = computed(() => {
+  const q = puzzleQuery.value.trim().toLowerCase()
+  const diff = puzzleDifficulty.value.trim().toUpperCase()
+  return sampleProfileSolvedPuzzles.filter((puzzle) => {
+    if (diff && (puzzle.difficulty || '').toUpperCase() !== diff) return false
+    if (!q) return true
+    return (
+      (puzzle.title || '').toLowerCase().includes(q) ||
+      (puzzle.content || '').toLowerCase().includes(q)
+    )
+  })
+})
+
+const puzzleTotalPages = computed(() =>
+  Math.max(1, Math.ceil(filteredSolvedPuzzles.value.length / puzzleSize.value)),
+)
+
+const paginatedSolvedPuzzles = computed(() => {
+  const start = puzzlePage.value * puzzleSize.value
+  return filteredSolvedPuzzles.value.slice(start, start + puzzleSize.value)
+})
+
+const puzzleRangeStart = computed(() =>
+  paginatedSolvedPuzzles.value.length ? puzzlePage.value * puzzleSize.value + 1 : 0,
+)
+const puzzleRangeEnd = computed(
+  () => puzzlePage.value * puzzleSize.value + paginatedSolvedPuzzles.value.length,
+)
+
+watch([puzzleQuery, puzzleDifficulty], () => {
+  puzzlePage.value = 0
+})
+
+function onPuzzleSizeChange() {
+  puzzlePage.value = 0
+}
+
+function goToPuzzlePage(target) {
+  if (target < 0 || target >= puzzleTotalPages.value) return
+  puzzlePage.value = target
+}
+
+const POSTS_PAGE_SIZE = 4
+const visiblePostCount = ref(POSTS_PAGE_SIZE)
+const postsEnd = ref(null)
+let postsObserver = null
+
+const visibleProfilePosts = computed(() => sampleProfilePosts.slice(0, visiblePostCount.value))
+const hasMorePosts = computed(() => visiblePostCount.value < sampleProfilePosts.length)
+
+function loadMorePosts() {
+  if (!hasMorePosts.value) return
+  visiblePostCount.value = Math.min(
+    sampleProfilePosts.length,
+    visiblePostCount.value + POSTS_PAGE_SIZE,
+  )
+}
+
+function observePostsEnd() {
+  postsObserver?.disconnect()
+  if (postsEnd.value && activeTab.value === 'posts' && hasMorePosts.value) {
+    postsObserver?.observe(postsEnd.value)
+  }
+}
+
+watch([postsEnd, activeTab], observePostsEnd)
+
+onMounted(() => {
+  postsObserver = new IntersectionObserver(
+    (entries) => {
+      if (entries.some((entry) => entry.isIntersecting)) loadMorePosts()
+    },
+    { rootMargin: '300px' },
+  )
+  observePostsEnd()
+})
+
+onBeforeUnmount(() => {
+  postsObserver?.disconnect()
+})
 
 async function loadProfile() {
   const currentRequest = ++requestId
@@ -123,26 +243,13 @@ watch(() => route.params.id, loadProfile, { immediate: true })
 
         <h1 class="name">{{ profile.name }}</h1>
         <p v-if="profile.bio" class="bio">{{ profile.bio }}</p>
-        <div class="meta-row">
-          <span v-if="joinedLabel" class="meta-item">
+        <div v-if="joinedLabel" class="meta-row">
+          <span class="meta-item">
             <svg class="ic" viewBox="0 0 24 24" aria-hidden="true">
               <rect x="3" y="4" width="18" height="17" rx="2" />
               <path d="M8 2v4M16 2v4M3 9h18" />
             </svg>
             {{ joinedLabel }}
-          </span>
-          <span class="meta-item">
-            <svg class="ic" viewBox="0 0 24 24" aria-hidden="true">
-              <circle cx="12" cy="12" r="9" />
-              <path d="m8.5 12 2.4 2.4 4.6-4.8" />
-            </svg>
-            <b>{{ puzzlesSolvedCount }}</b> Puzzles Solved
-          </span>
-          <span class="meta-item">
-            <svg class="ic" viewBox="0 0 24 24" aria-hidden="true">
-              <path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0zM7 6H4v1a3 3 0 0 0 3 3M17 6h3v1a3 3 0 0 1-3 3" />
-            </svg>
-            <b>{{ contestsEnteredCount }}</b> Contests Entered
           </span>
         </div>
         <p class="counts">
@@ -171,9 +278,146 @@ watch(() => route.params.id, loadProfile, { immediate: true })
       role="tabpanel"
       :aria-label="currentTab.label"
     >
-      <div class="panel-card">
-        <h2 class="panel-title">{{ currentTab.label }}</h2>
-        <p class="panel-empty">No {{ currentTab.label.toLowerCase() }} to display yet.</p>
+      <template v-if="activeTab === 'overview'">
+        <div class="stats-grid">
+          <article class="stat-card">
+            <span class="stat-label">Solved Puzzles</span>
+            <strong class="stat-value">{{ sampleProfileOverviewStats.solvedPuzzles }}</strong>
+            <span class="stat-sub">{{ sampleProfileOverviewStats.solvedBreakdown }}</span>
+          </article>
+          <article class="stat-card">
+            <span class="stat-label">Contests Entered</span>
+            <strong class="stat-value">{{ sampleProfileOverviewStats.contestsEntered }}</strong>
+            <span class="stat-sub">{{ sampleProfileOverviewStats.bestContestRank }}</span>
+          </article>
+          <article class="stat-card">
+            <span class="stat-label">Acceptance Rate</span>
+            <strong class="stat-value stat-value--ok">{{ sampleProfileOverviewStats.acceptanceRate }}</strong>
+            <span class="stat-sub">{{ sampleProfileOverviewStats.acceptanceDetail }}</span>
+          </article>
+          <article class="stat-card">
+            <span class="stat-label">Streak</span>
+            <strong class="stat-value">{{ sampleProfileOverviewStats.streakDays }} days</strong>
+            <span class="stat-sub">{{ sampleProfileOverviewStats.longestStreak }}</span>
+          </article>
+        </div>
+
+        <div class="overview-grid">
+          <div class="overview-left">
+            <section class="panel-card heatmap-card">
+              <header class="heatmap-head">
+                <div>
+                  <h2 class="panel-title">{{ heatmapTotal }} submissions in {{ selectedYear }}</h2>
+                  <p class="heatmap-sub">Puzzle submission activity</p>
+                </div>
+                <label class="year-control">
+                  <span class="sr-only">Year</span>
+                  <select v-model.number="selectedYear" aria-label="Submission year">
+                    <option v-for="year in sampleProfileHeatmapYears" :key="year" :value="year">
+                      {{ year }}
+                    </option>
+                  </select>
+                </label>
+              </header>
+
+              <div class="heatmap-wrap">
+                <CalendarHeatmap
+                  :values="heatmapValues"
+                  :end-date="heatmapEndDate"
+                  :range-color="HEATMAP_COLORS"
+                  :round="2"
+                  tooltip-unit="submissions"
+                />
+              </div>
+            </section>
+
+            <section class="recent-puzzles">
+              <header class="section-head">
+                <h2 class="panel-title">Recent Puzzles</h2>
+              </header>
+              <PuzzleCatalog
+                :items="sampleRecentProfilePuzzles"
+                :columns="2"
+                :show-toolbar="false"
+              />
+            </section>
+          </div>
+
+          <aside class="overview-right">
+            <ProfileBreakdownChart
+              :languages="sampleLanguageBreakdown"
+              :difficulties="sampleDifficultyBreakdown"
+            />
+            <ProfileTagsChart :tags="sampleMostSolvedTags" />
+            <ProfileAchievementsCarousel :achievements="sampleProfileAchievements" />
+          </aside>
+        </div>
+      </template>
+
+      <PuzzleCatalog
+        v-else-if="activeTab === 'puzzles'"
+        v-model:query="puzzleQuery"
+        v-model:difficulty="puzzleDifficulty"
+        :items="paginatedSolvedPuzzles"
+        :columns="2"
+      >
+        <template #footer>
+          <div class="table-foot">
+            <div class="foot-left">
+              <span v-if="paginatedSolvedPuzzles.length">
+                Showing <strong>{{ puzzleRangeStart }}–{{ puzzleRangeEnd }}</strong> puzzles
+              </span>
+              <span v-else>No puzzles</span>
+              <span class="dot">•</span>
+              <label class="rows-control">
+                Rows:
+                <select v-model.number="puzzleSize" aria-label="Puzzles per page" @change="onPuzzleSizeChange">
+                  <option :value="10">10 / page</option>
+                  <option :value="30">30 / page</option>
+                  <option :value="50">50 / page</option>
+                </select>
+              </label>
+            </div>
+
+            <nav class="pager" aria-label="Solved puzzles page navigation">
+              <button
+                class="page-btn"
+                type="button"
+                aria-label="Previous page"
+                :disabled="puzzlePage === 0"
+                @click="goToPuzzlePage(puzzlePage - 1)"
+              >
+                <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="m15 6-6 6 6 6" /></svg>
+              </button>
+              <span class="page-status">Page {{ puzzlePage + 1 }}</span>
+              <button
+                class="page-btn"
+                type="button"
+                aria-label="Next page"
+                :disabled="puzzlePage + 1 >= puzzleTotalPages"
+                @click="goToPuzzlePage(puzzlePage + 1)"
+              >
+                <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6" /></svg>
+              </button>
+            </nav>
+          </div>
+        </template>
+      </PuzzleCatalog>
+
+      <ContestCatalog
+        v-else-if="activeTab === 'contests'"
+        :items="sampleProfileContests"
+        :columns="2"
+        :paginated="true"
+        empty-text="No contests entered yet."
+      />
+
+      <div v-else-if="activeTab === 'posts'" class="posts-tab">
+        <PostList
+          :posts="visibleProfilePosts"
+          :current-user-id="authStore.profile?.id ?? null"
+        />
+        <div v-if="hasMorePosts" ref="postsEnd" class="feed-end" aria-hidden="true"></div>
       </div>
     </section>
 
@@ -345,6 +589,228 @@ watch(() => route.params.id, loadProfile, { immediate: true })
   color: var(--tx2);
 }
 
+.stats-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--s-3);
+}
+
+.stat-card {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: var(--s-4);
+  background: var(--s1);
+  border: 1px solid var(--line2);
+  border-radius: var(--r);
+}
+
+.stat-label {
+  font: 400 var(--t-xs) var(--f-mono);
+  color: var(--tx2);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.stat-value {
+  font: 500 22px / 1.15 var(--f-mono);
+  letter-spacing: -0.02em;
+  color: var(--tx);
+}
+
+.stat-value--ok {
+  color: var(--ok);
+}
+
+.stat-sub {
+  font-size: var(--t-xs);
+  color: var(--tx2);
+}
+
+.overview-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 7fr) minmax(0, 3fr);
+  gap: var(--s-5);
+  align-items: stretch;
+  margin-top: var(--s-5);
+}
+
+.overview-left,
+.overview-right {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-5);
+  min-width: 0;
+}
+
+.heatmap-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s-3);
+  padding-bottom: var(--s-3);
+  margin-bottom: var(--s-4);
+  border-bottom: 1px solid var(--line);
+}
+
+.heatmap-sub {
+  margin-top: 2px;
+  font: 400 var(--t-xs) var(--f-mono);
+  color: var(--tx2);
+}
+
+.year-control select {
+  height: 32px;
+  padding: 0 var(--s-3);
+  border-radius: var(--r-sm);
+  background: var(--s2);
+  border: 1px solid var(--line2);
+  color: var(--tx);
+  font: 400 var(--t-xs) var(--f-mono);
+  cursor: pointer;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+}
+
+.heatmap-wrap {
+  overflow-x: auto;
+}
+
+.heatmap-wrap :deep(.vch__container) {
+  min-width: 540px;
+}
+
+.heatmap-wrap :deep(.vch__container text) {
+  fill: var(--tx2);
+  font-family: var(--f-mono);
+  font-size: 9px;
+}
+
+.heatmap-wrap :deep(.vch__legend) {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 4px;
+  margin-top: var(--s-2);
+  font: 400 var(--t-xs) var(--f-mono);
+  color: var(--tx2);
+}
+
+.recent-puzzles {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--s-3);
+}
+
+.recent-puzzles :deep(.puzzle-catalog) {
+  flex: 1;
+}
+
+.recent-puzzles :deep(.table-card) {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+
+.section-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.table-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s-3);
+  padding: var(--s-3) var(--s-4);
+  background: color-mix(in srgb, var(--s2) 70%, transparent);
+  border-top: 1px solid var(--line2);
+  font: 400 12px var(--f-head);
+  color: var(--tx2);
+}
+
+.foot-left {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s-2);
+}
+
+.foot-left strong {
+  font-weight: 500;
+  color: var(--tx);
+}
+
+.rows-control {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 11px;
+}
+
+.rows-control select {
+  padding: 2px 6px;
+  background: var(--s1);
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  font: 400 11px var(--f-head);
+  color: var(--tx);
+  outline: none;
+}
+
+.rows-control select:focus {
+  border-color: var(--ac);
+}
+
+.pager {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.page-status {
+  padding: 0 6px;
+  color: var(--tx);
+  font: 500 12px var(--f-head);
+}
+
+.page-btn {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  background: var(--s1);
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  font: 500 12px var(--f-head);
+  color: var(--tx2);
+  transition: background 0.15s var(--ease), color 0.15s var(--ease);
+}
+
+.page-btn:hover:not(:disabled) {
+  background: var(--s3);
+  color: var(--tx);
+}
+
+.page-btn:disabled {
+  opacity: 0.4;
+}
+
+.feed-end {
+  height: 1px;
+}
+
 .state {
   padding: var(--s-7) var(--s-5);
   text-align: center;
@@ -358,9 +824,23 @@ watch(() => route.params.id, loadProfile, { immediate: true })
   color: var(--bad);
 }
 
+@media (max-width: 900px) {
+  .stats-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .overview-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
 @media (max-width: 560px) {
   .page {
     padding: var(--s-4) var(--s-3) var(--s-7);
+  }
+
+  .stats-grid {
+    grid-template-columns: 1fr;
   }
 
   .banner {

@@ -2,6 +2,7 @@ package com.devclimb.submission;
 
 import java.time.Instant;
 
+import com.devclimb.language.Language;
 import com.devclimb.puzzle.Puzzle;
 import com.devclimb.user.User;
 
@@ -37,6 +38,10 @@ public class Submission {
 	@JoinColumn(name = "user_id", nullable = false)
 	private User user;
 
+	@ManyToOne(fetch = FetchType.LAZY, optional = false)
+	@JoinColumn(name = "lang_id", nullable = false)
+	private Language language;
+
 	@Column(name = "subm_code", nullable = false, columnDefinition = "TEXT")
 	private String code;
 
@@ -54,9 +59,10 @@ public class Submission {
 	protected Submission() {
 	}
 
-	public Submission(Puzzle puzzle, User user, String code, SubmissionStatus status, Integer time) {
+	public Submission(Puzzle puzzle, User user, Language language, String code, SubmissionStatus status, Integer time) {
 		this.puzzle = puzzle;
 		this.user = user;
+		this.language = language;
 		this.code = code;
 		this.status = status;
 		this.time = time;
@@ -72,6 +78,10 @@ public class Submission {
 
 	public User getUser() {
 		return user;
+	}
+
+	public Language getLanguage() {
+		return language;
 	}
 
 	public String getCode() {
