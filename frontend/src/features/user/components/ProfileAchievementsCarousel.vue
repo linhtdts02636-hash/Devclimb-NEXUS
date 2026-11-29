@@ -47,6 +47,7 @@ function next() {
       <img class="badge-img" :src="currentAchievement.image" :alt="currentAchievement.name" />
       <div class="slide-body">
         <h3 class="badge-name">{{ currentAchievement.name }}</h3>
+        <p v-if="currentAchievement.content" class="badge-content">{{ currentAchievement.content }}</p>
         <p class="badge-contest">{{ currentAchievement.contest }}</p>
         <p class="badge-date">{{ currentAchievement.date }}</p>
       </div>
@@ -159,6 +160,13 @@ function next() {
 .badge-name {
   font: 500 var(--t-md) / 1.25 var(--f-head);
   color: var(--tx);
+}
+
+.badge-content {
+  margin-top: 6px;
+  font-size: var(--t-sm);
+  color: var(--tx2);
+  overflow-wrap: anywhere;
 }
 
 .badge-contest {

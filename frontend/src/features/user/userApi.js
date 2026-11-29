@@ -5,6 +5,32 @@ export async function fetchUserProfile(userId) {
   return response.data
 }
 
+export async function fetchUserOverview(userId, year) {
+  const params = year != null ? { year } : undefined
+  const response = await apiClient.get(`/users/${encodeURIComponent(userId)}/overview`, { params })
+  return response.data
+}
+
+export async function fetchUserSolvedPuzzles(userId, { q = '', difficulty = '', page = 0, size = 10 } = {}) {
+  const response = await apiClient.get(`/users/${encodeURIComponent(userId)}/puzzles`, {
+    params: { q, difficulty, page, size },
+  })
+  return response.data
+}
+
+export async function fetchUserContests(userId, { q = '', page = 0, size = 50 } = {}) {
+  const response = await apiClient.get(`/users/${encodeURIComponent(userId)}/contests`, {
+    params: { q, page, size },
+  })
+  return response.data
+}
+
+export async function fetchUserPosts(userId, before = null) {
+  const params = before != null ? { before } : undefined
+  const response = await apiClient.get(`/users/${encodeURIComponent(userId)}/posts`, { params })
+  return response.data
+}
+
 export async function updateMyProfile(profile) {
   const response = await apiClient.patch('/users/me', profile)
   return response.data

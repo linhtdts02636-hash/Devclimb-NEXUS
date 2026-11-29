@@ -15,6 +15,33 @@ public interface UserContestRepository extends JpaRepository<UserContest, UserCo
 
 	boolean existsByIdUserIdAndIdContestId(Integer userId, Integer contestId);
 
+	long countByIdUserId(Integer userId);
+
+	// Lấy danh sách ID cuộc thi người dùng đã tham gia theo bộ lọc từ khóa và phân trang.
+	@Query(value = """
+			SELECT c.cont_id
+			FROM user_contest uc
+			JOIN contest c ON c.cont_id = uc.cont_id
+			WHERE uc.user_id = :userId
+			  AND (:query = '' OR c.cont_title ILIKE CONCAT('%', :query, '%') OR c.cont_content ILIKE CONCAT('%', :query, '%'))
+			ORDER BY c.cont_start DESC, c.cont_id DESC
+			LIMIT :limit OFFSET :offset
+			""", nativeQuery = true)
+	List<Integer> findContestIdsByUserId(
+			@Param("userId") Integer userId,
+			@Param("query") String query,
+			@Param("limit") int limit,
+			@Param("offset") int offset);
+
+	@Query(value = """
+			SELECT COUNT(*)
+			FROM user_contest uc
+			JOIN contest c ON c.cont_id = uc.cont_id
+			WHERE uc.user_id = :userId
+			  AND (:query = '' OR c.cont_title ILIKE CONCAT('%', :query, '%') OR c.cont_content ILIKE CONCAT('%', :query, '%'))
+			""", nativeQuery = true)
+	long countContestsByUserId(@Param("userId") Integer userId, @Param("query") String query);
+
 	// Đếm số lượng người tham gia theo danh sách id cuộc thi trong một câu truy vấn duy nhất
 	@Query("SELECT uc.id.contestId, COUNT(uc) FROM UserContest uc WHERE uc.id.contestId IN :contestIds GROUP BY uc.id.contestId")
 	List<Object[]> countByContestIds(@Param("contestIds") List<Integer> contestIds);

@@ -41,4 +41,16 @@ public interface PostRepository extends JpaRepository<Post, Integer> {
 			""")
 	List<PostDTO> findPuzzleDiscussions(@Param("puzzleId") Integer puzzleId, @Param("beforeId") Integer beforeId,
 			Pageable pageable);
+
+	// Phân trang cuộn vô hạn cho bài viết của một người dùng trên trang hồ sơ.
+	@Query("""
+			select new com.devclimb.post.PostDTO(p.id, c.id, p.author.id, p.author.name, p.author.imageUrl,
+				p.title, p.content, p.createdAt, p.updatedAt, p.pinned)
+			from Post p
+			left join p.community c
+			where p.author.id = :userId and p.parent is null and p.id < :beforeId
+			order by p.id desc
+			""")
+	List<PostDTO> findUserPosts(@Param("userId") Integer userId, @Param("beforeId") Integer beforeId,
+			Pageable pageable);
 }

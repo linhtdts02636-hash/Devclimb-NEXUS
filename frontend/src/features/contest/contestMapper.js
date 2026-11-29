@@ -113,6 +113,7 @@ export function toContestDetail(contest) {
     maxScore: `${puzzleCount * 100} Max Score`,
     description: contest.content || '',
     image: contest.banner || '',
+    achievement: contest.achievement ?? null,
   }
 }
 

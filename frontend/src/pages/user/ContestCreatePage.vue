@@ -48,6 +48,9 @@ const form = reactive({
   startDate: '',
   endDate: '',
   bannerUrl: '',
+  achievementName: '',
+  achievementContent: '',
+  achievementImage: '',
 })
 
 const contestPuzzles = ref([])
@@ -107,6 +110,9 @@ async function loadPageData() {
     if (contestData.banner) {
       form.bannerUrl = contestData.banner
     }
+    form.achievementName = contestData.achievement?.name || ''
+    form.achievementContent = contestData.achievement?.content || ''
+    form.achievementImage = contestData.achievement?.image || ''
     contestPuzzles.value = Array.isArray(puzzlesData) ? puzzlesData.map(toContestPuzzleCard) : []
   } catch (error) {
     submitError.value = describeApiError(error).message || 'Failed to load contest.'
@@ -144,17 +150,36 @@ async function handleSubmit() {
   }
 
   const bannerPayload = form.bannerUrl || null
+  const achievementName = form.achievementName.trim()
+  const achievementContent = form.achievementContent.trim()
+  const achievementImage = form.achievementImage.trim()
+  const hasAnyAchievementInput = Boolean(achievementName || achievementContent || achievementImage)
+
+  if (isEditMode.value && hasAnyAchievementInput && (!achievementName || !achievementContent)) {
+    submitError.value = 'Please enter both achievement name and content.'
+    return
+  }
 
   submitting.value = true
   try {
     if (isEditMode.value) {
-      await updateContest(contestId.value, {
+      const updated = await updateContest(contestId.value, {
         title,
         content,
         banner: bannerPayload,
         startTime: new Date(startMs).toISOString(),
         endTime: new Date(endMs).toISOString(),
+        achievement: hasAnyAchievementInput
+          ? {
+              name: achievementName,
+              content: achievementContent,
+              image: achievementImage || null,
+            }
+          : null,
       })
+      form.achievementName = updated.achievement?.name || ''
+      form.achievementContent = updated.achievement?.content || ''
+      form.achievementImage = updated.achievement?.image || ''
       submitSuccess.value = 'Changes applied.'
     } else {
       if (!community.value?.id) {
@@ -277,9 +302,43 @@ onMounted(() => {
             v-model="form.description"
             class="contest-description-input"
             rows="2"
+            maxlength="2000"
             placeholder="Describe the contest rules, schedule, and scoring..."
             aria-label="Contest description"
           ></textarea>
+          <span class="field-limit">{{ form.description.length }} / 2000</span>
+
+          <div v-if="isEditMode" class="achievement-setup">
+            <div class="achievement-setup-head">
+              <span class="achievement-setup-title">Contest Achievement</span>
+              <span class="field-limit">{{ form.achievementContent.length }} / 140</span>
+            </div>
+
+            <ImageUploadField
+              v-model="form.achievementImage"
+              label="Achievement image"
+              purpose="ACHIEVEMENT_IMAGE"
+            />
+
+            <input
+              v-model="form.achievementName"
+              type="text"
+              class="achievement-input"
+              maxlength="40"
+              autocomplete="off"
+              placeholder="Achievement name (e.g. Top 5 Finisher)"
+              aria-label="Achievement name"
+            />
+
+            <textarea
+              v-model="form.achievementContent"
+              class="contest-description-input"
+              rows="2"
+              maxlength="140"
+              placeholder="Short requirement (e.g. Finish in the top 5)"
+              aria-label="Achievement content"
+            ></textarea>
+          </div>
         </div>
       </section>
 
@@ -653,6 +712,51 @@ onMounted(() => {
   stroke-width: 1.8;
   stroke-linecap: round;
   stroke-linejoin: round;
+}
+
+.field-limit {
+  display: block;
+  text-align: right;
+  font: 400 11px var(--f-mono);
+  color: var(--tx2);
+}
+
+.achievement-setup {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-3);
+  margin-top: var(--s-3);
+  padding: var(--s-4);
+  background: var(--s2);
+  border: 1px solid var(--line2);
+  border-radius: var(--r);
+}
+
+.achievement-setup-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s-2);
+}
+
+.achievement-setup-title {
+  font: 500 13px var(--f-head);
+  color: var(--tx);
+}
+
+.achievement-input {
+  width: 100%;
+  padding: 10px 12px;
+  background: var(--s1);
+  border: 1px solid var(--line2);
+  border-radius: var(--r-sm);
+  font: 400 14px var(--f-head);
+  color: var(--tx);
+  outline: none;
+}
+
+.achievement-input:focus {
+  border-color: var(--ac);
 }
 
 @media (max-width: 600px) {

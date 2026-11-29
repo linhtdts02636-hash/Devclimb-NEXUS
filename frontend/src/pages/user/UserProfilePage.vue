@@ -9,24 +9,18 @@ import PuzzleCatalog from '../../components/common/PuzzleCatalog.vue'
 import UserNavbar from '../../components/layouts/user/UserNavbar.vue'
 import { describeApiError } from '../../config/apiClient'
 import PostList from '../../features/post/components/PostList.vue'
+import { toPuzzleCard } from '../../features/puzzle/puzzleMapper'
 import EditProfileModal from '../../features/user/components/EditProfileModal.vue'
 import ProfileAchievementsCarousel from '../../features/user/components/ProfileAchievementsCarousel.vue'
 import ProfileBreakdownChart from '../../features/user/components/ProfileBreakdownChart.vue'
 import ProfileTagsChart from '../../features/user/components/ProfileTagsChart.vue'
-import { fetchUserProfile } from '../../features/user/userApi'
 import {
-  sampleDifficultyBreakdown,
-  sampleLanguageBreakdown,
-  sampleMostSolvedTags,
-  sampleProfileAchievements,
-  sampleProfileContests,
-  sampleProfileHeatmapByYear,
-  sampleProfileHeatmapYears,
-  sampleProfileOverviewStats,
-  sampleProfilePosts,
-  sampleProfileSolvedPuzzles,
-  sampleRecentProfilePuzzles,
-} from '../../sample/sampleUserProfileData'
+  fetchUserContests,
+  fetchUserOverview,
+  fetchUserPosts,
+  fetchUserProfile,
+  fetchUserSolvedPuzzles,
+} from '../../features/user/userApi'
 import { useAuthStore } from '../../stores/authStore'
 
 const PROFILE_TABS = [
@@ -38,11 +32,32 @@ const PROFILE_TABS = [
 
 const HEATMAP_COLORS = [
   'var(--s2)',
-  'color-mix(in srgb, var(--ok) 28%, var(--s2))',
-  'color-mix(in srgb, var(--ok) 55%, var(--s2))',
-  'color-mix(in srgb, var(--ok) 78%, var(--s2))',
-  'var(--ok)',
+  'color-mix(in srgb, var(--ac) 20%, var(--s2))',
+  'color-mix(in srgb, var(--ac) 40%, var(--s2))',
+  'color-mix(in srgb, var(--ac) 60%, var(--s2))',
+  'color-mix(in srgb, var(--ac) 80%, var(--s2))',
+  'var(--ac)',
 ]
+
+const EMPTY_OVERVIEW = {
+  stats: {
+    solvedPuzzles: 0,
+    solvedBreakdown: '0 Easy · 0 Medium · 0 Hard',
+    contestsEntered: 0,
+    acceptedRuns: 0,
+    totalRuns: 0,
+    acceptanceRate: '0%',
+    streakDays: 0,
+    longestStreakDays: 0,
+  },
+  availableYears: [new Date().getUTCFullYear()],
+  heatmap: [],
+  recentPuzzles: [],
+  languages: [],
+  difficulties: [],
+  mostSolvedTags: [],
+  achievements: [],
+}
 
 const route = useRoute()
 const authStore = useAuthStore()
@@ -52,8 +67,11 @@ const isLoading = ref(true)
 const errorMessage = ref('')
 const editOpen = ref(false)
 const activeTab = ref('overview')
-const selectedYear = ref(sampleProfileHeatmapYears[0])
+const selectedYear = ref(new Date().getUTCFullYear())
+const overview = ref(EMPTY_OVERVIEW)
+const overviewLoading = ref(false)
 let requestId = 0
+let overviewRequestId = 0
 
 const userId = computed(() => {
   const value = Number(route.params.id)
@@ -76,83 +94,204 @@ const currentTab = computed(
   () => PROFILE_TABS.find((tab) => tab.id === activeTab.value) ?? PROFILE_TABS[0],
 )
 
-const heatmapValues = computed(() => sampleProfileHeatmapByYear[selectedYear.value] ?? [])
+const availableYears = computed(() =>
+  overview.value.availableYears?.length ? overview.value.availableYears : [selectedYear.value],
+)
+const overviewStats = computed(() => overview.value.stats ?? EMPTY_OVERVIEW.stats)
+const heatmapValues = computed(() => overview.value.heatmap ?? [])
 const heatmapTotal = computed(() =>
   heatmapValues.value.reduce((sum, entry) => sum + Number(entry.count || 0), 0),
 )
 const heatmapEndDate = computed(() => `${selectedYear.value}-12-31`)
+const recentPuzzleCards = computed(() =>
+  (overview.value.recentPuzzles ?? []).map((puzzle) => ({ ...toPuzzleCard(puzzle), solved: true })),
+)
+const formattedAchievements = computed(() =>
+  (overview.value.achievements ?? []).map((item) => ({
+    ...item,
+    date: item.awardedAt
+      ? new Date(item.awardedAt).toLocaleDateString('en-US', {
+          month: 'short',
+          day: '2-digit',
+          year: 'numeric',
+          timeZone: 'UTC',
+        })
+      : '',
+  })),
+)
 
 const puzzleQuery = ref('')
 const puzzleDifficulty = ref('')
 const puzzlePage = ref(0)
 const puzzleSize = ref(10)
-
-const filteredSolvedPuzzles = computed(() => {
-  const q = puzzleQuery.value.trim().toLowerCase()
-  const diff = puzzleDifficulty.value.trim().toUpperCase()
-  return sampleProfileSolvedPuzzles.filter((puzzle) => {
-    if (diff && (puzzle.difficulty || '').toUpperCase() !== diff) return false
-    if (!q) return true
-    return (
-      (puzzle.title || '').toLowerCase().includes(q) ||
-      (puzzle.content || '').toLowerCase().includes(q)
-    )
-  })
-})
-
-const puzzleTotalPages = computed(() =>
-  Math.max(1, Math.ceil(filteredSolvedPuzzles.value.length / puzzleSize.value)),
-)
-
-const paginatedSolvedPuzzles = computed(() => {
-  const start = puzzlePage.value * puzzleSize.value
-  return filteredSolvedPuzzles.value.slice(start, start + puzzleSize.value)
-})
+const solvedPuzzles = ref([])
+const solvedPuzzlesTotal = ref(0)
+const solvedPuzzlesHasMore = ref(false)
+const puzzlesLoading = ref(false)
+const puzzlesError = ref('')
+let puzzleSearchTimer = null
+let puzzlesRequestId = 0
+let puzzlesLoaded = false
 
 const puzzleRangeStart = computed(() =>
-  paginatedSolvedPuzzles.value.length ? puzzlePage.value * puzzleSize.value + 1 : 0,
+  solvedPuzzles.value.length ? puzzlePage.value * puzzleSize.value + 1 : 0,
 )
 const puzzleRangeEnd = computed(
-  () => puzzlePage.value * puzzleSize.value + paginatedSolvedPuzzles.value.length,
+  () => puzzlePage.value * puzzleSize.value + solvedPuzzles.value.length,
 )
 
-watch([puzzleQuery, puzzleDifficulty], () => {
+async function loadSolvedPuzzles() {
+  const id = userId.value
+  if (id === null) return
+  const token = ++puzzlesRequestId
+  puzzlesLoading.value = true
+  puzzlesError.value = ''
+  try {
+    const data = await fetchUserSolvedPuzzles(id, {
+      q: puzzleQuery.value.trim(),
+      difficulty: puzzleDifficulty.value,
+      page: puzzlePage.value,
+      size: puzzleSize.value,
+    })
+    if (token !== puzzlesRequestId) return
+    solvedPuzzles.value = (data?.puzzles ?? []).map((puzzle) => ({ ...toPuzzleCard(puzzle), solved: true }))
+    solvedPuzzlesTotal.value = Number(data?.totalCount ?? 0)
+    solvedPuzzlesHasMore.value = Boolean(data?.hasMore)
+    puzzlesLoaded = true
+  } catch (error) {
+    if (token !== puzzlesRequestId) return
+    puzzlesError.value = describeApiError(error).message
+    solvedPuzzles.value = []
+    solvedPuzzlesHasMore.value = false
+  } finally {
+    if (token === puzzlesRequestId) puzzlesLoading.value = false
+  }
+}
+
+function applyPuzzleSearch() {
+  clearTimeout(puzzleSearchTimer)
   puzzlePage.value = 0
+  if (activeTab.value === 'puzzles') loadSolvedPuzzles()
+}
+
+watch(puzzleQuery, () => {
+  clearTimeout(puzzleSearchTimer)
+  puzzleSearchTimer = setTimeout(applyPuzzleSearch, 300)
+})
+
+watch(puzzleDifficulty, () => {
+  clearTimeout(puzzleSearchTimer)
+  puzzlePage.value = 0
+  if (activeTab.value === 'puzzles') loadSolvedPuzzles()
 })
 
 function onPuzzleSizeChange() {
+  clearTimeout(puzzleSearchTimer)
   puzzlePage.value = 0
+  loadSolvedPuzzles()
 }
 
 function goToPuzzlePage(target) {
-  if (target < 0 || target >= puzzleTotalPages.value) return
+  if (target < 0 || (target > puzzlePage.value && !solvedPuzzlesHasMore.value)) return
+  clearTimeout(puzzleSearchTimer)
   puzzlePage.value = target
+  loadSolvedPuzzles()
 }
 
-const POSTS_PAGE_SIZE = 4
-const visiblePostCount = ref(POSTS_PAGE_SIZE)
+const userContests = ref([])
+const contestsLoading = ref(false)
+const contestsError = ref('')
+let contestsLoaded = false
+let contestsRequestId = 0
+
+async function loadUserContests() {
+  const id = userId.value
+  if (id === null) return
+  const token = ++contestsRequestId
+  contestsLoading.value = true
+  contestsError.value = ''
+  try {
+    const data = await fetchUserContests(id, { page: 0, size: 50 })
+    if (token !== contestsRequestId) return
+    userContests.value = Array.isArray(data?.contests) ? data.contests : []
+    contestsLoaded = true
+  } catch (error) {
+    if (token !== contestsRequestId) return
+    contestsError.value = describeApiError(error).message
+    userContests.value = []
+  } finally {
+    if (token === contestsRequestId) contestsLoading.value = false
+  }
+}
+
+const userPosts = ref([])
+const postsLoading = ref(false)
+const postsError = ref('')
+const loadingMorePosts = ref(false)
+const postsNextCursor = ref(null)
 const postsEnd = ref(null)
+let postsLoaded = false
+let postsRequestId = 0
 let postsObserver = null
 
-const visibleProfilePosts = computed(() => sampleProfilePosts.slice(0, visiblePostCount.value))
-const hasMorePosts = computed(() => visiblePostCount.value < sampleProfilePosts.length)
+async function loadUserPosts() {
+  const id = userId.value
+  if (id === null) return
+  const token = ++postsRequestId
+  postsLoading.value = true
+  postsError.value = ''
+  userPosts.value = []
+  postsNextCursor.value = null
+  try {
+    const page = await fetchUserPosts(id, null)
+    if (token !== postsRequestId) return
+    userPosts.value = Array.isArray(page?.posts) ? page.posts : []
+    postsNextCursor.value = page?.nextCursor ?? null
+    postsLoaded = true
+  } catch (error) {
+    if (token !== postsRequestId) return
+    postsError.value = describeApiError(error).message
+  } finally {
+    if (token === postsRequestId) {
+      postsLoading.value = false
+      observePostsEnd()
+    }
+  }
+}
 
-function loadMorePosts() {
-  if (!hasMorePosts.value) return
-  visiblePostCount.value = Math.min(
-    sampleProfilePosts.length,
-    visiblePostCount.value + POSTS_PAGE_SIZE,
-  )
+async function loadMorePosts() {
+  const id = userId.value
+  if (id === null || postsNextCursor.value === null || loadingMorePosts.value || postsLoading.value) return
+  const token = postsRequestId
+  loadingMorePosts.value = true
+  try {
+    const page = await fetchUserPosts(id, postsNextCursor.value)
+    if (token !== postsRequestId) return
+    userPosts.value = [...userPosts.value, ...(Array.isArray(page?.posts) ? page.posts : [])]
+    postsNextCursor.value = page?.nextCursor ?? null
+  } catch {
+    // Giữ nguyên bài đã tải nếu trang kế tiếp lỗi tạm thời.
+  } finally {
+    if (token === postsRequestId) {
+      loadingMorePosts.value = false
+      observePostsEnd()
+    }
+  }
 }
 
 function observePostsEnd() {
   postsObserver?.disconnect()
-  if (postsEnd.value && activeTab.value === 'posts' && hasMorePosts.value) {
+  if (postsEnd.value && activeTab.value === 'posts' && postsNextCursor.value !== null) {
     postsObserver?.observe(postsEnd.value)
   }
 }
 
-watch([postsEnd, activeTab], observePostsEnd)
+watch([postsEnd, activeTab], ([_, tab]) => {
+  if (tab === 'puzzles' && !puzzlesLoaded) loadSolvedPuzzles()
+  if (tab === 'contests' && !contestsLoaded) loadUserContests()
+  if (tab === 'posts' && !postsLoaded) loadUserPosts()
+  observePostsEnd()
+})
 
 onMounted(() => {
   postsObserver = new IntersectionObserver(
@@ -165,7 +304,30 @@ onMounted(() => {
 })
 
 onBeforeUnmount(() => {
+  clearTimeout(puzzleSearchTimer)
   postsObserver?.disconnect()
+})
+
+async function loadOverview(year) {
+  const id = userId.value
+  if (id === null) return
+  const token = ++overviewRequestId
+  overviewLoading.value = true
+  try {
+    const data = await fetchUserOverview(id, year)
+    if (token !== overviewRequestId) return
+    overview.value = data ?? EMPTY_OVERVIEW
+  } catch {
+    if (token === overviewRequestId) overview.value = EMPTY_OVERVIEW
+  } finally {
+    if (token === overviewRequestId) overviewLoading.value = false
+  }
+}
+
+watch(selectedYear, (year, previousYear) => {
+  if (year !== previousYear && profile.value) {
+    loadOverview(year)
+  }
 })
 
 async function loadProfile() {
@@ -173,6 +335,14 @@ async function loadProfile() {
   const id = userId.value
   errorMessage.value = ''
   activeTab.value = 'overview'
+  overview.value = EMPTY_OVERVIEW
+  solvedPuzzles.value = []
+  puzzlesLoaded = false
+  userContests.value = []
+  contestsLoaded = false
+  userPosts.value = []
+  postsNextCursor.value = null
+  postsLoaded = false
 
   if (id === null) {
     profile.value = null
@@ -184,7 +354,10 @@ async function loadProfile() {
   isLoading.value = true
   try {
     const loadedProfile = await fetchUserProfile(id)
-    if (currentRequest === requestId) profile.value = loadedProfile
+    if (currentRequest === requestId) {
+      profile.value = loadedProfile
+      loadOverview(selectedYear.value)
+    }
   } catch (error) {
     if (currentRequest === requestId) {
       profile.value = null
@@ -282,23 +455,23 @@ watch(() => route.params.id, loadProfile, { immediate: true })
         <div class="stats-grid">
           <article class="stat-card">
             <span class="stat-label">Solved Puzzles</span>
-            <strong class="stat-value">{{ sampleProfileOverviewStats.solvedPuzzles }}</strong>
-            <span class="stat-sub">{{ sampleProfileOverviewStats.solvedBreakdown }}</span>
+            <strong class="stat-value">{{ overviewStats.solvedPuzzles }}</strong>
+            <span class="stat-sub">{{ overviewStats.solvedBreakdown }}</span>
           </article>
           <article class="stat-card">
             <span class="stat-label">Contests Entered</span>
-            <strong class="stat-value">{{ sampleProfileOverviewStats.contestsEntered }}</strong>
-            <span class="stat-sub">{{ sampleProfileOverviewStats.bestContestRank }}</span>
+            <strong class="stat-value">{{ overviewStats.contestsEntered }}</strong>
+            <span class="stat-sub">Official &amp; community rounds</span>
           </article>
           <article class="stat-card">
             <span class="stat-label">Acceptance Rate</span>
-            <strong class="stat-value stat-value--ok">{{ sampleProfileOverviewStats.acceptanceRate }}</strong>
-            <span class="stat-sub">{{ sampleProfileOverviewStats.acceptanceDetail }}</span>
+            <strong class="stat-value stat-value--ok">{{ overviewStats.acceptanceRate }}</strong>
+            <span class="stat-sub">{{ overviewStats.acceptedRuns }} accepted / {{ overviewStats.totalRuns }} runs</span>
           </article>
           <article class="stat-card">
             <span class="stat-label">Streak</span>
-            <strong class="stat-value">{{ sampleProfileOverviewStats.streakDays }} days</strong>
-            <span class="stat-sub">{{ sampleProfileOverviewStats.longestStreak }}</span>
+            <strong class="stat-value">{{ overviewStats.streakDays }} days</strong>
+            <span class="stat-sub">Longest: {{ overviewStats.longestStreakDays }} days</span>
           </article>
         </div>
 
@@ -313,7 +486,7 @@ watch(() => route.params.id, loadProfile, { immediate: true })
                 <label class="year-control">
                   <span class="sr-only">Year</span>
                   <select v-model.number="selectedYear" aria-label="Submission year">
-                    <option v-for="year in sampleProfileHeatmapYears" :key="year" :value="year">
+                    <option v-for="year in availableYears" :key="year" :value="year">
                       {{ year }}
                     </option>
                   </select>
@@ -336,7 +509,8 @@ watch(() => route.params.id, loadProfile, { immediate: true })
                 <h2 class="panel-title">Recent Puzzles</h2>
               </header>
               <PuzzleCatalog
-                :items="sampleRecentProfilePuzzles"
+                :items="recentPuzzleCards"
+                :loading="overviewLoading"
                 :columns="2"
                 :show-toolbar="false"
               />
@@ -345,11 +519,11 @@ watch(() => route.params.id, loadProfile, { immediate: true })
 
           <aside class="overview-right">
             <ProfileBreakdownChart
-              :languages="sampleLanguageBreakdown"
-              :difficulties="sampleDifficultyBreakdown"
+              :languages="overview.languages"
+              :difficulties="overview.difficulties"
             />
-            <ProfileTagsChart :tags="sampleMostSolvedTags" />
-            <ProfileAchievementsCarousel :achievements="sampleProfileAchievements" />
+            <ProfileTagsChart :tags="overview.mostSolvedTags" />
+            <ProfileAchievementsCarousel :achievements="formattedAchievements" />
           </aside>
         </div>
       </template>
@@ -358,14 +532,18 @@ watch(() => route.params.id, loadProfile, { immediate: true })
         v-else-if="activeTab === 'puzzles'"
         v-model:query="puzzleQuery"
         v-model:difficulty="puzzleDifficulty"
-        :items="paginatedSolvedPuzzles"
+        :items="solvedPuzzles"
+        :loading="puzzlesLoading"
+        :error="puzzlesError"
         :columns="2"
+        @retry="loadSolvedPuzzles"
+        @search="applyPuzzleSearch"
       >
         <template #footer>
           <div class="table-foot">
             <div class="foot-left">
-              <span v-if="paginatedSolvedPuzzles.length">
-                Showing <strong>{{ puzzleRangeStart }}–{{ puzzleRangeEnd }}</strong> puzzles
+              <span v-if="solvedPuzzles.length">
+                Showing <strong>{{ puzzleRangeStart }}–{{ puzzleRangeEnd }}</strong> of {{ solvedPuzzlesTotal }} puzzles
               </span>
               <span v-else>No puzzles</span>
               <span class="dot">•</span>
@@ -384,7 +562,7 @@ watch(() => route.params.id, loadProfile, { immediate: true })
                 class="page-btn"
                 type="button"
                 aria-label="Previous page"
-                :disabled="puzzlePage === 0"
+                :disabled="puzzlePage === 0 || puzzlesLoading"
                 @click="goToPuzzlePage(puzzlePage - 1)"
               >
                 <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="m15 6-6 6 6 6" /></svg>
@@ -394,7 +572,7 @@ watch(() => route.params.id, loadProfile, { immediate: true })
                 class="page-btn"
                 type="button"
                 aria-label="Next page"
-                :disabled="puzzlePage + 1 >= puzzleTotalPages"
+                :disabled="!solvedPuzzlesHasMore || puzzlesLoading"
                 @click="goToPuzzlePage(puzzlePage + 1)"
               >
                 <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6" /></svg>
@@ -406,18 +584,24 @@ watch(() => route.params.id, loadProfile, { immediate: true })
 
       <ContestCatalog
         v-else-if="activeTab === 'contests'"
-        :items="sampleProfileContests"
+        :items="userContests"
+        :loading="contestsLoading"
+        :error="contestsError"
         :columns="2"
         :paginated="true"
         empty-text="No contests entered yet."
+        @retry="loadUserContests"
       />
 
       <div v-else-if="activeTab === 'posts'" class="posts-tab">
         <PostList
-          :posts="visibleProfilePosts"
+          :posts="userPosts"
+          :loading="postsLoading"
+          :error="postsError"
           :current-user-id="authStore.profile?.id ?? null"
+          @retry="loadUserPosts"
         />
-        <div v-if="hasMorePosts" ref="postsEnd" class="feed-end" aria-hidden="true"></div>
+        <div v-if="postsNextCursor !== null && !postsLoading" ref="postsEnd" class="feed-end" aria-hidden="true"></div>
       </div>
     </section>
 

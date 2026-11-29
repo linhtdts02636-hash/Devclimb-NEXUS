@@ -173,7 +173,7 @@ public class PuzzleService {
 	}
 
 	// Chuyển đổi danh sách Puzzle entity sang PuzzleDTO, kèm nạp trước ngôn ngữ và tag tương ứng.
-	private List<PuzzleDTO> toDTOs(List<Puzzle> puzzles) {
+	public List<PuzzleDTO> toDTOs(List<Puzzle> puzzles) {
 		if (puzzles.isEmpty()) {
 			return List.of();
 		}

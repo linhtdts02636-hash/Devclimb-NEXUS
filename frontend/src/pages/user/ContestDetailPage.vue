@@ -2,6 +2,7 @@
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
 import Avatar from '../../components/common/Avatar.vue'
+import ExpandableText from '../../components/common/ExpandableText.vue'
 import PuzzleCatalog from '../../components/common/PuzzleCatalog.vue'
 import SiteFooter from '../../components/layouts/SiteFooter.vue'
 import UserNavbar from '../../components/layouts/user/UserNavbar.vue'
@@ -392,7 +393,31 @@ const filteredLeaderboard = computed(() => {
           </div>
 
           <p v-if="joinError" class="join-error-msg">{{ joinError }}</p>
-          <p v-if="contest.description" class="contest-description">{{ contest.description }}</p>
+          <div v-if="contest.description || contest.achievement" class="hero-foot-main" :class="{ 'has-achievement': Boolean(contest.achievement) }">
+            <ExpandableText v-if="contest.description" :text="contest.description" :max-height="168">
+              <p class="contest-description">{{ contest.description }}</p>
+            </ExpandableText>
+            <div v-else></div>
+
+            <aside v-if="contest.achievement" class="hero-achievement-card" aria-label="Contest achievement">
+              <img
+                v-if="contest.achievement.image"
+                :src="contest.achievement.image"
+                :alt="contest.achievement.name"
+                class="hero-achievement-img"
+              />
+              <div v-else class="hero-achievement-fallback" aria-hidden="true">
+                <svg class="ic" viewBox="0 0 24 24">
+                  <path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0zM7 6H4v1a3 3 0 0 0 3 3M17 6h3v1a3 3 0 0 1-3 3" />
+                </svg>
+              </div>
+              <div class="hero-achievement-body">
+                <span class="hero-achievement-kicker">Achievement</span>
+                <strong class="hero-achievement-name">{{ contest.achievement.name }}</strong>
+                <p class="hero-achievement-content">{{ contest.achievement.content }}</p>
+              </div>
+            </aside>
+          </div>
         </div>
       </section>
 
@@ -698,6 +723,90 @@ const filteredLeaderboard = computed(() => {
   border-top: 1px solid var(--line);
   background: var(--s1);
   font-size: 12px;
+}
+
+.hero-foot-main {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--s-4);
+  margin-top: var(--s-3);
+  align-items: start;
+}
+
+.hero-foot-main.has-achievement {
+  grid-template-columns: minmax(0, 1fr) 300px;
+}
+
+.hero-foot-main .contest-description {
+  margin-top: 0;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
+.hero-achievement-card {
+  display: flex;
+  align-items: center;
+  gap: var(--s-3);
+  padding: var(--s-3);
+  background: var(--s2);
+  border: 1px solid var(--line2);
+  border-radius: var(--r);
+  min-width: 0;
+}
+
+.hero-achievement-img,
+.hero-achievement-fallback {
+  width: 72px;
+  height: 72px;
+  border-radius: var(--r-sm);
+  border: 1px solid var(--line2);
+  flex: none;
+}
+
+.hero-achievement-img {
+  object-fit: cover;
+  display: block;
+}
+
+.hero-achievement-fallback {
+  display: grid;
+  place-items: center;
+  background: var(--s1);
+  color: var(--ac);
+}
+
+.hero-achievement-body {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.hero-achievement-kicker {
+  font: 400 11px / 1.2 var(--f-mono);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--tx2);
+}
+
+.hero-achievement-name {
+  font: 500 var(--t-sm) / 1.25 var(--f-head);
+  color: var(--tx);
+  overflow-wrap: anywhere;
+}
+
+.hero-achievement-content {
+  font-size: var(--t-xs);
+  line-height: 1.4;
+  color: var(--tx2);
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 780px) {
+  .hero-foot-main.has-achievement {
+    grid-template-columns: 1fr;
+  }
 }
 
 .hero-foot-row {

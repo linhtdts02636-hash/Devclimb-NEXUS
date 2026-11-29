@@ -18,6 +18,7 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.SliceImpl;
 import org.springframework.test.util.ReflectionTestUtils;
 
+import com.devclimb.achievement.AchievementRepository;
 import com.devclimb.auth.AuthenticationService;
 import com.devclimb.community.Community;
 import com.devclimb.community.CommunityRepository;
@@ -36,6 +37,8 @@ class ContestServiceListTest {
 	private PuzzleContestRepository puzzleContestRepository;
 	@Mock
 	private UserContestRepository userContestRepository;
+	@Mock
+	private AchievementRepository achievementRepository;
 	@Mock
 	private AuthenticationService authenticationService;
 	@Mock
@@ -59,6 +62,7 @@ class ContestServiceListTest {
 				contestRepository,
 				puzzleContestRepository,
 				userContestRepository,
+				achievementRepository,
 				authenticationService,
 				puzzleLanguageRepository,
 				ptagPuzzleRepository,
