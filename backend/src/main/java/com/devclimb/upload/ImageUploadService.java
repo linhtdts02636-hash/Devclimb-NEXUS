@@ -60,17 +60,22 @@ public class ImageUploadService {
 		}
 
 		String objectKey = folder + UUID.randomUUID() + "." + extension;
+		return new ImageUploadDTO(createUploadLink(objectKey, request.contentType(), request.size()),
+				r2Properties.publicUrlOf(objectKey));
+	}
+
+	// Link PUT có chữ ký, chỉ dùng được cho đúng object key, content type và dung lượng đã khai báo.
+	public String createUploadLink(String objectKey, String contentType, long size) {
 		PutObjectRequest putRequest = PutObjectRequest.builder()
 				.bucket(r2Properties.bucket())
 				.key(objectKey)
-				.contentType(request.contentType())
-				.contentLength(request.size())
+				.contentType(contentType)
+				.contentLength(size)
 				.build();
-		String uploadUrl = presigner.presignPutObject(PutObjectPresignRequest.builder()
+		return presigner.presignPutObject(PutObjectPresignRequest.builder()
 				.signatureDuration(UPLOAD_LINK_LIFETIME)
 				.putObjectRequest(putRequest)
 				.build()).url().toString();
-		return new ImageUploadDTO(uploadUrl, r2Properties.publicUrlOf(objectKey));
 	}
 
 	public static String userAvatarFolder(Integer userId) {

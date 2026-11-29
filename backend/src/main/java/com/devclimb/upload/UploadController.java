@@ -16,10 +16,20 @@ public class UploadController {
 
 	private final AuthenticationService authenticationService;
 	private final ImageUploadService imageUploadService;
+	private final PostAttachmentUploadService postAttachmentUploadService;
 
-	public UploadController(AuthenticationService authenticationService, ImageUploadService imageUploadService) {
+	public UploadController(AuthenticationService authenticationService, ImageUploadService imageUploadService,
+			PostAttachmentUploadService postAttachmentUploadService) {
 		this.authenticationService = authenticationService;
 		this.imageUploadService = imageUploadService;
+		this.postAttachmentUploadService = postAttachmentUploadService;
+	}
+
+	@PostMapping("/post-attachment")
+	public PostAttachmentUploadDTO createPostAttachmentUpload(
+			@RequestAttribute(FirebaseAuthenticationFilter.AUTHENTICATED_USER_ATTRIBUTE) AuthenticatedFirebaseUser firebaseUser,
+			@RequestBody PostAttachmentUploadRequest request) {
+		return postAttachmentUploadService.createUpload(authenticationService.findCurrentUser(firebaseUser), request);
 	}
 
 	@PostMapping("/image")

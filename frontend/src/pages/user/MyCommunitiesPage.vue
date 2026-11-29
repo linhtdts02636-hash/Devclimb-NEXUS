@@ -51,7 +51,7 @@ onMounted(async () => {
             <b>{{ community.name }}</b>
             <small>{{ community.memberCount }} {{ community.memberCount === 1 ? 'member' : 'members' }}</small>
           </span>
-          <span v-if="community.isOwner" class="badge">owner</span>
+          <span v-if="community.membership?.isOwner" class="badge">owner</span>
           <span v-if="!community.isPublic" class="badge">private</span>
         </RouterLink>
       </li>

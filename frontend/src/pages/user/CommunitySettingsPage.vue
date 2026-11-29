@@ -7,6 +7,7 @@ import { describeApiError } from '../../config/apiClient'
 import CommunityForm from '../../features/community/components/CommunityForm.vue'
 import CommunityTagsField from '../../features/community/components/CommunityTagsField.vue'
 import DeleteCommunityDialog from '../../features/community/components/DeleteCommunityDialog.vue'
+import ModerationSettings from '../../features/community/components/ModerationSettings.vue'
 import RoleManager from '../../features/community/components/RoleManager.vue'
 import { deleteCommunity, fetchCommunity, updateCommunity } from '../../features/community/communityApi'
 import { fetchCommunityTagList } from '../../features/community/communityTagApi'
@@ -14,6 +15,7 @@ import { fetchCommunityTagList } from '../../features/community/communityTagApi'
 const SECTIONS = [
   { id: 'general', label: 'General' },
   { id: 'roles', label: 'Roles' },
+  { id: 'moderation', label: 'Moderation' },
   { id: 'danger', label: 'Danger zone' },
 ]
 
@@ -40,7 +42,7 @@ const tagsLoadError = ref('')
 onMounted(async () => {
   try {
     const loadedCommunity = await fetchCommunity(communityName)
-    if (!loadedCommunity.isOwner) {
+    if (!loadedCommunity.membership?.isOwner) {
       router.replace(`/community/${communityName}`)
       return
     }
@@ -175,6 +177,8 @@ function closeDeleteDialog() {
         </section>
 
         <RoleManager v-if="activeSection === 'roles'" :community-name="communityName" />
+
+        <ModerationSettings v-if="activeSection === 'moderation'" :community="community" />
 
         <section v-show="activeSection === 'danger'" class="panel" aria-labelledby="danger-heading">
           <header>

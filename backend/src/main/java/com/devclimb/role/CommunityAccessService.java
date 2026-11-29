@@ -25,11 +25,12 @@ public class CommunityAccessService {
 		this.roleRepository = roleRepository;
 	}
 
-	// Chủ cộng đồng mặc nhiên có mọi quyền, kể cả quyền thêm sau này. Người ngoài cộng đồng không có quyền nào.
+	// Chủ cộng đồng mặc nhiên có mọi quyền, kể cả quyền thêm sau này.
+	// Người ngoài cộng đồng, người đã rời hoặc bị ban không có quyền nào.
 	@Transactional(readOnly = true)
 	public Set<CommunityPermission> permissionsOf(Integer userId, Integer communityId) {
 		Optional<UserCommunity> membership = userCommunityRepository.findById(new UserCommunityId(userId, communityId));
-		if (membership.isEmpty()) {
+		if (membership.isEmpty() || !membership.get().isMember()) {
 			return EnumSet.noneOf(CommunityPermission.class);
 		}
 		if (membership.get().isOwner()) {
@@ -55,5 +56,25 @@ public class CommunityAccessService {
 		if (!hasPermission(userId, communityId, permission)) {
 			throw new ApiException(ErrorCode.PERMISSION_DENIED);
 		}
+	}
+
+	// Kiểm tra dùng chung cho cảnh cáo và ban: người thực hiện có quyền, mục tiêu không phải chính mình hay chủ
+	// cộng đồng, và không có quyền nào mà người thực hiện thiếu (tránh người quyền thấp xử lý người quyền cao).
+	@Transactional(readOnly = true)
+	public UserCommunity requireModerationOver(Integer actorId, Integer communityId, Integer targetUserId,
+			CommunityPermission requiredPermission) {
+		requirePermission(actorId, communityId, requiredPermission);
+		if (actorId.equals(targetUserId)) {
+			throw new ApiException(ErrorCode.MEMBER_PROTECTED);
+		}
+		UserCommunity target = userCommunityRepository.findById(new UserCommunityId(targetUserId, communityId))
+				.orElseThrow(() -> new ApiException(ErrorCode.MEMBER_NOT_FOUND));
+		if (target.isOwner()) {
+			throw new ApiException(ErrorCode.MEMBER_PROTECTED);
+		}
+		if (!permissionsOf(actorId, communityId).containsAll(permissionsOf(targetUserId, communityId))) {
+			throw new ApiException(ErrorCode.PERMISSION_DENIED);
+		}
+		return target;
 	}
 }
