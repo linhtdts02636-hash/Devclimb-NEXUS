@@ -1,0 +1,37 @@
+<?php
+// Judge0 truyền mỗi testcase qua stdin; nhiều dòng nghĩa là nhiều tham số.
+function __judge0ParseArguments(string $raw): array {
+    $trimmed = trim($raw);
+    if ($trimmed === '') {
+        return [];
+    }
+    $lines = array_values(array_filter(
+        preg_split('/\r?\n/', $trimmed),
+        fn($line) => trim($line) !== ''
+    ));
+    if (count($lines) > 1) {
+        return array_map(fn($line) => json_decode($line, true, 512, JSON_THROW_ON_ERROR), $lines);
+    }
+    return [json_decode($trimmed, true, 512, JSON_THROW_ON_ERROR)];
+}
+
+$__judge0Raw = stream_get_contents(STDIN);
+$__judge0Args = __judge0ParseArguments($__judge0Raw === false ? '' : $__judge0Raw);
+try {
+    $__judge0Result = {FUNCT}(...$__judge0Args);
+} catch (Throwable $__judge0Err) {
+    fwrite(STDERR, get_class($__judge0Err) . ': ' . $__judge0Err->getMessage() . ' in ' . $__judge0Err->getFile() . ':' . $__judge0Err->getLine() . "\n");
+    foreach ($__judge0Err->getTrace() as $__judge0Index => $__judge0Frame) {
+        $__judge0File = $__judge0Frame['file'] ?? '[internal]';
+        $__judge0Line = $__judge0Frame['line'] ?? 0;
+        $__judge0Fn = $__judge0Frame['function'] ?? '';
+        fwrite(STDERR, "#{$__judge0Index} {$__judge0File}({$__judge0Line}): {$__judge0Fn}()\n");
+    }
+    exit(1);
+}
+
+if ($__judge0Result !== null) {
+    echo json_encode($__judge0Result, JSON_UNESCAPED_SLASHES);
+} elseif (!empty($__judge0Args)) {
+    echo json_encode($__judge0Args[0], JSON_UNESCAPED_SLASHES);
+}

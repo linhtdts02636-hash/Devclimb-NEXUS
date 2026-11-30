@@ -24,6 +24,8 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.test.util.ReflectionTestUtils;
 
+import com.devclimb.achievement.AchievementAwardService;
+import com.devclimb.achievement.AchievementRepository;
 import com.devclimb.auth.AuthenticationService;
 import com.devclimb.common.exception.ErrorCode;
 import com.devclimb.community.Community;
@@ -47,6 +49,10 @@ class ContestServiceTest {
 	private PuzzleContestRepository puzzleContestRepository;
 	@Mock
 	private UserContestRepository userContestRepository;
+	@Mock
+	private AchievementRepository achievementRepository;
+	@Mock
+	private AchievementAwardService achievementAwardService;
 	@Mock
 	private AuthenticationService authenticationService;
 	@Mock
@@ -129,7 +135,7 @@ class ContestServiceTest {
 		when(puzzleContestRepository.countByIdContestId(21)).thenReturn(1L);
 
 		ContestDTO updated = contestService.updateContest(21,
-				new UpdateContestRequest("New Cup", "New Desc", null, start, end.plusSeconds(600)),
+				new UpdateContestRequest("New Cup", "New Desc", null, start, end.plusSeconds(600), null),
 				firebaseUser());
 		assertThat(updated.title()).isEqualTo("New Cup");
 		assertThat(updated.registeredCount()).isEqualTo(2L);

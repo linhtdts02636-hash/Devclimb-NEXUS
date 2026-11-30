@@ -14,6 +14,7 @@ const props = defineProps({
   placeholder: { type: String, default: 'Search for puzzles...' },
   sampleNote: { type: Boolean, default: false },
   sampleNoteText: { type: String, default: 'Puzzles are sample data for illustration' },
+  showToolbar: { type: Boolean, default: true },
 })
 
 const emit = defineEmits(['update:query', 'update:difficulty', 'search', 'retry'])
@@ -444,7 +445,7 @@ const hasActiveFilters = computed(() => Boolean(localQuery.value.trim() || local
 
 <template>
   <div class="puzzle-catalog">
-    <section class="toolbar" aria-label="Filter puzzles">
+    <section v-if="showToolbar" class="toolbar" aria-label="Filter puzzles">
       <div class="toolbar-row">
         <div class="search">
           <svg class="search-icon" viewBox="0 0 24 24" aria-hidden="true">
@@ -1091,7 +1092,6 @@ const hasActiveFilters = computed(() => Boolean(localQuery.value.trim() || local
   display: grid;
   gap: var(--s-4);
   padding: var(--s-4);
-  background: var(--bg);
 }
 
 .puzzle-grid.cols-1 {

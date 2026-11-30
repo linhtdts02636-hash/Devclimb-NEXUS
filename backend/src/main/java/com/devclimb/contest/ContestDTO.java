@@ -2,6 +2,8 @@ package com.devclimb.contest;
 
 import java.time.Instant;
 
+import com.devclimb.achievement.AchievementDTO;
+
 // DTO phản hồi dữ liệu cuộc thi cho frontend
 public record ContestDTO(
 		Integer id,
@@ -15,13 +17,22 @@ public record ContestDTO(
 		String communityImageUrl,
 		long registeredCount,
 		long puzzleCount,
-		String status) {
+		String status,
+		AchievementDTO achievement) {
 
 	public static ContestDTO from(Contest contest) {
-		return from(contest, 0, 0);
+		return from(contest, 0, 0, null);
 	}
 
 	public static ContestDTO from(Contest contest, long registeredCount, long puzzleCount) {
+		return from(contest, registeredCount, puzzleCount, null);
+	}
+
+	public static ContestDTO from(
+			Contest contest,
+			long registeredCount,
+			long puzzleCount,
+			AchievementDTO achievement) {
 		Instant now = Instant.now();
 		String status = "UPCOMING";
 		if (now.isAfter(contest.getEndTime())) {
@@ -42,6 +53,7 @@ public record ContestDTO(
 				contest.getCommunity() != null ? contest.getCommunity().getImageUrl() : null,
 				registeredCount,
 				puzzleCount,
-				status);
+				status,
+				achievement);
 	}
 }

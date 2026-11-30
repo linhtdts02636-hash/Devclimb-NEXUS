@@ -13,6 +13,11 @@ import org.springframework.data.domain.Slice;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import com.devclimb.achievement.Achievement;
+import com.devclimb.achievement.AchievementAwardService;
+import com.devclimb.achievement.AchievementDTO;
+import com.devclimb.achievement.AchievementRepository;
+import com.devclimb.achievement.ContestAchievementRequest;
 import com.devclimb.auth.AuthenticationService;
 import com.devclimb.common.exception.ApiException;
 import com.devclimb.common.exception.ErrorCode;
@@ -36,6 +41,8 @@ public class ContestService {
 	private final ContestRepository contestRepository;
 	private final PuzzleContestRepository puzzleContestRepository;
 	private final UserContestRepository userContestRepository;
+	private final AchievementRepository achievementRepository;
+	private final AchievementAwardService achievementAwardService;
 	private final AuthenticationService authenticationService;
 	private final PuzzleLanguageRepository puzzleLanguageRepository;
 	private final PtagPuzzleRepository ptagPuzzleRepository;
@@ -48,6 +55,8 @@ public class ContestService {
 			ContestRepository contestRepository,
 			PuzzleContestRepository puzzleContestRepository,
 			UserContestRepository userContestRepository,
+			AchievementRepository achievementRepository,
+			AchievementAwardService achievementAwardService,
 			AuthenticationService authenticationService,
 			PuzzleLanguageRepository puzzleLanguageRepository,
 			PtagPuzzleRepository ptagPuzzleRepository,
@@ -58,6 +67,8 @@ public class ContestService {
 		this.contestRepository = contestRepository;
 		this.puzzleContestRepository = puzzleContestRepository;
 		this.userContestRepository = userContestRepository;
+		this.achievementRepository = achievementRepository;
+		this.achievementAwardService = achievementAwardService;
 		this.authenticationService = authenticationService;
 		this.puzzleLanguageRepository = puzzleLanguageRepository;
 		this.ptagPuzzleRepository = ptagPuzzleRepository;
@@ -80,7 +91,7 @@ public class ContestService {
 		return new ContestPageDTO(enrichContests(slice.getContent()), slice.hasNext());
 	}
 
-	private List<ContestDTO> enrichContests(List<Contest> contests) {
+	public List<ContestDTO> enrichContests(List<Contest> contests) {
 		if (contests.isEmpty()) {
 			return List.of();
 		}
@@ -90,22 +101,50 @@ public class ContestService {
 				.collect(Collectors.toMap(row -> (Integer) row[0], row -> (Long) row[1]));
 		Map<Integer, Long> puzzleCounts = puzzleContestRepository.countByContestIds(contestIds).stream()
 				.collect(Collectors.toMap(row -> (Integer) row[0], row -> (Long) row[1]));
+		Map<Integer, AchievementDTO> achievements = new HashMap<>();
+		for (Achievement achievement : achievementRepository.findByContestIdInOrderByIdAsc(contestIds)) {
+			achievements.putIfAbsent(achievement.getContestId(), AchievementDTO.from(achievement));
+		}
 
 		return contests.stream()
 				.map(contest -> ContestDTO.from(
 						contest,
 						registeredCounts.getOrDefault(contest.getId(), 0L),
-						puzzleCounts.getOrDefault(contest.getId(), 0L)))
+						puzzleCounts.getOrDefault(contest.getId(), 0L),
+						achievements.get(contest.getId())))
 				.toList();
 	}
 
 	@Transactional(readOnly = true)
 	public ContestDTO getContest(Integer id) {
+		return getContest(id, null);
+	}
+
+	@Transactional(readOnly = true)
+	public ContestDTO getContest(Integer id, AuthenticatedFirebaseUser firebaseUser) {
 		Contest contest = contestRepository.findByIdWithCommunity(id)
 				.orElseThrow(() -> new ApiException(ErrorCode.CONTEST_NOT_FOUND));
 		long registeredCount = userContestRepository.countByIdContestId(contest.getId());
 		long puzzleCount = puzzleContestRepository.countByIdContestId(contest.getId());
-		return ContestDTO.from(contest, registeredCount, puzzleCount);
+		Achievement achievementEntity = achievementRepository.findFirstByContestIdOrderByIdAsc(contest.getId())
+				.orElse(null);
+		AchievementDTO achievement = null;
+		if (achievementEntity != null) {
+			boolean earned = false;
+			if (firebaseUser != null) {
+				try {
+					User user = authenticationService.findCurrentUser(firebaseUser);
+					if (user != null) {
+						earned = achievementRepository.existsUserAchievement(user.getId(), achievementEntity.getId());
+					}
+				} catch (Exception ex) {
+					// Không để lỗi xác thực làm sập endpoint lấy chi tiết cuộc thi
+					earned = false;
+				}
+			}
+			achievement = AchievementDTO.from(achievementEntity, earned);
+		}
+		return ContestDTO.from(contest, registeredCount, puzzleCount, achievement);
 	}
 
 	// Tạo cuộc thi mới thuộc về một cộng đồng
@@ -145,9 +184,62 @@ public class ContestService {
 		contest.setEndTime(request.endTime());
 		contestRepository.saveAndFlush(contest);
 
+		AchievementDTO achievement = upsertAchievement(contest.getId(), user.getId(), request.achievement());
 		long registeredCount = userContestRepository.countByIdContestId(contest.getId());
 		long puzzleCount = puzzleContestRepository.countByIdContestId(contest.getId());
-		return ContestDTO.from(contest, registeredCount, puzzleCount);
+		return ContestDTO.from(contest, registeredCount, puzzleCount, achievement);
+	}
+
+	// Xóa cuộc thi và toàn bộ thành tích gắn với cuộc thi đó
+	@Transactional
+	public void deleteContest(Integer id, AuthenticatedFirebaseUser firebaseUser) {
+		User user = authenticationService.findCurrentUser(firebaseUser);
+		Contest contest = contestRepository.findByIdWithCommunity(id)
+				.orElseThrow(() -> new ApiException(ErrorCode.CONTEST_NOT_FOUND));
+		communityAccessService.requirePermission(user.getId(), contest.getCommunity().getId(), CommunityPermission.RUN_CONTESTS);
+
+		achievementRepository.deleteByContestId(contest.getId());
+		contestRepository.delete(contest);
+	}
+
+	private AchievementDTO upsertAchievement(
+			Integer contestId,
+			Integer userId,
+			ContestAchievementRequest request) {
+		Achievement existing = achievementRepository.findFirstByContestIdOrderByIdAsc(contestId).orElse(null);
+		if (request == null) {
+			return existing != null ? AchievementDTO.from(existing) : null;
+		}
+
+		String name = request.name() == null ? "" : request.name().trim();
+		String content = request.content() == null ? "" : request.content().trim();
+		String rawImage = request.image() == null ? "" : request.image().trim();
+
+		if (name.isEmpty() && content.isEmpty() && rawImage.isEmpty()) {
+			return existing != null ? AchievementDTO.from(existing) : null;
+		}
+		if (name.isEmpty() || content.isEmpty()) {
+			throw new ApiException(ErrorCode.INVALID_REQUEST);
+		}
+
+		String resolvedImage = resolveAchievementImage(rawImage, existing != null ? existing.getImage() : null, userId);
+		Achievement target = existing != null
+				? existing
+				: new Achievement(contestId, name, content, resolvedImage);
+		target.setName(name);
+		target.setContent(content);
+		target.setImage(resolvedImage);
+		return AchievementDTO.from(achievementRepository.saveAndFlush(target));
+	}
+
+	private String resolveAchievementImage(String requestedUrl, String currentUrl, Integer userId) {
+		if (requestedUrl.isEmpty()) {
+			return null;
+		}
+		if (requestedUrl.equals(currentUrl)) {
+			return currentUrl;
+		}
+		return imageUploadService.requireOwnedUrl(requestedUrl, ImageUploadService.achievementImageFolder(userId));
 	}
 
 	// Đăng ký tham gia cuộc thi
@@ -162,9 +254,10 @@ public class ContestService {
 		}
 
 		if (!userContestRepository.existsByIdUserIdAndIdContestId(user.getId(), id)) {
-			userContestRepository.save(new UserContest(user, contest));
+			userContestRepository.saveAndFlush(new UserContest(user, contest));
 		}
 
+		achievementAwardService.awardIfEligible(user.getId(), id);
 		long points = userContestRepository.calculateUserContestPoints(user.getId(), id);
 		return new ContestantDTO(user.getId(), user.getName(), user.getImageUrl(), user.isAdmin(), points);
 	}

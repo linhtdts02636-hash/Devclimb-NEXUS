@@ -193,6 +193,25 @@ public class PostService {
 		return withAuthorRoles(postRepository.findPinned(communityId), communityId, user.getId());
 	}
 
+	@Transactional(readOnly = true)
+	public PostPageDTO listForUser(AuthenticatedFirebaseUser firebaseUser, Integer userId, Integer before) {
+		Integer viewerId = firebaseUser == null ? null : authenticationService.findCurrentUser(firebaseUser).getId();
+		int beforeId = before == null ? Integer.MAX_VALUE : before;
+		List<PostDTO> fetched = postRepository.findUserPosts(userId, beforeId, PageRequest.of(0, PAGE_SIZE + 1));
+		boolean hasMore = fetched.size() > PAGE_SIZE;
+		List<PostDTO> page = hasMore ? fetched.subList(0, PAGE_SIZE) : fetched;
+		Integer nextCursor = hasMore ? page.get(page.size() - 1).id() : null;
+		if (page.isEmpty()) {
+			return new PostPageDTO(page, null);
+		}
+		Map<Integer, ReactionSummaryDTO> reactions = reactionService.summariesFor(
+				page.stream().map(PostDTO::id).toList(), viewerId);
+		List<PostDTO> enriched = page.stream()
+				.map(post -> post.withReaction(reactions.get(post.id())))
+				.toList();
+		return new PostPageDTO(enriched, nextCursor);
+	}
+
 	private User requireReadable(AuthenticatedFirebaseUser firebaseUser, Integer communityId) {
 		User user = authenticationService.findCurrentUser(firebaseUser);
 		Community community = findActiveCommunity(communityId);

@@ -16,6 +16,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.test.util.ReflectionTestUtils;
 
+import com.devclimb.achievement.AchievementAwardService;
 import com.devclimb.auth.AuthenticationService;
 import com.devclimb.common.exception.ApiException;
 import com.devclimb.common.exception.ErrorCode;
@@ -42,6 +43,8 @@ class SubmissionServiceListTest {
 	@Mock
 	private AuthenticationService authenticationService;
 	@Mock
+	private AchievementAwardService achievementAwardService;
+	@Mock
 	private SubmissionWrapper submissionWrapper;
 	@Mock
 	private Judge0Client judge0Client;
@@ -62,6 +65,7 @@ class SubmissionServiceListTest {
 				testcaseRepository,
 				submissionRepository,
 				authenticationService,
+				achievementAwardService,
 				submissionWrapper,
 				judge0Client,
 				transactionManager,

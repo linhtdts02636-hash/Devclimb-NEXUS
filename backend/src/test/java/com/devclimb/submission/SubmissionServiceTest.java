@@ -24,6 +24,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.transaction.PlatformTransactionManager;
 
+import com.devclimb.achievement.AchievementAwardService;
 import com.devclimb.auth.AuthenticationService;
 import com.devclimb.common.exception.ErrorCode;
 import com.devclimb.common.security.AuthenticatedFirebaseUser;
@@ -61,6 +62,8 @@ class SubmissionServiceTest {
 	@Mock
 	private AuthenticationService authenticationService;
 	@Mock
+	private AchievementAwardService achievementAwardService;
+	@Mock
 	private SubmissionWrapper submissionWrapper;
 	@Mock
 	private Judge0Client judge0Client;
@@ -83,6 +86,7 @@ class SubmissionServiceTest {
 				testcaseRepository,
 				submissionRepository,
 				authenticationService,
+				achievementAwardService,
 				submissionWrapper,
 				judge0Client,
 				transactionManager,
@@ -130,7 +134,7 @@ class SubmissionServiceTest {
 	private void stubSubmissionSave(int savedId) {
 		when(entityManager.getReference(Puzzle.class, 7)).thenReturn(puzzle);
 		when(entityManager.getReference(User.class, 12)).thenReturn(submitter);
-		when(submissionRepository.save(any(Submission.class))).thenAnswer(inv -> {
+		when(submissionRepository.saveAndFlush(any(Submission.class))).thenAnswer(inv -> {
 			Submission s = inv.getArgument(0);
 			ReflectionTestUtils.setField(s, "id", savedId);
 			return s;

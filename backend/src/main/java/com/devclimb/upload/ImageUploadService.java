@@ -20,6 +20,7 @@ public class ImageUploadService {
 
 	public static final String COMMUNITY_IMAGE_FOLDER = "communities/";
 	public static final String CONTEST_IMAGE_FOLDER = "contests/";
+	public static final String ACHIEVEMENT_IMAGE_FOLDER = "achievements/";
 	public static final String USER_AVATAR_FOLDER = "users/avatars/";
 	public static final String USER_BANNER_FOLDER = "users/banners/";
 
@@ -48,6 +49,7 @@ public class ImageUploadService {
 			case IMAGE -> createUpload(COMMUNITY_IMAGE_FOLDER + user.getId() + "/", request, MAXIMUM_IMAGE_BYTES);
 			case BANNER -> createUpload(COMMUNITY_IMAGE_FOLDER + user.getId() + "/", request, MAXIMUM_BANNER_BYTES);
 			case CONTEST_BANNER -> createUpload(CONTEST_IMAGE_FOLDER + user.getId() + "/", request, MAXIMUM_BANNER_BYTES);
+			case ACHIEVEMENT_IMAGE -> createUpload(achievementImageFolder(user.getId()), request, MAXIMUM_IMAGE_BYTES);
 			case AVATAR -> createUpload(userAvatarFolder(user.getId()), request, MAXIMUM_IMAGE_BYTES);
 			case USER_BANNER -> createUpload(userBannerFolder(user.getId()), request, MAXIMUM_BANNER_BYTES);
 		};
@@ -84,6 +86,10 @@ public class ImageUploadService {
 
 	public static String userBannerFolder(Integer userId) {
 		return USER_BANNER_FOLDER + userId + "/";
+	}
+
+	public static String achievementImageFolder(Integer userId) {
+		return ACHIEVEMENT_IMAGE_FOLDER + userId + "/";
 	}
 
 	// Chỉ nhận URL do chính DevClimb cấp trong thư mục tương ứng, tránh lưu ảnh từ nguồn ngoài.

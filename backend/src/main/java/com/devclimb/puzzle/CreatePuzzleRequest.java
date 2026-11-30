@@ -16,7 +16,7 @@ public record CreatePuzzleRequest(
 		@NotNull PuzzleDifficulty difficulty,
 		@NotBlank String content,
 		@NotNull @Positive Integer communityId,
-		@NotEmpty @Size(max = 3) List<@Valid PuzzleLanguageRequest> languages,
+		@NotEmpty @Size(max = 6) List<@Valid PuzzleLanguageRequest> languages,
 		@Size(max = 20) List<@NotBlank @Size(max = 50) String> tags,
 		@NotEmpty @Size(max = 50) List<@Valid TestcaseRequest> testcases,
 		@Positive Integer contestId,

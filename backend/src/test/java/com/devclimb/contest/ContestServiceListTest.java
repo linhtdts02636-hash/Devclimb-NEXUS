@@ -8,6 +8,7 @@ import static org.mockito.Mockito.when;
 
 import java.time.Instant;
 import java.util.List;
+import java.util.Optional;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -18,14 +19,20 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.SliceImpl;
 import org.springframework.test.util.ReflectionTestUtils;
 
+import com.devclimb.achievement.Achievement;
+import com.devclimb.achievement.AchievementAwardService;
+import com.devclimb.achievement.AchievementRepository;
 import com.devclimb.auth.AuthenticationService;
+import com.devclimb.common.security.AuthenticatedFirebaseUser;
 import com.devclimb.community.Community;
 import com.devclimb.community.CommunityRepository;
 import com.devclimb.language.PuzzleLanguageRepository;
 import com.devclimb.ptag.PtagPuzzleRepository;
 import com.devclimb.role.CommunityAccessService;
+import com.devclimb.role.CommunityPermission;
 import com.devclimb.submission.SubmissionRepository;
 import com.devclimb.upload.ImageUploadService;
+import com.devclimb.user.User;
 
 @ExtendWith(MockitoExtension.class)
 class ContestServiceListTest {
@@ -36,6 +43,10 @@ class ContestServiceListTest {
 	private PuzzleContestRepository puzzleContestRepository;
 	@Mock
 	private UserContestRepository userContestRepository;
+	@Mock
+	private AchievementRepository achievementRepository;
+	@Mock
+	private AchievementAwardService achievementAwardService;
 	@Mock
 	private AuthenticationService authenticationService;
 	@Mock
@@ -59,6 +70,8 @@ class ContestServiceListTest {
 				contestRepository,
 				puzzleContestRepository,
 				userContestRepository,
+				achievementRepository,
+				achievementAwardService,
 				authenticationService,
 				puzzleLanguageRepository,
 				ptagPuzzleRepository,
@@ -102,5 +115,70 @@ class ContestServiceListTest {
 		verify(contestRepository).findPageByCommunityIdOrdered(10, PageRequest.of(1, 6));
 		assertThat(result.contests()).isEmpty();
 		assertThat(result.hasMore()).isFalse();
+	}
+
+	@Test
+	void getContest_marksAchievementEarned_whenUserHasEarnedIt() {
+		Community community = new Community("algo-club", "shoutout", true, "", "");
+		ReflectionTestUtils.setField(community, "id", 10);
+		Contest contest = new Contest(community, "Round 1", "Body", "", Instant.now(), Instant.now().plusSeconds(3600));
+		ReflectionTestUtils.setField(contest, "id", 55);
+		Achievement achievement = new Achievement(55, "Champion", "Max score", null);
+		ReflectionTestUtils.setField(achievement, "id", 88);
+		AuthenticatedFirebaseUser firebaseUser = new AuthenticatedFirebaseUser("uid-1", "a@b.com", "alice", null, true, "password");
+		User user = new User("a@b.com", "alice", "uid-1", null);
+		ReflectionTestUtils.setField(user, "id", 7);
+
+		when(contestRepository.findByIdWithCommunity(55)).thenReturn(Optional.of(contest));
+		when(userContestRepository.countByIdContestId(55)).thenReturn(3L);
+		when(puzzleContestRepository.countByIdContestId(55)).thenReturn(2L);
+		when(achievementRepository.findFirstByContestIdOrderByIdAsc(55)).thenReturn(Optional.of(achievement));
+		when(authenticationService.findCurrentUser(firebaseUser)).thenReturn(user);
+		when(achievementRepository.existsUserAchievement(7, 88)).thenReturn(true);
+
+		ContestDTO result = contestService.getContest(55, firebaseUser);
+
+		assertThat(result.achievement()).isNotNull();
+		assertThat(result.achievement().earned()).isTrue();
+	}
+
+	@Test
+	void getContest_marksAchievementNotEarned_whenAnonymous() {
+		Community community = new Community("algo-club", "shoutout", true, "", "");
+		ReflectionTestUtils.setField(community, "id", 10);
+		Contest contest = new Contest(community, "Round 1", "Body", "", Instant.now(), Instant.now().plusSeconds(3600));
+		ReflectionTestUtils.setField(contest, "id", 55);
+		Achievement achievement = new Achievement(55, "Champion", "Max score", null);
+		ReflectionTestUtils.setField(achievement, "id", 88);
+
+		when(contestRepository.findByIdWithCommunity(55)).thenReturn(Optional.of(contest));
+		when(userContestRepository.countByIdContestId(55)).thenReturn(3L);
+		when(puzzleContestRepository.countByIdContestId(55)).thenReturn(2L);
+		when(achievementRepository.findFirstByContestIdOrderByIdAsc(55)).thenReturn(Optional.of(achievement));
+
+		ContestDTO result = contestService.getContest(55, null);
+
+		assertThat(result.achievement()).isNotNull();
+		assertThat(result.achievement().earned()).isFalse();
+	}
+
+	@Test
+	void deleteContest_checksPermissionDeletesAchievementsAndDeletesContest() {
+		Community community = new Community("algo-club", "shoutout", true, "", "");
+		ReflectionTestUtils.setField(community, "id", 10);
+		Contest contest = new Contest(community, "Round 1", "Body", "", Instant.now(), Instant.now().plusSeconds(3600));
+		ReflectionTestUtils.setField(contest, "id", 55);
+		AuthenticatedFirebaseUser firebaseUser = new AuthenticatedFirebaseUser("uid-1", "a@b.com", "alice", null, true, "password");
+		User user = new User("a@b.com", "alice", "uid-1", null);
+		ReflectionTestUtils.setField(user, "id", 7);
+
+		when(authenticationService.findCurrentUser(firebaseUser)).thenReturn(user);
+		when(contestRepository.findByIdWithCommunity(55)).thenReturn(Optional.of(contest));
+
+		contestService.deleteContest(55, firebaseUser);
+
+		verify(communityAccessService).requirePermission(7, 10, CommunityPermission.RUN_CONTESTS);
+		verify(achievementRepository).deleteByContestId(55);
+		verify(contestRepository).delete(contest);
 	}
 }

@@ -40,7 +40,7 @@ import { java } from '@codemirror/lang-java'
 import { javascript } from '@codemirror/lang-javascript'
 import { php } from '@codemirror/lang-php'
 import { python } from '@codemirror/lang-python'
-import { csharp } from '@codemirror/legacy-modes/mode/clike'
+import { cpp } from '@codemirror/legacy-modes/mode/clike'
 
 export const EDITOR_LANGUAGES = [
   {
@@ -89,24 +89,6 @@ def two_sum(nums, target):
 }`,
   },
   {
-    id: 'csharp',
-    label: 'C#',
-    fileName: 'Solution.cs',
-    starter: `public class Solution {
-    public int[] TwoSum(int[] nums, int target) {
-        var seen = new Dictionary<int, int>();
-        for (var i = 0; i < nums.Length; i++) {
-            var need = target - nums[i];
-            if (seen.TryGetValue(need, out var index)) {
-                return new[] { index, i };
-            }
-            seen[nums[i]] = i;
-        }
-        return Array.Empty<int>();
-    }
-}`,
-  },
-  {
     id: 'php',
     label: 'PHP',
     fileName: 'solution.php',
@@ -122,16 +104,52 @@ function twoSum(array $nums, int $target): array {
         $seen[$n] = $i;
     }
     return [];
+}
+?>`,
+  },
+  {
+    id: 'typescript',
+    label: 'TypeScript',
+    fileName: 'solution.ts',
+    starter: `function twoSum(nums: number[], target: number): number[] {
+  const seen = new Map<number, number>();
+  for (let i = 0; i < nums.length; i++) {
+    const need = target - nums[i];
+    if (seen.has(need)) return [seen.get(need)!, i];
+    seen.set(nums[i], i);
+  }
+  return [];
 }`,
+  },
+  {
+    id: 'cpp',
+    label: 'C++',
+    fileName: 'solution.cpp',
+    starter: `#include <bits/stdc++.h>
+using namespace std;
+
+class Solution {
+public:
+    vector<int> twoSum(vector<int>& nums, int target) {
+        unordered_map<int, int> seen;
+        for (int i = 0; i < (int)nums.size(); i++) {
+            int need = target - nums[i];
+            if (seen.count(need)) return {seen[need], i};
+            seen[nums[i]] = i;
+        }
+        return {};
+    }
+};`,
   },
 ]
 
 const languageExtensions = {
   python: () => python(),
   javascript: () => javascript(),
+  typescript: () => javascript({ typescript: true }),
   java: () => java(),
-  csharp: () => StreamLanguage.define(csharp),
   php: () => php(),
+  cpp: () => StreamLanguage.define(cpp),
 }
 
 const codeTheme = EditorView.theme(
@@ -384,7 +402,12 @@ export function buildStarter(languageId, functionHeader) {
     case 'python':
       return `${header}\n    # TODO\n    pass`
     case 'javascript':
+    case 'typescript':
       return `${header}\n  // TODO\n}`
+    case 'php':
+      return `<?php\n\n${header}\n    // TODO\n}\n?>`
+    case 'cpp':
+      return `#include <bits/stdc++.h>\nusing namespace std;\n\nclass Solution {\npublic:\n    ${header}\n        // TODO\n    }\n};`
     case 'java':
       return `import java.util.*;\n\nclass Solution {\n    ${header}\n        // TODO\n        throw new UnsupportedOperationException("Not implemented");\n    }\n}`
     default:

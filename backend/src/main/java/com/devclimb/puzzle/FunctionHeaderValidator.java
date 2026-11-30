@@ -28,7 +28,7 @@ public class FunctionHeaderValidator {
 	// Ngôn ngữ thông dịch đôi khi trả lỗi parser dưới dạng runtime error. Các dấu
 	// hiệu này giúp phân biệt lỗi syntax thật với lỗi do probe thiếu tham số.
 	private static final Pattern SYNTAX_ERROR_PATTERN = Pattern.compile(
-			"(?i)(syntaxerror|indentationerror|taberror|unexpected end of input|unexpected token|invalid syntax)");
+			"(?i)(syntaxerror|indentationerror|taberror|unexpected end of input|unexpected token|invalid syntax|parse error|parseerror|tserror|error ts\\d+)");
 
 	private final SubmissionWrapper submissionWrapper;
 	private final Judge0Client judge0Client;
@@ -103,9 +103,39 @@ public class FunctionHeaderValidator {
 		return switch (name) {
 			case "python" -> functionHeader.endsWith(":") ? functionHeader + "\n    pass" : functionHeader;
 			case "javascript" -> functionHeader.endsWith("{") ? functionHeader + "\n}" : functionHeader;
+			case "typescript" -> functionHeader.endsWith("{")
+					? functionHeader + "\n    throw new Error(\"Not implemented\");\n}"
+					: functionHeader;
+			case "php" -> buildPhpProbe(functionHeader);
 			case "java" -> buildJavaProbe(functionHeader);
+			case "cpp", "c++" -> buildCppProbe(functionHeader);
 			default -> functionHeader;
 		};
+	}
+
+	private String buildPhpProbe(String functionHeader) {
+		String header = functionHeader.startsWith("<?php") ? functionHeader : "<?php\n" + functionHeader;
+		if (header.endsWith("{")) {
+			return header + "\n    throw new \\RuntimeException(\"Not implemented\");\n}\n?>";
+		}
+		return header.endsWith("?>") ? header : header + "\n?>";
+	}
+
+	private String buildCppProbe(String functionHeader) {
+		String body = functionHeader;
+		if (!functionHeader.contains("class ")) {
+			String method = functionHeader;
+			if (functionHeader.endsWith("{")) {
+				method = functionHeader + "\n        throw std::runtime_error(\"Not implemented\");\n    }";
+			} else if (!functionHeader.endsWith("}")) {
+				method = functionHeader + "\n        throw std::runtime_error(\"Not implemented\");";
+			}
+			body = "class Solution {\npublic:\n    " + method + "\n};";
+		}
+		if (!body.contains("#include")) {
+			return "#include <bits/stdc++.h>\nusing namespace std;\n\n" + body;
+		}
+		return body;
 	}
 
 	private String buildJavaProbe(String functionHeader) {

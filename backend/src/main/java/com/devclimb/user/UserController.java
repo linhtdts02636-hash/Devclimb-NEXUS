@@ -1,15 +1,20 @@
 package com.devclimb.user;
 
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestAttribute;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.devclimb.common.security.AuthenticatedFirebaseUser;
 import com.devclimb.common.security.FirebaseAuthenticationFilter;
+import com.devclimb.post.PostPageDTO;
+import com.devclimb.post.PostService;
 
 import jakarta.validation.Valid;
 
@@ -20,14 +25,69 @@ public class UserController {
 	private static final String FIREBASE_USER = FirebaseAuthenticationFilter.AUTHENTICATED_USER_ATTRIBUTE;
 
 	private final UserProfileService userProfileService;
+	private final PostService postService;
 
-	public UserController(UserProfileService userProfileService) {
+	public UserController(UserProfileService userProfileService, PostService postService) {
 		this.userProfileService = userProfileService;
+		this.postService = postService;
 	}
 
 	@GetMapping("/{id}")
-	public UserProfileDTO get(@PathVariable Integer id) {
-		return userProfileService.getProfile(id);
+	public UserProfileDTO get(
+			@PathVariable Integer id,
+			@RequestAttribute(value = FIREBASE_USER, required = false) AuthenticatedFirebaseUser firebaseUser) {
+		return userProfileService.getProfile(id, firebaseUser);
+	}
+
+	// Theo dõi người dùng khác
+	@PostMapping("/{id}/follow")
+	public FollowStatusDTO follow(
+			@PathVariable Integer id,
+			@RequestAttribute(FIREBASE_USER) AuthenticatedFirebaseUser firebaseUser) {
+		return userProfileService.followUser(id, firebaseUser);
+	}
+
+	// Hủy theo dõi người dùng khác
+	@DeleteMapping("/{id}/follow")
+	public FollowStatusDTO unfollow(
+			@PathVariable Integer id,
+			@RequestAttribute(FIREBASE_USER) AuthenticatedFirebaseUser firebaseUser) {
+		return userProfileService.unfollowUser(id, firebaseUser);
+	}
+
+	@GetMapping("/{id}/overview")
+	public UserProfileOverviewDTO getOverview(
+			@PathVariable Integer id,
+			@RequestParam(required = false) Integer year) {
+		return userProfileService.getOverview(id, year);
+	}
+
+	@GetMapping("/{id}/puzzles")
+	public UserSolvedPuzzlePageDTO getSolvedPuzzles(
+			@PathVariable Integer id,
+			@RequestParam(defaultValue = "") String q,
+			@RequestParam(defaultValue = "") String difficulty,
+			@RequestParam(defaultValue = "0") int page,
+			@RequestParam(defaultValue = "10") int size) {
+		return userProfileService.getSolvedPuzzles(id, q, difficulty, page, size);
+	}
+
+	@GetMapping("/{id}/contests")
+	public UserContestPageDTO getContests(
+			@PathVariable Integer id,
+			@RequestParam(defaultValue = "") String q,
+			@RequestParam(defaultValue = "0") int page,
+			@RequestParam(defaultValue = "10") int size) {
+		return userProfileService.getContests(id, q, page, size);
+	}
+
+	@GetMapping("/{id}/posts")
+	public PostPageDTO getPosts(
+			@PathVariable Integer id,
+			@RequestParam(required = false) Integer before,
+			@RequestAttribute(value = FIREBASE_USER, required = false) AuthenticatedFirebaseUser firebaseUser) {
+		userProfileService.requireUserExists(id);
+		return postService.listForUser(firebaseUser, id, before);
 	}
 
 	@PatchMapping("/me")

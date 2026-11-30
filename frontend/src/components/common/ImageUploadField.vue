@@ -22,6 +22,7 @@ const MAXIMUM_BYTES = {
   IMAGE: 2 * 1024 * 1024,
   BANNER: 5 * 1024 * 1024,
   CONTEST_BANNER: 5 * 1024 * 1024,
+  ACHIEVEMENT_IMAGE: 2 * 1024 * 1024,
   AVATAR: 2 * 1024 * 1024,
   USER_BANNER: 5 * 1024 * 1024,
 }
@@ -31,10 +32,11 @@ const TARGET_SIZES = {
   IMAGE: { width: 256, height: 256 },
   BANNER: { width: 1200, height: 176 },
   CONTEST_BANNER: { width: 1200, height: 280 },
+  ACHIEVEMENT_IMAGE: { width: 400, height: 400 },
   AVATAR: { width: 400, height: 400 },
   USER_BANNER: { width: 1500, height: 500 },
 }
-const SQUARE_PURPOSES = ['IMAGE', 'AVATAR']
+const SQUARE_PURPOSES = ['IMAGE', 'AVATAR', 'ACHIEVEMENT_IMAGE']
 const SIZE_HINT = `Any size works. You choose the visible part, and it is saved as ${TARGET_SIZES[props.purpose].width} × ${TARGET_SIZES[props.purpose].height}.`
 
 const inputId = useId()

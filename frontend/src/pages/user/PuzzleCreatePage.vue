@@ -5,12 +5,11 @@ import Avatar from '../../components/common/Avatar.vue'
 import UserNavbar from '../../components/layouts/user/UserNavbar.vue'
 import { describeApiError } from '../../config/apiClient'
 import { fetchCommunity } from '../../features/community/communityApi'
-import { createCodeEditor, getEditorLanguage } from '../../features/editor/codeEditor'
+import { EDITOR_LANGUAGES, createCodeEditor, getEditorLanguage } from '../../features/editor/codeEditor'
 import { DEFAULT_FUNCTION_HEADERS } from '../../features/editor/defaultHeaders'
 import { createPuzzle, fetchTags, invalidateTags } from '../../features/puzzle/puzzleApi'
 import { getBackendLanguageId } from '../../features/submission/submissionApi'
 
-const CREATE_LANGUAGE_IDS = ['python', 'java', 'javascript']
 const MAX_TAGS = 20
 const DIFFICULTY_OPTIONS = [
   { value: 'EASY', label: 'Easy', tone: 'easy' },
@@ -61,7 +60,7 @@ const headerEditors = new Map()
 const headerRefs = new Map()
 let testcaseSequence = 1
 
-const languageOptions = CREATE_LANGUAGE_IDS.map((languageId) => getEditorLanguage(languageId))
+const languageOptions = EDITOR_LANGUAGES
 const difficultyTone = computed(() => form.difficulty.toLowerCase())
 const difficultyLabel = computed(
   () => DIFFICULTY_OPTIONS.find((option) => option.value === form.difficulty)?.label ?? 'Medium',
@@ -761,7 +760,7 @@ onBeforeUnmount(() => {
             <p v-if="languageError" class="field-error panel-error">{{ languageError }}</p>
 
             <div v-if="!selectedLanguages.length" class="empty-state">
-              No languages selected. Use the plus button above to add Python, Java, or JavaScript.
+              No languages selected. Use the plus button above to add a supported language.
             </div>
 
             <div v-else class="header-list">

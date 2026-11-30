@@ -407,6 +407,22 @@ CREATE TABLE public.language (
     lang_name character varying(20) NOT NULL
 );
 
+BEGIN;
+
+UPDATE public.language
+SET lang_judge0 = 113
+WHERE lang_judge0 = 71;
+
+UPDATE public.language
+SET lang_judge0 = 102
+WHERE lang_judge0 = 63;
+
+COMMIT;
+
+INSERT INTO public.language (lang_judge0, lang_name) VALUES
+(101, 'TypeScript'),
+(98, 'PHP'),
+(105, 'C++');
 
 ALTER TABLE public.language OWNER TO avnadmin;
 
@@ -740,6 +756,7 @@ CREATE TABLE public.submission (
     subm_id integer NOT NULL,
     puzz_id integer NOT NULL,
     user_id integer NOT NULL,
+    lang_id integer NOT NULL,
     subm_code text,
     subm_status public.subm_status_enum DEFAULT 'PENDING'::public.subm_status_enum NOT NULL,
     subm_time integer,
@@ -1714,6 +1731,10 @@ ALTER TABLE ONLY public.report
 --
 -- Name: submission submission_puzz_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: avnadmin
 --
+
+ALTER TABLE ONLY public.submission
+    ADD CONSTRAINT submission_lang_id_fkey FOREIGN KEY (lang_id) REFERENCES public.language(lang_id);
+
 
 ALTER TABLE ONLY public.submission
     ADD CONSTRAINT submission_puzz_id_fkey FOREIGN KEY (puzz_id) REFERENCES public.puzzle(puzz_id);
