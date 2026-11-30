@@ -28,12 +28,12 @@ class FunctionHeaderAndWrapperTest {
 
 	@Test
 	void wrap_substitutesFunctionNameForPythonAndJavaScript() {
-		String py = wrapper.wrap("def solve(x):\n    return x", 71, "solve");
+		String py = wrapper.wrap("def solve(x):\n    return x", 113, "solve");
 		assertThat(py).startsWith("def solve(x):\n    return x\n");
 		assertThat(py).contains("solve");
 		assertThat(py).doesNotContain("{FUNCT}");
 
-		String js = wrapper.wrap("function solve(x) { return x; }", 63, "solve");
+		String js = wrapper.wrap("function solve(x) { return x; }", 102, "solve");
 		assertThat(js).doesNotContain("{FUNCT}");
 	}
 

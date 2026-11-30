@@ -17,8 +17,15 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
+import com.devclimb.achievement.AchievementRepository;
 import com.devclimb.auth.AuthenticationService;
 import com.devclimb.common.exception.ErrorCode;
+import com.devclimb.contest.ContestRepository;
+import com.devclimb.contest.ContestService;
+import com.devclimb.contest.UserContestRepository;
+import com.devclimb.puzzle.PuzzleRepository;
+import com.devclimb.puzzle.PuzzleService;
+import com.devclimb.submission.SubmissionRepository;
 import com.devclimb.upload.ImageUploadService;
 
 @ExtendWith(MockitoExtension.class)
@@ -26,6 +33,22 @@ class UserProfileServiceTest {
 
 	@Mock
 	private UserRepository userRepository;
+	@Mock
+	private FollowRepository followRepository;
+	@Mock
+	private SubmissionRepository submissionRepository;
+	@Mock
+	private PuzzleRepository puzzleRepository;
+	@Mock
+	private PuzzleService puzzleService;
+	@Mock
+	private UserContestRepository userContestRepository;
+	@Mock
+	private ContestRepository contestRepository;
+	@Mock
+	private ContestService contestService;
+	@Mock
+	private AchievementRepository achievementRepository;
 	@Mock
 	private AuthenticationService authenticationService;
 	@Mock
