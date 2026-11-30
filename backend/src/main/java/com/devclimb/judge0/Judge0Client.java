@@ -21,6 +21,8 @@ public class Judge0Client {
 
 	private static final int QUEUED_STATUS_ID = 1;
 	private static final int PROCESSING_STATUS_ID = 2;
+	private static final int TYPESCRIPT_JUDGE0_ID = 101;
+	private static final String TYPESCRIPT_COMPILER_OPTIONS = "--target ES2018";
 
 	private final RestClient restClient;
 	private final long pollIntervalMs;
@@ -42,11 +44,17 @@ public class Judge0Client {
 
 	public List<String> submitBatch(String sourceCode, Integer judge0LanguageId, List<Judge0Testcase> testcases) {
 		List<Map<String, Object>> submissions = testcases.stream()
-				.map(testcase -> Map.<String, Object>of(
-						"source_code", base64Encode(sourceCode),
-						"language_id", judge0LanguageId,
-						"stdin", base64Encode(testcase.input()),
-						"expected_output", base64Encode(testcase.expectedOutput())))
+				.map(testcase -> {
+					Map<String, Object> submission = new HashMap<>();
+					submission.put("source_code", base64Encode(sourceCode));
+					submission.put("language_id", judge0LanguageId);
+					submission.put("stdin", base64Encode(testcase.input()));
+					submission.put("expected_output", base64Encode(testcase.expectedOutput()));
+					if (Integer.valueOf(TYPESCRIPT_JUDGE0_ID).equals(judge0LanguageId)) {
+						submission.put("compiler_options", TYPESCRIPT_COMPILER_OPTIONS);
+					}
+					return submission;
+				})
 				.toList();
 
 		try {

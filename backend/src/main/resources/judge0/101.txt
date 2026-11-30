@@ -18,16 +18,16 @@ function __judge0ParseArguments(raw: string): any[] {
 
 const __judge0Args = __judge0ParseArguments(__judge0Fs.readFileSync(0, 'utf8'));
 try {
-    const __judge0Result = {FUNCT}(...__judge0Args);
+    const __judge0Result = ({FUNCT} as (...args: any[]) => any)(...__judge0Args);
     if (__judge0Result !== undefined) {
         console.log(JSON.stringify(__judge0Result));
     } else if (__judge0Args.length) {
         console.log(JSON.stringify(__judge0Args[0]));
     }
-} catch (err: any) {
-    const lines = String(err && err.stack ? err.stack : err)
+} catch (err) {
+    const lines = String(err && (err as any).stack ? (err as any).stack : err)
         .split(/\r?\n/)
-        .filter((line) => !line.includes('node:internal/'));
+        .filter((line) => line.indexOf('node:internal/') === -1);
     console.error(lines.join('\n'));
     process.exit(1);
 }
