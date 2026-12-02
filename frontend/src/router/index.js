@@ -16,6 +16,8 @@ export const router = createRouter({
     { path: '/community/:name/settings', component: () => import('../pages/user/CommunitySettingsPage.vue'), meta: { requiresAuth: true } },
     { path: '/user/:id', name: 'user-profile', component: () => import('../pages/user/UserProfilePage.vue'), meta: { requiresAuth: true } },
     { path: '/resources/:slug', component: () => import('../pages/user/ResourcePage.vue'), meta: { requiresAuth: true } },
+    // đánh dấu trang Admin Statistics. Khi truy cập URL, authGuard sẽ kiểm tra quyền (user_isadmin = true) để cho phép
+    { path: '/admin-statistics', name: 'admin-statistics', component: () => import('../pages/admin/AdminStatistics.vue'), meta: { requiresAdmin: true } },
     { path: '/contest', redirect: '/contest/1' },
     { path: '/contests/new', redirect: '/communities' },
     { path: '/community/:name/contests/new', name: 'contest-create', component: () => import('../pages/user/ContestCreatePage.vue'), meta: { requiresAuth: true } },

@@ -10,6 +10,14 @@ import org.springframework.data.repository.query.Param;
 
 public interface SubmissionRepository extends JpaRepository<Submission, Integer> {
 
+	// Tổng số lần nộp bài ở mọi trạng thái, dùng cho successRate all-time.
+	@Query("select count(s) from Submission s")
+	long countAllSubmissions();
+
+	// ACCEPTED là trạng thái duy nhất do overallStatus() ghi khi mọi test case đều pass.
+	@Query(value = "SELECT COUNT(*) FROM submission WHERE subm_status = 'ACCEPTED'", nativeQuery = true)
+	long countSuccessfulSubmissions();
+
 	// Lấy danh sách ID các bài toán mà người dùng đã giải thành công (ACCEPTED)
 	@Query(value = "SELECT DISTINCT s.puzz_id FROM submission s WHERE s.user_id = :userId AND s.subm_status = 'ACCEPTED' AND s.puzz_id IN :puzzleIds", nativeQuery = true)
 	Set<Integer> findSolvedPuzzleIds(@Param("userId") Integer userId, @Param("puzzleIds") Collection<Integer> puzzleIds);

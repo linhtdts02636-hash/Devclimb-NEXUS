@@ -91,4 +91,22 @@ describe('useAuthStore & authGuard', () => {
     expect(await checkRouteAccess({ meta: { requiresAuth: true } })).toBe('/login')
     expect(await checkRouteAccess({ meta: { guestOnly: true } })).toBe(true)
   })
+
+  // Guest và user thường đều bị đưa về "/", chỉ profile có admin = true mới qua được.
+  it('checkRouteAccess chỉ cho admin vào requiresAdmin và đưa mọi người khác về trang chủ', async () => {
+    authMocks.auth.currentUser = { email: 'user@example.com' }
+    authMocks.createSession.mockResolvedValue({ id: 9, name: 'Climber', admin: false })
+    authMocks.onAuthStateChanged.mockImplementation((_auth, callback) => callback(authMocks.auth.currentUser))
+
+    expect(await checkRouteAccess({ meta: { requiresAdmin: true } })).toBe('/')
+
+    const store = useAuthStore()
+    authMocks.createSession.mockResolvedValue({ id: 6, name: 'Admin', admin: true })
+    await store.resolveSession()
+
+    expect(await checkRouteAccess({ meta: { requiresAdmin: true } })).toBe(true)
+
+    await store.logout()
+    expect(await checkRouteAccess({ meta: { requiresAdmin: true } })).toBe('/')
+  })
 })

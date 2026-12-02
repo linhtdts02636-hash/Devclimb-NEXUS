@@ -1,5 +1,6 @@
 package com.devclimb.post;
 
+import java.time.Instant;
 import java.util.List;
 
 import org.springframework.data.domain.Pageable;
@@ -60,4 +61,16 @@ public interface PostRepository extends JpaRepository<Post, Integer> {
 			""")
 	List<PostDTO> findUserPosts(@Param("userId") Integer userId, @Param("beforeId") Integer beforeId,
 			Pageable pageable);
+
+	// Chỉ bài top-level trong community; comment (parent != null) và thảo luận puzzle (community = null) không tính.
+	@Query("select count(p) from Post p where p.community is not null and p.parent is null")
+	long countCommunityPosts();
+
+	// newInRange dùng cùng điều kiện top-level community post nhưng giới hạn theo thời gian tạo.
+	@Query("""
+			select count(p) from Post p
+			where p.community is not null and p.parent is null
+			  and p.createdAt >= :from and p.createdAt < :to
+			""")
+	long countCommunityPostsCreatedBetween(@Param("from") Instant from, @Param("to") Instant to);
 }

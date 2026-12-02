@@ -1,5 +1,6 @@
 package com.devclimb.community;
 
+import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
 
@@ -13,6 +14,16 @@ public interface CommunityRepository extends JpaRepository<Community, Integer> {
 	Optional<Community> findByNameAndActiveTrue(String name);
 
 	boolean existsByName(String name);
+
+	@Query("select count(c) from Community c where c.createdAt >= :from and c.createdAt < :to")
+	long countCreatedBetween(@Param("from") Instant from, @Param("to") Instant to);
+
+	// Dashboard chỉ chia community theo visibility PUBLIC/PRIVATE, không có trạng thái active.
+	@Query("select count(c) from Community c where c.publicCommunity = true")
+	long countPublic();
+
+	@Query("select count(c) from Community c where c.publicCommunity = false")
+	long countPrivate();
 
 	// Một câu lệnh lấy cộng đồng, số thành viên và quan hệ của người xem; mỗi lần gọi tới Aiven tốn ~77 ms nên gộp lại.
 	@Query("""

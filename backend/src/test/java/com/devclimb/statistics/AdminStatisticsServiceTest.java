@@ -1,0 +1,206 @@
+package com.devclimb.statistics;
+
+import static com.devclimb.support.TestData.assertErrorCode;
+import static com.devclimb.support.TestData.firebaseUser;
+import static com.devclimb.support.TestData.user;
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.Mockito.when;
+
+import java.time.Instant;
+import java.time.LocalDate;
+import java.time.ZoneId;
+import java.util.List;
+
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.test.util.ReflectionTestUtils;
+
+import com.devclimb.auth.AuthenticationService;
+import com.devclimb.common.exception.ErrorCode;
+import com.devclimb.common.security.AuthenticatedFirebaseUser;
+import com.devclimb.community.CommunityRepository;
+import com.devclimb.post.PostRepository;
+import com.devclimb.puzzle.PuzzleRepository;
+import com.devclimb.statistics.AdminStatisticsDTO.BreakdownItemDTO;
+import com.devclimb.submission.SubmissionRepository;
+import com.devclimb.user.User;
+import com.devclimb.user.UserRepository;
+
+// Kiểm tra service với repository được mock để không phụ thuộc dữ liệu thật:
+// quyền admin, range mặc định, validate ngày và cách tính successRate.
+@ExtendWith(MockitoExtension.class)
+class AdminStatisticsServiceTest {
+
+	private static final ZoneId STATISTICS_ZONE = ZoneId.of("Asia/Ho_Chi_Minh");
+
+	@Mock
+	private UserRepository userRepository;
+	@Mock
+	private CommunityRepository communityRepository;
+	@Mock
+	private PostRepository postRepository;
+	@Mock
+	private PuzzleRepository puzzleRepository;
+	@Mock
+	private SubmissionRepository submissionRepository;
+	@Mock
+	private AuthenticationService authenticationService;
+
+	private AdminStatisticsService service;
+	private AuthenticatedFirebaseUser firebaseUser;
+	private User admin;
+
+	@BeforeEach
+	void setUp() {
+		service = new AdminStatisticsService(
+				userRepository,
+				communityRepository,
+				postRepository,
+				puzzleRepository,
+				submissionRepository,
+				authenticationService);
+		firebaseUser = firebaseUser();
+		admin = user(6);
+		ReflectionTestUtils.setField(admin, "admin", true);
+		when(authenticationService.findCurrentUser(firebaseUser)).thenReturn(admin);
+	}
+
+	@Test
+	void returnsAllSectionsForPlatformAdmin() {
+		when(userRepository.count()).thenReturn(8L);
+		when(userRepository.countCreatedBetween(any(), any())).thenReturn(2L);
+		when(userRepository.countActive()).thenReturn(8L);
+		when(userRepository.countLocked()).thenReturn(0L);
+		when(communityRepository.count()).thenReturn(11L);
+		when(communityRepository.countCreatedBetween(any(), any())).thenReturn(1L);
+		when(communityRepository.countPublic()).thenReturn(9L);
+		when(communityRepository.countPrivate()).thenReturn(2L);
+		when(postRepository.countCommunityPosts()).thenReturn(52L);
+		when(postRepository.countCommunityPostsCreatedBetween(any(), any())).thenReturn(4L);
+		when(puzzleRepository.count()).thenReturn(27L);
+		when(puzzleRepository.countCreatedBetween(any(), any())).thenReturn(5L);
+		when(puzzleRepository.countByDifficulty()).thenReturn(List.of(
+				new Object[] { "EASY", 7L },
+				new Object[] { "MEDIUM", 17L },
+				new Object[] { "HARD", 3L }));
+		when(submissionRepository.countAllSubmissions()).thenReturn(66L);
+		when(submissionRepository.countSuccessfulSubmissions()).thenReturn(27L);
+
+		AdminStatisticsDTO result = service.getStatistics(firebaseUser, "2026-11-03", "2026-12-02");
+
+		assertThat(result.range().from()).isEqualTo("2026-11-03");
+		assertThat(result.range().to()).isEqualTo("2026-12-02");
+		assertThat(result.range().timezone()).isEqualTo("Asia/Ho_Chi_Minh");
+		assertThat(result.users().total()).isEqualTo(8L);
+		assertThat(result.users().newInRange()).isEqualTo(2L);
+		assertThat(result.users().active()).isEqualTo(8L);
+		assertThat(result.users().locked()).isZero();
+		assertThat(result.communities().total()).isEqualTo(11L);
+		assertThat(result.communities().newInRange()).isEqualTo(1L);
+		assertThat(result.communities().byVisibility()).containsExactly(
+				new BreakdownItemDTO("PUBLIC", 9L),
+				new BreakdownItemDTO("PRIVATE", 2L));
+		assertThat(result.posts().total()).isEqualTo(52L);
+		assertThat(result.posts().newInRange()).isEqualTo(4L);
+		assertThat(result.puzzles().total()).isEqualTo(27L);
+		assertThat(result.puzzles().newInRange()).isEqualTo(5L);
+		assertThat(result.puzzles().byDifficulty()).containsExactly(
+				new BreakdownItemDTO("EASY", 7L),
+				new BreakdownItemDTO("MEDIUM", 17L),
+				new BreakdownItemDTO("HARD", 3L));
+		assertThat(result.puzzles().submissions().total()).isEqualTo(66L);
+		assertThat(result.puzzles().submissions().successful()).isEqualTo(27L);
+		assertThat(result.puzzles().submissions().successRate()).isEqualTo(0.4091);
+	}
+
+	// Non-admin phải bị chặn trước khi bất kỳ repository nào được gọi.
+	@Test
+	void rejectsNonAdminBeforeQueryingStatistics() {
+		User regularUser = user(9);
+		when(authenticationService.findCurrentUser(firebaseUser)).thenReturn(regularUser);
+
+		assertErrorCode(() -> service.getStatistics(firebaseUser, null, null), ErrorCode.ADMIN_ACCESS_DENIED);
+
+		verifyNoInteractions(userRepository, communityRepository, postRepository, puzzleRepository, submissionRepository);
+	}
+
+	@Test
+	void usesThirtyDayDefaultRangeInVietnamTime() {
+		stubEmptyStatistics();
+
+		AdminStatisticsDTO result = service.getStatistics(firebaseUser, null, null);
+
+		LocalDate today = LocalDate.now(STATISTICS_ZONE);
+		LocalDate expectedFrom = today.minusDays(29);
+		assertThat(result.range().from()).isEqualTo(expectedFrom.toString());
+		assertThat(result.range().to()).isEqualTo(today.toString());
+		assertThat(result.range().timezone()).isEqualTo("Asia/Ho_Chi_Minh");
+
+		Instant expectedStart = expectedFrom.atStartOfDay(STATISTICS_ZONE).toInstant();
+		Instant expectedEndExclusive = today.plusDays(1).atStartOfDay(STATISTICS_ZONE).toInstant();
+		verify(userRepository).countCreatedBetween(expectedStart, expectedEndExclusive);
+		verify(communityRepository).countCreatedBetween(expectedStart, expectedEndExclusive);
+		verify(postRepository).countCommunityPostsCreatedBetween(expectedStart, expectedEndExclusive);
+		verify(puzzleRepository).countCreatedBetween(expectedStart, expectedEndExclusive);
+	}
+
+	@Test
+	void returnsZeroSuccessRateWhenThereAreNoSubmissions() {
+		stubEmptyStatistics();
+
+		AdminStatisticsDTO result = service.getStatistics(firebaseUser, null, null);
+
+		assertThat(result.puzzles().submissions().total()).isZero();
+		assertThat(result.puzzles().submissions().successful()).isZero();
+		assertThat(result.puzzles().submissions().successRate()).isZero();
+		assertThat(result.communities().byVisibility()).containsExactly(
+				new BreakdownItemDTO("PUBLIC", 0L),
+				new BreakdownItemDTO("PRIVATE", 0L));
+		assertThat(result.puzzles().byDifficulty()).containsExactly(
+				new BreakdownItemDTO("EASY", 0L),
+				new BreakdownItemDTO("MEDIUM", 0L),
+				new BreakdownItemDTO("HARD", 0L));
+	}
+
+	@Test
+	void rejectsOnlyOneDateParameter() {
+		assertErrorCode(() -> service.getStatistics(firebaseUser, "2026-12-01", null),
+				ErrorCode.INCOMPLETE_DATE_RANGE);
+	}
+
+	@Test
+	void rejectsInvalidDateFormat() {
+		assertErrorCode(() -> service.getStatistics(firebaseUser, "12/01/2026", "2026-12-02"),
+				ErrorCode.INVALID_DATE_FORMAT);
+	}
+
+	@Test
+	void rejectsFromAfterTo() {
+		assertErrorCode(() -> service.getStatistics(firebaseUser, "2026-12-03", "2026-12-02"),
+				ErrorCode.INVALID_DATE_RANGE);
+	}
+
+	private void stubEmptyStatistics() {
+		when(userRepository.count()).thenReturn(0L);
+		when(userRepository.countCreatedBetween(any(), any())).thenReturn(0L);
+		when(userRepository.countActive()).thenReturn(0L);
+		when(userRepository.countLocked()).thenReturn(0L);
+		when(communityRepository.count()).thenReturn(0L);
+		when(communityRepository.countCreatedBetween(any(), any())).thenReturn(0L);
+		when(communityRepository.countPublic()).thenReturn(0L);
+		when(communityRepository.countPrivate()).thenReturn(0L);
+		when(postRepository.countCommunityPosts()).thenReturn(0L);
+		when(postRepository.countCommunityPostsCreatedBetween(any(), any())).thenReturn(0L);
+		when(puzzleRepository.count()).thenReturn(0L);
+		when(puzzleRepository.countCreatedBetween(any(), any())).thenReturn(0L);
+		when(puzzleRepository.countByDifficulty()).thenReturn(List.of());
+		when(submissionRepository.countAllSubmissions()).thenReturn(0L);
+		when(submissionRepository.countSuccessfulSubmissions()).thenReturn(0L);
+	}
+}
