@@ -14,6 +14,10 @@ describe('HomePage', () => {
     stubs: {
       UserNavbar: { template: '<nav class="user-navbar-stub" />' },
       RouterLink: { template: '<a><slot /></a>' },
+      PuzzleCard: { props: ['title'], template: '<article class="puzzle-card-stub">{{ title }}</article>' },
+      PostCard: { props: ['post'], template: '<article class="post-stub">{{ post.title }}</article>' },
+      ContestCard: { props: ['title'], template: '<article class="challenge-card-stub">{{ title }}</article>' },
+      CommunityCard: { props: ['name'], template: '<article class="community-card-stub">{{ name }}</article>' },
     },
   }
 
@@ -37,6 +41,16 @@ describe('HomePage', () => {
     ])
   })
 
+  it('dùng card thật và đặt contest, community trong carousel', () => {
+    localStorage.setItem('dc-home-mode', 'returning')
+    const wrapper = mount(HomePage, { global: globalStubs })
+
+    expect(wrapper.findAll('.puzzle-card-stub').length).toBeGreaterThan(0)
+    expect(wrapper.findAll('.post-stub').length).toBeGreaterThan(0)
+    expect(wrapper.findAll('.challenge-card-stub').length).toBeGreaterThan(1)
+    expect(wrapper.findAll('.community-card-stub').length).toBeGreaterThan(0)
+  })
+
   it('lọc feed theo tab Puzzles và hỗ trợ phím mũi tên giữa các tab', async () => {
     localStorage.setItem('dc-home-mode', 'returning')
     const wrapper = mount(HomePage, { global: globalStubs })
@@ -45,8 +59,8 @@ describe('HomePage', () => {
     await tabs[0].trigger('keydown', { key: 'ArrowRight' })
 
     expect(tabs[1].attributes('aria-selected')).toBe('true')
-    const cardLabels = wrapper.findAll('article.item .k').map((el) => el.text())
-    expect(cardLabels.length).toBeGreaterThan(0)
-    expect(cardLabels.every((txt) => txt.includes('recommended puzzle'))).toBe(true)
+    expect(wrapper.findAll('.puzzle-card-stub').length).toBeGreaterThan(0)
+    expect(wrapper.findAll('.post-stub')).toHaveLength(0)
+    expect(wrapper.findAll('.challenge-card-stub')).toHaveLength(0)
   })
 })

@@ -1,53 +1,40 @@
 <script setup>
 import { computed, nextTick, onMounted, ref } from 'vue'
-import AppToast from '../../components/common/AppToast.vue'
 import UserNavbar from '../../components/layouts/user/UserNavbar.vue'
-import { useToast } from '../../composables/useToast'
+import CommunityCard from '../../features/community/components/CommunityCard.vue'
+import ContestCard from '../../features/contest/components/ContestCard.vue'
 import HomeFeedCard from '../../features/home/components/HomeFeedCard.vue'
+import HomeCarousel from '../../features/home/components/HomeCarousel.vue'
 import HomeLeftRail from '../../features/home/components/HomeLeftRail.vue'
 import HomeRightRail from '../../features/home/components/HomeRightRail.vue'
 import OnboardingCard from '../../features/home/components/OnboardingCard.vue'
+import { toHomeCommunityCard, toHomeContestCard } from '../../features/home/homeCardMappers'
 import { useHomeFeed } from '../../features/home/useHomeFeed'
-import { FEED_TABS, SAMPLE_ANNOUNCEMENT } from '../../sample/sampleHomeData'
+import { FEED_TABS, SAMPLE_ANNOUNCEMENT, SAMPLE_SUGGESTED_COMMUNITIES } from '../../sample/sampleHomeData'
 import { useAuthStore } from '../../stores/authStore'
 import '../../features/home/homeTokens.css'
 
 const authStore = useAuthStore()
-const { visible: toastVisible, message: toastMessage, actionLabel: toastAction, showToast, triggerAction } = useToast()
 
 const {
   mode,
   filter,
-  isLoadingMore,
+  nowMs,
   announcementVisible,
   onboarding,
-  whyOpen,
-  hiddenItems,
-  likedItems,
-  savedItems,
-  registeredContests,
   followedUsers,
   joinedCommunities,
-  suggestedCommunities,
   isOnboardingActive,
   completedStepsCount,
   showSetupBar,
   selectedLanguageLabels,
   selectedLevelLabel,
   joinedCommunityNames,
-  visibleItems,
-  hasMoreItems,
+  filteredItems,
   startClock,
   setMode,
   setFilter,
-  loadMore,
-  toggleWhy,
-  toggleSave,
-  toggleLike,
-  toggleRegister,
   toggleFollow,
-  hideItem,
-  undoHide,
   toggleJoinCommunity,
   dismissAnnouncement,
   toggleOnboardingLanguage,
@@ -56,14 +43,31 @@ const {
   editOnboardingStep,
   finishOnboardingLater,
   resumeOnboarding,
-  getCountdownParts,
-} = useHomeFeed({ onNotify: showToast })
+} = useHomeFeed()
 
 const greetRef = ref(null)
 const tabRefs = ref([])
 
 const displayName = computed(() => authStore.profile?.name || 'Khoa')
 const isReturning = computed(() => mode.value === 'returning')
+
+const puzzleItems = computed(() => filteredItems.value.filter((item) => item.type === 'puzzle'))
+const postItems = computed(() => filteredItems.value.filter((item) => item.type === 'post'))
+const contestItems = computed(() => filteredItems.value.filter((item) => item.type === 'contest'))
+const peopleItems = computed(() => filteredItems.value.filter((item) => item.type === 'people'))
+
+const communityItems = computed(() =>
+  filter.value === 'all' ? SAMPLE_SUGGESTED_COMMUNITIES : [],
+)
+
+const hasAnyItems = computed(
+  () =>
+    puzzleItems.value.length > 0 ||
+    postItems.value.length > 0 ||
+    contestItems.value.length > 0 ||
+    peopleItems.value.length > 0 ||
+    communityItems.value.length > 0,
+)
 
 const visibleTabs = computed(() =>
   FEED_TABS.filter((tab) => !(mode.value === 'new' && tab.key === 'people')),
@@ -158,7 +162,7 @@ onMounted(() => {
           :completed-count="completedStepsCount"
           :selected-language-labels="selectedLanguageLabels"
           :selected-level-label="selectedLevelLabel"
-          :suggested-communities="suggestedCommunities"
+          :suggested-communities="SAMPLE_SUGGESTED_COMMUNITIES"
           :joined-communities="joinedCommunities"
           :joined-community-names="joinedCommunityNames"
           @toggle-language="toggleOnboardingLanguage"
@@ -219,45 +223,69 @@ onMounted(() => {
             </button>
           </div>
 
-          <!-- Danh sách thẻ feed -->
-          <div class="feed" role="feed" :aria-busy="isLoadingMore">
-            <template v-if="visibleItems.length">
+          <div class="feed" role="feed">
+            <section v-if="puzzleItems.length" class="feed-section">
+              <div class="section-head">
+                <h2>{{ isReturning ? 'Recommended puzzles' : 'Starter puzzles' }}</h2>
+                <span class="section-count">{{ puzzleItems.length }}</span>
+              </div>
+              <HomeFeedCard v-for="item in puzzleItems" :key="item.id" :item="item" />
+            </section>
+
+            <section v-if="postItems.length" class="feed-section">
+              <div class="section-head">
+                <h2>From your communities</h2>
+                <span class="section-count">{{ postItems.length }}</span>
+              </div>
+              <HomeFeedCard v-for="item in postItems" :key="item.id" :item="item" />
+            </section>
+
+            <section v-if="contestItems.length" class="feed-section">
+              <div class="section-head">
+                <h2>Upcoming contests</h2>
+                <span class="section-count">{{ contestItems.length }}</span>
+              </div>
+              <HomeCarousel aria-label="Upcoming contests">
+                <ContestCard
+                  v-for="item in contestItems"
+                  :key="item.id"
+                  v-bind="toHomeContestCard(item, nowMs)"
+                />
+              </HomeCarousel>
+            </section>
+
+            <section v-if="peopleItems.length" class="feed-section">
+              <div class="section-head">
+                <h2>People to follow</h2>
+                <span class="section-count">{{ peopleItems.length }}</span>
+              </div>
               <HomeFeedCard
-                v-for="item in visibleItems"
+                v-for="item in peopleItems"
                 :key="item.id"
                 :item="item"
-                :is-hidden="Boolean(hiddenItems[item.id])"
-                :is-why-open="Boolean(whyOpen[item.id])"
-                :is-saved="Boolean(savedItems[item.id])"
-                :is-liked="Boolean(likedItems[item.id])"
-                :is-registered="Boolean(registeredContests[item.id])"
                 :followed-users="followedUsers"
-                :countdown-parts="item.type === 'contest' ? getCountdownParts(item.starts) : []"
-                @toggle-why="toggleWhy"
-                @toggle-save="toggleSave"
-                @toggle-like="toggleLike"
-                @toggle-register="toggleRegister"
                 @toggle-follow="toggleFollow"
-                @hide="hideItem"
-                @undo-hide="undoHide"
               />
-            </template>
-            <p v-else class="empty">
+            </section>
+
+            <section v-if="communityItems.length" class="feed-section">
+              <div class="section-head">
+                <h2>Communities for you</h2>
+                <span class="section-count">{{ communityItems.length }}</span>
+              </div>
+              <HomeCarousel aria-label="Suggested communities">
+                <CommunityCard
+                  v-for="community in communityItems"
+                  :key="community.name"
+                  v-bind="toHomeCommunityCard(community, joinedCommunities[community.name])"
+                  @toggle-join="toggleJoinCommunity"
+                />
+              </HomeCarousel>
+            </section>
+
+            <p v-if="!hasAnyItems" class="empty">
               Nothing here yet. Solve a few puzzles or join a community and this tab fills up.
             </p>
-
-            <!-- Skeleton khi đang tải thêm -->
-            <div v-if="isLoadingMore" class="skel" aria-hidden="true">
-              <i style="width: 30%" />
-              <i style="width: 70%" />
-              <i style="width: 55%" />
-            </div>
-          </div>
-
-          <div v-if="hasMoreItems" class="more">
-            <button class="btn" type="button" :disabled="isLoadingMore" @click="loadMore">
-              Show more
-            </button>
           </div>
         </div>
       </main>
@@ -266,8 +294,8 @@ onMounted(() => {
       <HomeRightRail
         v-if="!isOnboardingActive"
         :is-returning="isReturning"
-        :registered-contests="registeredContests"
-        :suggested-communities="suggestedCommunities"
+        :registered-contests="{}"
+        :suggested-communities="SAMPLE_SUGGESTED_COMMUNITIES"
         :joined-communities="joinedCommunities"
         @toggle-join="toggleJoinCommunity"
       />
@@ -281,13 +309,6 @@ onMounted(() => {
         Returning
       </button>
     </div>
-
-    <AppToast
-      :visible="toastVisible"
-      :message="toastMessage"
-      :action-label="toastAction"
-      @action="triggerAction"
-    />
   </div>
 </template>
 
@@ -310,6 +331,10 @@ onMounted(() => {
 .wrap.nol {
   grid-template-columns: minmax(0, 1fr) 300px;
   max-width: 1040px;
+}
+
+main {
+  min-width: 0;
 }
 
 .hello {
@@ -437,37 +462,37 @@ onMounted(() => {
 
 .feed {
   display: grid;
+  min-width: 0;
+  gap: var(--s-6);
+}
+
+.feed-section {
+  display: grid;
+  min-width: 0;
   gap: var(--s-3);
 }
 
-.skel {
-  background: var(--s1);
-  border: 1px solid var(--line);
-  border-radius: var(--r);
-  padding: var(--s-4) var(--s-5);
-  display: grid;
-  gap: 10px;
+.feed-section > * {
+  min-width: 0;
+  max-width: 100%;
 }
 
-.skel i {
-  display: block;
-  height: 10px;
-  border-radius: 5px;
-  background: linear-gradient(90deg, var(--s2), var(--s3), var(--s2));
-  background-size: 200% 100%;
-  animation: sh 1.2s linear infinite;
-}
-
-@keyframes sh {
-  to {
-    background-position: -200% 0;
-  }
-}
-
-.more {
+.section-head {
   display: flex;
-  justify-content: center;
-  margin-top: var(--s-4);
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--s-3);
+}
+
+.section-head h2 {
+  font: 500 var(--t-lg) / 1.3 var(--f-head);
+  letter-spacing: -0.01em;
+}
+
+.section-count {
+  color: var(--tx2);
+  font: 400 var(--t-xs) var(--f-mono);
+  font-variant-numeric: tabular-nums;
 }
 
 .empty {
