@@ -5,6 +5,7 @@ export const router = createRouter({
   history: createWebHistory(),
   routes: [
     { path: '/', component: () => import('../pages/guest/LandingPage.vue') },
+    { path: '/home', name: 'home', component: () => import('../pages/user/HomePage.vue'), meta: { requiresAuth: true } },
     { path: '/login', component: () => import('../pages/guest/LoginPage.vue'), meta: { guestOnly: true } },
     { path: '/puzzles', name: 'puzzles', component: () => import('../pages/user/PuzzlePage.vue'), meta: { requiresAuth: true } },
     { path: '/puzzles/new', redirect: '/communities' },
