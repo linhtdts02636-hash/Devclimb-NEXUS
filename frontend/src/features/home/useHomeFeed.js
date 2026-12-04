@@ -275,6 +275,7 @@ export function useHomeFeed({ initialMode = null, onNotify = null } = {}) {
     filter,
     shown,
     isLoadingMore,
+    nowMs,
     announcementVisible,
     onboarding,
     whyOpen,

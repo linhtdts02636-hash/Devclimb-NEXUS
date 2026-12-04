@@ -4,7 +4,7 @@ import { createPinia, setActivePinia } from 'pinia'
 import { beforeEach, describe, expect, it } from 'vitest'
 import HomePage from '../HomePage.vue'
 
-describe('HomePage', () => {
+describe('HomePage recommendation prototype', () => {
   beforeEach(() => {
     localStorage.clear()
     setActivePinia(createPinia())
@@ -16,23 +16,18 @@ describe('HomePage', () => {
       RouterLink: { template: '<a><slot /></a>' },
       PuzzleCard: { props: ['title'], template: '<article class="puzzle-card-stub">{{ title }}</article>' },
       PostCard: { props: ['post'], template: '<article class="post-stub">{{ post.title }}</article>' },
-      ContestCard: { props: ['title'], template: '<article class="challenge-card-stub">{{ title }}</article>' },
       CommunityCard: { props: ['name'], template: '<article class="community-card-stub">{{ name }}</article>' },
     },
   }
 
-  it('hiển thị thẻ onboarding cho người dùng mới và chuyển được sang chế độ Returning', async () => {
+  it('renders the recommendation batch with the existing card components', () => {
     const wrapper = mount(HomePage, { global: globalStubs })
 
-    expect(wrapper.find('.onb').exists()).toBe(true)
-    expect(wrapper.text()).toContain('Welcome to DevClimb')
-
-    // Bấm nút preview "Returning" để chuyển sang giao diện feed đầy đủ.
-    const previewButtons = wrapper.findAll('.prev button')
-    await previewButtons[1].trigger('click')
-
-    expect(wrapper.find('.onb').exists()).toBe(false)
-    expect(wrapper.findAll('.ftab').map((b) => b.text())).toEqual([
+    expect(wrapper.findAll('.puzzle-card-stub').length).toBe(4)
+    expect(wrapper.findAll('.post-stub').length).toBe(4)
+    expect(wrapper.findAll('.community-card-stub').length).toBe(2)
+    expect(wrapper.find('.people-card').exists()).toBe(true)
+    expect(wrapper.findAll('.ftab').map((button) => button.text())).toEqual([
       'For you',
       'Puzzles',
       'Posts',
@@ -41,26 +36,26 @@ describe('HomePage', () => {
     ])
   })
 
-  it('dùng card thật và đặt contest, community trong carousel', () => {
-    localStorage.setItem('dc-home-mode', 'returning')
+  it('filters the recommendation batch by tab', async () => {
     const wrapper = mount(HomePage, { global: globalStubs })
-
-    expect(wrapper.findAll('.puzzle-card-stub').length).toBeGreaterThan(0)
-    expect(wrapper.findAll('.post-stub').length).toBeGreaterThan(0)
-    expect(wrapper.findAll('.challenge-card-stub').length).toBeGreaterThan(1)
-    expect(wrapper.findAll('.community-card-stub').length).toBeGreaterThan(0)
-  })
-
-  it('lọc feed theo tab Puzzles và hỗ trợ phím mũi tên giữa các tab', async () => {
-    localStorage.setItem('dc-home-mode', 'returning')
-    const wrapper = mount(HomePage, { global: globalStubs })
-
     const tabs = wrapper.findAll('.ftab')
-    await tabs[0].trigger('keydown', { key: 'ArrowRight' })
+
+    await tabs[1].trigger('click')
 
     expect(tabs[1].attributes('aria-selected')).toBe('true')
-    expect(wrapper.findAll('.puzzle-card-stub').length).toBeGreaterThan(0)
+    expect(wrapper.findAll('.puzzle-card-stub').length).toBe(4)
     expect(wrapper.findAll('.post-stub')).toHaveLength(0)
-    expect(wrapper.findAll('.challenge-card-stub')).toHaveLength(0)
+    expect(wrapper.findAll('.community-card-stub')).toHaveLength(0)
+  })
+
+  it('opens the clear-glass inspector', async () => {
+    const wrapper = mount(HomePage, { global: globalStubs })
+    const inspectorButton = wrapper.findAll('button').find((button) => button.text() === 'Clear glass')
+
+    expect(inspectorButton).toBeTruthy()
+    await inspectorButton.trigger('click')
+
+    expect(wrapper.find('.glass').exists()).toBe(true)
+    expect(wrapper.text()).toContain('Recommendation inspection')
   })
 })

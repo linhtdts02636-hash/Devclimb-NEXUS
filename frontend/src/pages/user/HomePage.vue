@@ -1,106 +1,89 @@
 <script setup>
-import { computed, nextTick, onMounted, ref } from 'vue'
+import { computed, nextTick, onMounted, ref, watch } from 'vue'
 import UserNavbar from '../../components/layouts/user/UserNavbar.vue'
 import CommunityCard from '../../features/community/components/CommunityCard.vue'
-import ContestCard from '../../features/contest/components/ContestCard.vue'
 import HomeFeedCard from '../../features/home/components/HomeFeedCard.vue'
 import HomeCarousel from '../../features/home/components/HomeCarousel.vue'
 import HomeLeftRail from '../../features/home/components/HomeLeftRail.vue'
 import HomeRightRail from '../../features/home/components/HomeRightRail.vue'
-import OnboardingCard from '../../features/home/components/OnboardingCard.vue'
-import { toHomeCommunityCard, toHomeContestCard } from '../../features/home/homeCardMappers'
+import RecommendationControls from '../../features/home/components/RecommendationControls.vue'
+import RecommendationInspector from '../../features/home/components/RecommendationInspector.vue'
+import {
+  toCommunityFeedItem,
+  toPeopleFeedItem,
+  toPostFeedItem,
+  toPuzzleFeedItem,
+} from '../../features/home/recommendation/recommendationMappers'
+import { useRecommendation } from '../../features/home/recommendation/useRecommendation'
 import { useHomeFeed } from '../../features/home/useHomeFeed'
-import { FEED_TABS, SAMPLE_ANNOUNCEMENT, SAMPLE_SUGGESTED_COMMUNITIES } from '../../sample/sampleHomeData'
+import { FEED_TABS } from '../../sample/sampleHomeData'
 import { useAuthStore } from '../../stores/authStore'
 import '../../features/home/homeTokens.css'
 
 const authStore = useAuthStore()
+const { filter, nowMs, startClock, setFilter } = useHomeFeed({ initialMode: 'returning' })
 
+const recommendation = useRecommendation({ nowMs: nowMs.value })
 const {
-  mode,
-  filter,
-  nowMs,
-  announcementVisible,
-  onboarding,
-  followedUsers,
-  joinedCommunities,
-  isOnboardingActive,
-  completedStepsCount,
-  showSetupBar,
-  selectedLanguageLabels,
-  selectedLevelLabel,
-  joinedCommunityNames,
-  filteredItems,
-  startClock,
-  setMode,
-  setFilter,
-  toggleFollow,
-  toggleJoinCommunity,
-  dismissAnnouncement,
-  toggleOnboardingLanguage,
-  setOnboardingLevel,
-  completeOnboardingStep,
-  editOnboardingStep,
-  finishOnboardingLater,
-  resumeOnboarding,
-} = useHomeFeed()
-
+  profiles,
+  activeSeed,
+  profileId,
+  activeProfile,
+  groups,
+  trace,
+  requestNumber,
+  exhausted,
+  setProfile,
+  setSeed,
+  setNow,
+  restart,
+  nextBatch,
+} = recommendation
+const inspectorOpen = ref(false)
 const greetRef = ref(null)
 const tabRefs = ref([])
 
+watch(nowMs, (value) => {
+  setNow(value)
+})
+
 const displayName = computed(() => authStore.profile?.name || 'Khoa')
-const isReturning = computed(() => mode.value === 'returning')
-
-const puzzleItems = computed(() => filteredItems.value.filter((item) => item.type === 'puzzle'))
-const postItems = computed(() => filteredItems.value.filter((item) => item.type === 'post'))
-const contestItems = computed(() => filteredItems.value.filter((item) => item.type === 'contest'))
-const peopleItems = computed(() => filteredItems.value.filter((item) => item.type === 'people'))
-
+const puzzleItems = computed(() =>
+  groups.value.puzzle.map((entry) => toPuzzleFeedItem(entry, nowMs.value)).filter(Boolean),
+)
+const postItems = computed(() =>
+  groups.value.post.map((entry) => toPostFeedItem(entry, nowMs.value)).filter(Boolean),
+)
 const communityItems = computed(() =>
-  filter.value === 'all' ? SAMPLE_SUGGESTED_COMMUNITIES : [],
+  groups.value.community.map((entry) => toCommunityFeedItem(entry)).filter(Boolean),
 )
+const peopleItem = computed(() => toPeopleFeedItem(groups.value.user))
 
-const hasAnyItems = computed(
-  () =>
-    puzzleItems.value.length > 0 ||
-    postItems.value.length > 0 ||
-    contestItems.value.length > 0 ||
-    peopleItems.value.length > 0 ||
-    communityItems.value.length > 0,
-)
+const showPuzzles = computed(() => filter.value === 'all' || filter.value === 'puzzle')
+const showPosts = computed(() => filter.value === 'all' || filter.value === 'post')
+const showPeople = computed(() => filter.value === 'all' || filter.value === 'people')
+const showCommunities = computed(() => filter.value === 'all' || filter.value === 'community')
+const visibleSectionCount = computed(() => {
+  let count = 0
+  if (showPuzzles.value && puzzleItems.value.length) count += 1
+  if (showPosts.value && postItems.value.length) count += 1
+  if (showPeople.value && peopleItem.value) count += 1
+  if (showCommunities.value && communityItems.value.length) count += 1
+  return count
+})
 
-const visibleTabs = computed(() =>
-  FEED_TABS.filter((tab) => !(mode.value === 'new' && tab.key === 'people')),
-)
-
+const visibleTabs = computed(() => FEED_TABS)
 const greetingLead = computed(() => {
-  if (mode.value === 'new') {
-    return isOnboardingActive.value ? 'Welcome to DevClimb' : 'Welcome'
-  }
   const hour = new Date().getHours()
   if (hour < 12) return 'Good morning'
   if (hour < 18) return 'Good afternoon'
   return 'Good evening'
 })
 
-const greetingSub = computed(() => {
-  if (isReturning.value) {
-    return 'Picked for you from your solves, your communities and what is coming up.'
-  }
-  if (isOnboardingActive.value) {
-    return 'Three quick steps, about two minutes. You can skip any of them.'
-  }
-  if (selectedLanguageLabels.value.length) {
-    return `Based on ${selectedLanguageLabels.value.join(', ')} · ${selectedLevelLabel.value}. Your feed learns from what you solve.`
-  }
-  return 'A gentle start. Your feed learns from what you solve.'
-})
-
-const layoutClass = computed(() => {
-  if (isOnboardingActive.value) return 'solo'
-  if (mode.value === 'new') return 'nol'
-  return ''
-})
+const greetingSub = computed(
+  () =>
+    `${activeProfile.value.short} profile · seed ${activeSeed.value} · ${requestNumber.value === 0 ? 'starting session' : `batch ${requestNumber.value}`}.`,
+)
 
 function setTabRef(index, el) {
   if (el) {
@@ -119,35 +102,18 @@ function handleTabKeydown(event, currentIndex) {
   })
 }
 
-function handleSkipOnboarding() {
-  finishOnboardingLater()
-  nextTick(() => {
-    greetRef.value?.focus()
-  })
-}
-
-function handleDismissAnnouncement() {
-  dismissAnnouncement()
-  const activeIdx = visibleTabs.value.findIndex((t) => t.key === filter.value)
-  nextTick(() => {
-    tabRefs.value[Math.max(0, activeIdx)]?.focus()
-  })
-}
-
 onMounted(() => {
   startClock()
 })
 </script>
 
 <template>
-  <div class="home-page" :data-mode="mode">
+  <div class="home-page">
     <UserNavbar />
 
-    <div class="wrap" :class="layoutClass">
-      <!-- Cột trái chỉ hiển thị với người dùng quay lại -->
-      <HomeLeftRail v-if="isReturning" />
+    <div class="wrap">
+      <HomeLeftRail />
 
-      <!-- Cột giữa: Lời chào + Onboarding hoặc Feed gợi ý -->
       <main>
         <div class="hello">
           <h1 ref="greetRef" tabindex="-1">
@@ -156,56 +122,7 @@ onMounted(() => {
           <p>{{ greetingSub }}</p>
         </div>
 
-        <OnboardingCard
-          v-if="isOnboardingActive"
-          :onboarding="onboarding"
-          :completed-count="completedStepsCount"
-          :selected-language-labels="selectedLanguageLabels"
-          :selected-level-label="selectedLevelLabel"
-          :suggested-communities="SAMPLE_SUGGESTED_COMMUNITIES"
-          :joined-communities="joinedCommunities"
-          :joined-community-names="joinedCommunityNames"
-          @toggle-language="toggleOnboardingLanguage"
-          @set-level="setOnboardingLevel"
-          @complete-step="completeOnboardingStep"
-          @edit-step="editOnboardingStep"
-          @toggle-join="toggleJoinCommunity"
-          @skip="handleSkipOnboarding"
-        />
-
-        <div v-else class="feed-wrap">
-          <!-- Thanh nhắc hoàn tất setup khi người dùng mới đã bỏ qua -->
-          <div v-if="showSetupBar" class="setupbar">
-            <span class="setup-txt">
-              Finish setting up · {{ completedStepsCount }} of 3 done
-              <span class="prog" role="img" :aria-label="`${completedStepsCount} of 3 steps done`">
-                <i v-for="n in 3" :key="n" :class="{ on: onboarding[`d${n}`] }" />
-              </span>
-            </span>
-            <button class="btn sm" type="button" @click="resumeOnboarding">Continue setup</button>
-          </div>
-
-          <!-- Thông báo nền tảng cho người dùng quay lại -->
-          <div v-if="isReturning && announcementVisible" class="ann" role="note">
-            <svg class="i" viewBox="0 0 24 24" aria-hidden="true">
-              <path d="M3 11v2a1 1 0 0 0 1 1h2l5 4V6L6 10H4a1 1 0 0 0-1 1zM16 8a5 5 0 0 1 0 8" />
-            </svg>
-            <div>
-              <b>{{ SAMPLE_ANNOUNCEMENT.title }}</b> {{ SAMPLE_ANNOUNCEMENT.body }}
-            </div>
-            <button
-              class="btn ghost icon"
-              type="button"
-              aria-label="Dismiss announcement"
-              @click="handleDismissAnnouncement"
-            >
-              <svg class="i" viewBox="0 0 24 24" aria-hidden="true">
-                <path d="M6 6l12 12M18 6 6 18" />
-              </svg>
-            </button>
-          </div>
-
-          <!-- Thanh tab lọc feed theo chủ đề -->
+        <div class="feed-wrap">
           <div class="ftabs" role="tablist" aria-label="Feed filter">
             <button
               v-for="(tab, index) in visibleTabs"
@@ -224,91 +141,74 @@ onMounted(() => {
           </div>
 
           <div class="feed" role="feed">
-            <section v-if="puzzleItems.length" class="feed-section">
+            <section v-if="showPuzzles && puzzleItems.length" class="feed-section">
               <div class="section-head">
-                <h2>{{ isReturning ? 'Recommended puzzles' : 'Starter puzzles' }}</h2>
+                <h2>Recommended puzzles</h2>
                 <span class="section-count">{{ puzzleItems.length }}</span>
               </div>
               <HomeFeedCard v-for="item in puzzleItems" :key="item.id" :item="item" />
             </section>
 
-            <section v-if="postItems.length" class="feed-section">
+            <section v-if="showPosts && postItems.length" class="feed-section">
               <div class="section-head">
-                <h2>From your communities</h2>
+                <h2>Recommended posts</h2>
                 <span class="section-count">{{ postItems.length }}</span>
               </div>
               <HomeFeedCard v-for="item in postItems" :key="item.id" :item="item" />
             </section>
 
-            <section v-if="contestItems.length" class="feed-section">
-              <div class="section-head">
-                <h2>Upcoming contests</h2>
-                <span class="section-count">{{ contestItems.length }}</span>
-              </div>
-              <HomeCarousel aria-label="Upcoming contests">
-                <ContestCard
-                  v-for="item in contestItems"
-                  :key="item.id"
-                  v-bind="toHomeContestCard(item, nowMs)"
-                />
-              </HomeCarousel>
-            </section>
-
-            <section v-if="peopleItems.length" class="feed-section">
+            <section v-if="showPeople && peopleItem" class="feed-section">
               <div class="section-head">
                 <h2>People to follow</h2>
-                <span class="section-count">{{ peopleItems.length }}</span>
+                <span class="section-count">{{ peopleItem.people.length }}</span>
               </div>
-              <HomeFeedCard
-                v-for="item in peopleItems"
-                :key="item.id"
-                :item="item"
-                :followed-users="followedUsers"
-                @toggle-follow="toggleFollow"
-              />
+              <HomeFeedCard :item="peopleItem" />
             </section>
 
-            <section v-if="communityItems.length" class="feed-section">
+            <section v-if="showCommunities && communityItems.length" class="feed-section">
               <div class="section-head">
                 <h2>Communities for you</h2>
                 <span class="section-count">{{ communityItems.length }}</span>
               </div>
-              <HomeCarousel aria-label="Suggested communities">
+              <HomeCarousel aria-label="Recommended communities">
                 <CommunityCard
                   v-for="community in communityItems"
-                  :key="community.name"
-                  v-bind="toHomeCommunityCard(community, joinedCommunities[community.name])"
-                  @toggle-join="toggleJoinCommunity"
+                  :key="community.id"
+                  v-bind="community"
                 />
               </HomeCarousel>
             </section>
 
-            <p v-if="!hasAnyItems" class="empty">
-              Nothing here yet. Solve a few puzzles or join a community and this tab fills up.
+            <p v-if="visibleSectionCount === 0" class="empty">
+              This filter has no recommendation entries in the current batch.
             </p>
           </div>
+
+          <RecommendationInspector v-if="inspectorOpen" :trace="trace" />
         </div>
       </main>
 
-      <!-- Cột phải ẩn khi đang trong thẻ onboarding -->
       <HomeRightRail
-        v-if="!isOnboardingActive"
-        :is-returning="isReturning"
+        :is-returning="true"
         :registered-contests="{}"
-        :suggested-communities="SAMPLE_SUGGESTED_COMMUNITIES"
-        :joined-communities="joinedCommunities"
-        @toggle-join="toggleJoinCommunity"
+        :suggested-communities="[]"
+        :joined-communities="{}"
       />
     </div>
 
-    <!-- Bộ chuyển xem trước 2 trạng thái (New user / Returning) -->
-    <div class="prev" role="group" aria-label="Design preview: who is viewing">
-      <span>preview as</span>
-      <button type="button" :aria-pressed="mode === 'new'" @click="setMode('new')">New user</button>
-      <button type="button" :aria-pressed="mode === 'returning'" @click="setMode('returning')">
-        Returning
-      </button>
-    </div>
+    <RecommendationControls
+      :profiles="profiles"
+      :profile-id="profileId"
+      :seed="activeSeed"
+      :request-number="requestNumber"
+      :exhausted="exhausted"
+      :inspector-open="inspectorOpen"
+      @profile-change="setProfile"
+      @seed-change="setSeed"
+      @new-session="restart"
+      @next-batch="nextBatch"
+      @toggle-inspector="inspectorOpen = !inspectorOpen"
+    />
   </div>
 </template>
 
