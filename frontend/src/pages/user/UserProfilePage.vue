@@ -13,7 +13,7 @@ import { toPuzzleCard } from '../../features/puzzle/puzzleMapper'
 import EditProfileModal from '../../features/user/components/EditProfileModal.vue'
 import ProfileAchievementsCarousel from '../../features/user/components/ProfileAchievementsCarousel.vue'
 import ProfileBreakdownChart from '../../features/user/components/ProfileBreakdownChart.vue'
-import ProfileTagsChart from '../../features/user/components/ProfileTagsChart.vue'
+import TagList from '../../components/common/TagList.vue'
 import {
   fetchUserContests,
   fetchUserOverview,
@@ -607,7 +607,7 @@ watch(() => route.params.id, loadProfile, { immediate: true })
               :languages="overview.languages"
               :difficulties="overview.difficulties"
             />
-            <ProfileTagsChart :tags="overview.mostSolvedTags" />
+            <TagList :tags="overview.mostSolvedTags" empty-text="No solved tags yet." />
             <ProfileAchievementsCarousel :achievements="formattedAchievements" />
           </aside>
         </div>

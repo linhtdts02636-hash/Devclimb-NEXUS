@@ -1,6 +1,6 @@
 <script setup>
 import PostCard from '../../../components/common/PostCard.vue'
-import CommunityCard from '../../community/components/CommunityCard.vue'
+import PrototypeCommunityCard from '../../community/components/PrototypeCommunityCard.vue'
 import ContestCard from '../../contest/components/ContestCard.vue'
 import PuzzleCard from '../../puzzle/components/PuzzleCard.vue'
 import {
@@ -29,7 +29,7 @@ const communityProps = () => toHomeCommunityCard(props.item, props.isJoined)
   <PuzzleCard v-if="item.type === 'puzzle'" v-bind="puzzleProps()" />
   <PostCard v-else-if="item.type === 'post'" :post="postProps()" />
   <ContestCard v-else-if="item.type === 'contest'" v-bind="contestProps()" />
-  <CommunityCard
+  <PrototypeCommunityCard
     v-else-if="item.type === 'community'"
     v-bind="communityProps()"
     @toggle-join="emit('toggle-join', item.name)"

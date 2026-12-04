@@ -3,21 +3,32 @@ import { computed } from 'vue'
 
 const props = defineProps({
   tags: { type: Array, default: () => [] },
+  title: { type: String, default: 'Most Solved Tags' },
+  subtitle: { type: String, default: '' },
+  emptyText: { type: String, default: 'No tags yet.' },
+  limit: { type: Number, default: 15 },
+  compact: { type: Boolean, default: false },
 })
 
+// Sắp xếp thẻ theo số lượng giảm dần và giới hạn số lượng hiển thị.
 const sortedTags = computed(() =>
   [...props.tags]
     .sort((a, b) => Number(b.count || 0) - Number(a.count || 0))
-    .slice(0, 15),
+    .slice(0, props.limit),
 )
+
+const resolvedSubtitle = computed(() => {
+  if (props.subtitle) return props.subtitle
+  return `Top ${sortedTags.value.length} topics`
+})
 </script>
 
 <template>
-  <section class="tags-card">
+  <section class="tags-card" :class="{ compact }">
     <header class="card-head">
       <div>
-        <h2 class="card-title">Most Solved Tags</h2>
-        <p class="card-sub">Top {{ sortedTags.length }} topics</p>
+        <h2 class="card-title">{{ title }}</h2>
+        <p v-if="!compact || subtitle" class="card-sub">{{ resolvedSubtitle }}</p>
       </div>
     </header>
 
@@ -28,7 +39,7 @@ const sortedTags = computed(() =>
       </li>
     </ul>
 
-    <p v-else class="empty">No solved tags yet.</p>
+    <p v-else class="empty">{{ emptyText }}</p>
   </section>
 </template>
 
@@ -40,6 +51,10 @@ const sortedTags = computed(() =>
   border-radius: var(--r);
 }
 
+.tags-card.compact {
+  padding: var(--s-3);
+}
+
 .card-head {
   display: flex;
   align-items: center;
@@ -49,9 +64,17 @@ const sortedTags = computed(() =>
   border-bottom: 1px solid var(--line);
 }
 
+.tags-card.compact .card-head {
+  padding-bottom: var(--s-2);
+}
+
 .card-title {
   font: 500 var(--t-md) / 1.2 var(--f-head);
   letter-spacing: -0.01em;
+}
+
+.tags-card.compact .card-title {
+  font-size: var(--t-sm);
 }
 
 .card-sub {
@@ -69,6 +92,11 @@ const sortedTags = computed(() =>
   list-style: none;
 }
 
+.tags-card.compact .tag-list {
+  gap: 6px;
+  margin-top: var(--s-2);
+}
+
 .tag-pill {
   display: inline-flex;
   align-items: center;
@@ -78,6 +106,10 @@ const sortedTags = computed(() =>
   background: var(--s2);
   border: 1px solid var(--line);
   font: 400 var(--t-xs) var(--f-mono);
+}
+
+.tags-card.compact .tag-pill {
+  padding: 2px 8px;
 }
 
 .tag-name {

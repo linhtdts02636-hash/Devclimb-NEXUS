@@ -1,110 +1,13 @@
 <script setup>
-import { computed, nextTick, onMounted, ref, watch } from 'vue'
+import { computed } from 'vue'
 import UserNavbar from '../../components/layouts/user/UserNavbar.vue'
-import CommunityCard from '../../features/community/components/CommunityCard.vue'
-import HomeFeedCard from '../../features/home/components/HomeFeedCard.vue'
-import HomeCarousel from '../../features/home/components/HomeCarousel.vue'
-import HomeLeftRail from '../../features/home/components/HomeLeftRail.vue'
+import CommunitySidebar from '../../features/community/components/CommunitySidebar.vue'
+import HomeGreeting from '../../features/home/components/HomeGreeting.vue'
 import HomeRightRail from '../../features/home/components/HomeRightRail.vue'
-import RecommendationControls from '../../features/home/components/RecommendationControls.vue'
-import RecommendationInspector from '../../features/home/components/RecommendationInspector.vue'
-import {
-  toCommunityFeedItem,
-  toPeopleFeedItem,
-  toPostFeedItem,
-  toPuzzleFeedItem,
-} from '../../features/home/recommendation/recommendationMappers'
-import { useRecommendation } from '../../features/home/recommendation/useRecommendation'
-import { useHomeFeed } from '../../features/home/useHomeFeed'
-import { FEED_TABS } from '../../sample/sampleHomeData'
 import { useAuthStore } from '../../stores/authStore'
-import '../../features/home/homeTokens.css'
 
 const authStore = useAuthStore()
-const { filter, nowMs, startClock, setFilter } = useHomeFeed({ initialMode: 'returning' })
-
-const recommendation = useRecommendation({ nowMs: nowMs.value })
-const {
-  profiles,
-  activeSeed,
-  profileId,
-  activeProfile,
-  groups,
-  trace,
-  requestNumber,
-  exhausted,
-  setProfile,
-  setSeed,
-  setNow,
-  restart,
-  nextBatch,
-} = recommendation
-const inspectorOpen = ref(false)
-const greetRef = ref(null)
-const tabRefs = ref([])
-
-watch(nowMs, (value) => {
-  setNow(value)
-})
-
 const displayName = computed(() => authStore.profile?.name || 'Khoa')
-const puzzleItems = computed(() =>
-  groups.value.puzzle.map((entry) => toPuzzleFeedItem(entry, nowMs.value)).filter(Boolean),
-)
-const postItems = computed(() =>
-  groups.value.post.map((entry) => toPostFeedItem(entry, nowMs.value)).filter(Boolean),
-)
-const communityItems = computed(() =>
-  groups.value.community.map((entry) => toCommunityFeedItem(entry)).filter(Boolean),
-)
-const peopleItem = computed(() => toPeopleFeedItem(groups.value.user))
-
-const showPuzzles = computed(() => filter.value === 'all' || filter.value === 'puzzle')
-const showPosts = computed(() => filter.value === 'all' || filter.value === 'post')
-const showPeople = computed(() => filter.value === 'all' || filter.value === 'people')
-const showCommunities = computed(() => filter.value === 'all' || filter.value === 'community')
-const visibleSectionCount = computed(() => {
-  let count = 0
-  if (showPuzzles.value && puzzleItems.value.length) count += 1
-  if (showPosts.value && postItems.value.length) count += 1
-  if (showPeople.value && peopleItem.value) count += 1
-  if (showCommunities.value && communityItems.value.length) count += 1
-  return count
-})
-
-const visibleTabs = computed(() => FEED_TABS)
-const greetingLead = computed(() => {
-  const hour = new Date().getHours()
-  if (hour < 12) return 'Good morning'
-  if (hour < 18) return 'Good afternoon'
-  return 'Good evening'
-})
-
-const greetingSub = computed(
-  () =>
-    `${activeProfile.value.short} profile · seed ${activeSeed.value} · ${requestNumber.value === 0 ? 'starting session' : `batch ${requestNumber.value}`}.`,
-)
-
-function setTabRef(index, el) {
-  if (el) {
-    tabRefs.value[index] = el
-  }
-}
-
-function handleTabKeydown(event, currentIndex) {
-  if (event.key !== 'ArrowRight' && event.key !== 'ArrowLeft') return
-  event.preventDefault()
-  const count = visibleTabs.value.length
-  const nextIndex = (currentIndex + (event.key === 'ArrowRight' ? 1 : -1) + count) % count
-  setFilter(visibleTabs.value[nextIndex].key)
-  nextTick(() => {
-    tabRefs.value[nextIndex]?.focus()
-  })
-}
-
-onMounted(() => {
-  startClock()
-})
 </script>
 
 <template>
@@ -112,79 +15,16 @@ onMounted(() => {
     <UserNavbar />
 
     <div class="wrap">
-      <HomeLeftRail />
+      <CommunitySidebar class="left-rail" />
 
       <main>
-        <div class="hello">
-          <h1 ref="greetRef" tabindex="-1">
-            {{ greetingLead }}, <span>{{ displayName }}</span>
-          </h1>
-          <p>{{ greetingSub }}</p>
-        </div>
+        <HomeGreeting :display-name="displayName" />
 
         <div class="feed-wrap">
-          <div class="ftabs" role="tablist" aria-label="Feed filter">
-            <button
-              v-for="(tab, index) in visibleTabs"
-              :key="tab.key"
-              :ref="(el) => setTabRef(index, el)"
-              class="ftab"
-              role="tab"
-              type="button"
-              :aria-selected="filter === tab.key"
-              :tabindex="filter === tab.key ? 0 : -1"
-              @click="setFilter(tab.key)"
-              @keydown="handleTabKeydown($event, index)"
-            >
-              {{ tab.label }}
-            </button>
-          </div>
-
+          <!-- Khu vực feed trống chờ kết nối API thật từ backend. -->
           <div class="feed" role="feed">
-            <section v-if="showPuzzles && puzzleItems.length" class="feed-section">
-              <div class="section-head">
-                <h2>Recommended puzzles</h2>
-                <span class="section-count">{{ puzzleItems.length }}</span>
-              </div>
-              <HomeFeedCard v-for="item in puzzleItems" :key="item.id" :item="item" />
-            </section>
-
-            <section v-if="showPosts && postItems.length" class="feed-section">
-              <div class="section-head">
-                <h2>Recommended posts</h2>
-                <span class="section-count">{{ postItems.length }}</span>
-              </div>
-              <HomeFeedCard v-for="item in postItems" :key="item.id" :item="item" />
-            </section>
-
-            <section v-if="showPeople && peopleItem" class="feed-section">
-              <div class="section-head">
-                <h2>People to follow</h2>
-                <span class="section-count">{{ peopleItem.people.length }}</span>
-              </div>
-              <HomeFeedCard :item="peopleItem" />
-            </section>
-
-            <section v-if="showCommunities && communityItems.length" class="feed-section">
-              <div class="section-head">
-                <h2>Communities for you</h2>
-                <span class="section-count">{{ communityItems.length }}</span>
-              </div>
-              <HomeCarousel aria-label="Recommended communities">
-                <CommunityCard
-                  v-for="community in communityItems"
-                  :key="community.id"
-                  v-bind="community"
-                />
-              </HomeCarousel>
-            </section>
-
-            <p v-if="visibleSectionCount === 0" class="empty">
-              This filter has no recommendation entries in the current batch.
-            </p>
+            <p class="empty">Feed is ready to connect to the backend.</p>
           </div>
-
-          <RecommendationInspector v-if="inspectorOpen" :trace="trace" />
         </div>
       </main>
 
@@ -195,20 +35,6 @@ onMounted(() => {
         :joined-communities="{}"
       />
     </div>
-
-    <RecommendationControls
-      :profiles="profiles"
-      :profile-id="profileId"
-      :seed="activeSeed"
-      :request-number="requestNumber"
-      :exhausted="exhausted"
-      :inspector-open="inspectorOpen"
-      @profile-change="setProfile"
-      @seed-change="setSeed"
-      @new-session="restart"
-      @next-batch="nextBatch"
-      @toggle-inspector="inspectorOpen = !inspectorOpen"
-    />
   </div>
 </template>
 
@@ -219,7 +45,7 @@ onMounted(() => {
   display: grid;
   grid-template-columns: 240px minmax(0, 1fr) 300px;
   gap: var(--s-6);
-  padding: var(--s-5) var(--s-5) var(--s-7);
+  padding: var(--s-5);
   align-items: start;
 }
 
@@ -235,29 +61,6 @@ onMounted(() => {
 
 main {
   min-width: 0;
-}
-
-.hello {
-  margin-bottom: var(--s-4);
-}
-
-.hello h1 {
-  font: 600 var(--t-xxl) / 1.15 var(--f-head);
-  letter-spacing: -0.025em;
-}
-
-.hello h1:focus {
-  outline: none;
-}
-
-.hello h1 span {
-  color: var(--ac);
-}
-
-.hello p {
-  color: var(--tx2);
-  font-size: var(--t-sm);
-  margin-top: 2px;
 }
 
 .setupbar {
@@ -441,6 +244,12 @@ main {
   color: var(--ac);
 }
 
+/* Giữ thanh điều hướng trái cố định khớp với chiều cao navbar (68px) + padding trên (24px). */
+.left-rail {
+  position: sticky;
+  top: 92px;
+}
+
 @media (max-width: 1160px) {
   .wrap {
     grid-template-columns: 220px minmax(0, 1fr);
@@ -448,6 +257,10 @@ main {
 }
 
 @media (max-width: 820px) {
+  .left-rail {
+    position: static;
+  }
+
   .wrap,
   .wrap.nol,
   .wrap.solo {

@@ -1,65 +1,44 @@
 <script setup>
-import { computed } from 'vue'
+import TagList from '../../../components/common/TagList.vue'
+import MinimizedContestCard from '../../contest/components/MinimizedContestCard.vue'
 import {
-  SAMPLE_COMMUNITY_RANK,
-  SAMPLE_NEXT_ACHIEVEMENT,
+  SAMPLE_TRENDING_POST_TAGS,
+  SAMPLE_TRENDING_PUZZLE_TAGS,
   SAMPLE_UPCOMING_CONTESTS,
 } from '../../../sample/sampleHomeData'
 
-// Cột phải của trang Home: cuộc thi sắp tới, bảng xếp hạng cộng đồng, gợi ý cộng đồng và thành tựu kế tiếp.
-const props = defineProps({
+// Cột phải của trang Home: cuộc thi sắp tới, gợi ý cộng đồng và thẻ puzzle/bài viết thịnh hành.
+defineProps({
   isReturning: { type: Boolean, default: false },
-  registeredContests: { type: Object, default: () => ({}) },
+  upcomingContests: { type: Array, default: () => SAMPLE_UPCOMING_CONTESTS },
   suggestedCommunities: { type: Array, default: () => [] },
   joinedCommunities: { type: Object, default: () => ({}) },
+  trendingPuzzleTags: { type: Array, default: () => SAMPLE_TRENDING_PUZZLE_TAGS },
+  trendingPostTags: { type: Array, default: () => SAMPLE_TRENDING_POST_TAGS },
 })
 
 const emit = defineEmits(['toggle-join'])
-
-const contests = SAMPLE_UPCOMING_CONTESTS
-const communityRank = SAMPLE_COMMUNITY_RANK
-const nextAchievement = SAMPLE_NEXT_ACHIEVEMENT
-
-const achievementWidth = computed(
-  () => `${Math.round((nextAchievement.current / nextAchievement.target) * 100)}%`,
-)
 </script>
 
 <template>
   <aside class="side r" aria-label="Upcoming and suggestions">
     <section class="blk">
-      <div class="lbl">
-        upcoming contests
-        <RouterLink to="/contest">all</RouterLink>
+      <div class="lbl">Upcoming contests</div>
+      <div class="contest-stack">
+        <MinimizedContestCard
+          v-for="contest in upcomingContests"
+          :key="contest.id"
+          :id="contest.id"
+          :title="contest.title"
+          :status="contest.status"
+          :status-tone="contest.statusTone"
+          :countdown="contest.countdown"
+          :image="contest.image"
+        />
       </div>
-      <ul class="list">
-        <li v-for="contest in contests" :key="contest.id" class="ct">
-          <b>{{ contest.title }}</b>
-          <span class="meta">
-            <span>{{ contest.community }} · {{ contest.when }}</span>
-            <span v-if="registeredContests[contest.id]" class="badge easy">registered</span>
-          </span>
-        </li>
-      </ul>
     </section>
 
-    <section v-if="isReturning" class="blk">
-      <div class="lbl">{{ communityRank.community }} · rank</div>
-      <ol class="list rank">
-        <li
-          v-for="entry in communityRank.entries"
-          :key="entry.rank"
-          :class="{ me: entry.isMe }"
-          :aria-current="entry.isMe ? 'true' : undefined"
-        >
-          <b>{{ entry.rank }}</b>
-          {{ entry.name }}
-          <span>{{ entry.points }}</span>
-        </li>
-      </ol>
-    </section>
-
-    <section class="blk">
+    <section v-if="suggestedCommunities.length" class="blk">
       <div class="lbl">communities to join</div>
       <ul class="list sugc">
         <li v-for="comm in suggestedCommunities" :key="comm.name">
@@ -81,65 +60,75 @@ const achievementWidth = computed(
       </ul>
     </section>
 
-    <section v-if="isReturning" class="blk">
-      <div class="lbl">next achievement</div>
-      <div class="ach">
-        <span class="ic">
-          <svg class="i" viewBox="0 0 24 24" aria-hidden="true">
-            <path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0zM7 6H4v1a3 3 0 0 0 3 3M17 6h3v1a3 3 0 0 1-3 3" />
-          </svg>
-        </span>
-        <div>
-          <b>{{ nextAchievement.title }}</b>
-          <small>{{ nextAchievement.progressLabel }}</small>
-        </div>
-        <div
-          class="pb"
-          role="progressbar"
-          :aria-valuenow="nextAchievement.current"
-          aria-valuemin="0"
-          :aria-valuemax="nextAchievement.target"
-          :aria-label="`${nextAchievement.title} progress`"
-        >
-          <i :style="{ width: achievementWidth }" />
-        </div>
-      </div>
+    <section class="blk">
+      <TagList
+        title="Trending puzzle tags"
+        :tags="trendingPuzzleTags"
+        :limit="6"
+        compact
+        empty-text="No trending puzzle tags yet."
+      />
     </section>
 
-    <p class="foot">
-      sample data for illustration<br />
-      <RouterLink to="/resources/about">About</RouterLink> ·
-      <RouterLink to="/resources/docs">Docs</RouterLink> ·
-      <RouterLink to="/resources/report">Report a puzzle</RouterLink>
-    </p>
+    <section class="blk">
+      <TagList
+        title="Trending post tags"
+        :tags="trendingPostTags"
+        :limit="6"
+        compact
+        empty-text="No trending post tags yet."
+      />
+    </section>
   </aside>
 </template>
 
 <style scoped>
+/* Giữ toàn bộ thanh bên phải cố định và cân đối trong chiều cao khung nhìn (68px navbar + 24px khoảng cách). */
 .side {
   position: sticky;
-  top: 84px;
+  top: 92px;
   display: grid;
-  gap: var(--s-6);
+  gap: var(--s-4);
+  max-height: calc(100vh - 116px);
+  overflow-y: auto;
+  scrollbar-width: none;
+}
+
+.side::-webkit-scrollbar {
+  display: none;
 }
 
 .blk .lbl {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  margin-bottom: var(--s-3);
+  margin-bottom: var(--s-2);
+  font: 500 var(--t-sm) / 1.2 var(--f-head);
+  color: var(--tx);
+  letter-spacing: -0.01em;
 }
 
-.blk .lbl a {
-  color: var(--ac);
-  text-transform: none;
-  letter-spacing: 0;
+.contest-stack {
+  display: grid;
+  gap: var(--s-2);
+}
+
+.av.sq {
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  background: var(--s3);
+  display: grid;
+  place-items: center;
+  font: 500 11px var(--f-mono);
+  flex: none;
+  color: var(--tx);
+}
+
+.btn.sm {
+  height: 28px;
   font-size: var(--t-xs);
-}
-
-.blk .lbl a:hover {
-  text-decoration: underline;
-  text-underline-offset: 3px;
+  padding: 0 var(--s-3);
 }
 
 .list {
@@ -155,57 +144,6 @@ const achievementWidth = computed(
 
 .list > li + li {
   border-top: 1px solid var(--line);
-}
-
-.list .ct {
-  display: grid;
-  gap: 4px;
-  padding: var(--s-3) var(--s-4);
-}
-
-.list .ct b {
-  font-weight: 500;
-  font-size: var(--t-sm);
-}
-
-.list .ct .meta {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: var(--s-2);
-  font: 400 var(--t-xs) var(--f-mono);
-  color: var(--tx2);
-}
-
-.rank {
-  padding-left: 0;
-}
-
-.rank li {
-  display: grid;
-  grid-template-columns: 28px 1fr auto;
-  gap: var(--s-2);
-  align-items: center;
-  padding: 8px var(--s-4);
-  font: 400 var(--t-sm) var(--f-mono);
-}
-
-.rank li b {
-  color: var(--tx2);
-  font-weight: 500;
-}
-
-.rank li span {
-  font-variant-numeric: tabular-nums;
-}
-
-.rank li.me {
-  background: var(--ac-soft);
-}
-
-.rank li.me b,
-.rank li.me span {
-  color: var(--ac);
 }
 
 .sugc li {
@@ -227,67 +165,12 @@ const achievementWidth = computed(
   color: var(--tx2);
 }
 
-.ach {
-  background: var(--s1);
-  border: 1px solid var(--line2);
-  border-radius: var(--r);
-  padding: var(--s-4);
-  display: grid;
-  grid-template-columns: 40px 1fr;
-  gap: var(--s-3);
-  align-items: center;
-}
-
-.ach .ic {
-  width: 40px;
-  height: 40px;
-  border-radius: 10px;
-  background: var(--warn-soft);
-  color: var(--warn);
-  display: grid;
-  place-items: center;
-}
-
-.ach b {
-  font-weight: 500;
-  font-size: var(--t-sm);
-}
-
-.ach small {
-  display: block;
-  font: 400 var(--t-xs) var(--f-mono);
-  color: var(--tx2);
-}
-
-.ach .pb {
-  grid-column: 1 / -1;
-  height: 6px;
-  border-radius: 3px;
-  background: var(--s2);
-  overflow: hidden;
-}
-
-.ach .pb i {
-  display: block;
-  height: 100%;
-  background: var(--warn);
-  border-radius: 3px;
-}
-
-.foot {
-  font: 400 var(--t-xs) var(--f-mono);
-  color: var(--tx2);
-  line-height: 1.8;
-}
-
-.foot a:hover {
-  color: var(--tx);
-}
-
 @media (max-width: 1160px) {
   .side.r {
     grid-column: 1 / -1;
     position: static;
+    max-height: none;
+    overflow-y: visible;
     grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
   }
 }
@@ -295,6 +178,8 @@ const achievementWidth = computed(
 @media (max-width: 820px) {
   .side {
     position: static;
+    max-height: none;
+    overflow-y: visible;
   }
 }
 </style>

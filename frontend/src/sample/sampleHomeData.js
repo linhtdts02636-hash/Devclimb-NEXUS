@@ -62,8 +62,26 @@ export const SAMPLE_STREAK_STATS = {
 }
 
 export const SAMPLE_UPCOMING_CONTESTS = [
-  { id: 'c1', title: 'Weekly round 13', community: 'fpt-algo-club', when: 'Sat 20:00 · 90 min' },
-  { id: 'c2', title: 'SD21304 mid-term', community: 'sd21304', when: 'Fri 19:00 · 60 min' },
+  { id: 1, title: 'Weekly round 13', status: 'UPCOMING', countdown: 'Sat 20:00 · 90m' },
+  { id: 2, title: 'SD21304 mid-term', status: 'OPEN', countdown: 'Fri 19:00 · 60m' },
+]
+
+export const SAMPLE_TRENDING_PUZZLE_TAGS = [
+  { label: 'arrays', count: 142 },
+  { label: 'hash-map', count: 118 },
+  { label: 'two-pointers', count: 96 },
+  { label: 'graphs', count: 84 },
+  { label: 'dp', count: 73 },
+  { label: 'binary-search', count: 61 },
+]
+
+export const SAMPLE_TRENDING_POST_TAGS = [
+  { label: 'java', count: 89 },
+  { label: 'interview-prep', count: 74 },
+  { label: 'python', count: 68 },
+  { label: 'complexity', count: 52 },
+  { label: 'contest-editorial', count: 47 },
+  { label: 'spring-boot', count: 39 },
 ]
 
 export const SAMPLE_COMMUNITY_RANK = {

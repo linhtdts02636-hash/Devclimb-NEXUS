@@ -13,6 +13,7 @@ describe('HomePage recommendation prototype', () => {
   const globalStubs = {
     stubs: {
       UserNavbar: { template: '<nav class="user-navbar-stub" />' },
+      CommunitySidebar: { template: '<nav class="community-sidebar-stub" />' },
       RouterLink: { template: '<a><slot /></a>' },
       PuzzleCard: { props: ['title'], template: '<article class="puzzle-card-stub">{{ title }}</article>' },
       PostCard: { props: ['post'], template: '<article class="post-stub">{{ post.title }}</article>' },
@@ -23,6 +24,9 @@ describe('HomePage recommendation prototype', () => {
   it('renders the recommendation batch with the existing card components', () => {
     const wrapper = mount(HomePage, { global: globalStubs })
 
+    // Kiểm tra thanh điều hướng trái dùng CommunitySidebar thay cho HomeLeftRail.
+    expect(wrapper.find('.community-sidebar-stub').exists()).toBe(true)
+    expect(wrapper.find('.side.l').exists()).toBe(false)
     expect(wrapper.findAll('.puzzle-card-stub').length).toBe(4)
     expect(wrapper.findAll('.post-stub').length).toBe(4)
     expect(wrapper.findAll('.community-card-stub').length).toBe(2)
