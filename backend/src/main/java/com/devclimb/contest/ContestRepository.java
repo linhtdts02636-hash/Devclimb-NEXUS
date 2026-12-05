@@ -1,5 +1,6 @@
 package com.devclimb.contest;
 
+import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
 
@@ -24,4 +25,8 @@ public interface ContestRepository extends JpaRepository<Contest, Integer> {
 	// Lấy chi tiết cuộc thi kèm dữ liệu cộng đồng
 	@Query("SELECT c FROM Contest c LEFT JOIN FETCH c.community WHERE c.id = :id")
 	Optional<Contest> findByIdWithCommunity(@Param("id") Integer id);
+
+	// Lấy danh sách cuộc thi sắp diễn ra hoặc đang mở cho thanh bên trang Home.
+	@Query("SELECT c FROM Contest c LEFT JOIN FETCH c.community WHERE c.endTime > :now ORDER BY c.startTime ASC, c.id ASC")
+	List<Contest> findUpcomingContests(@Param("now") Instant now, Pageable pageable);
 }

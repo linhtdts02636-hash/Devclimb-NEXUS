@@ -60,4 +60,35 @@ public interface PostRepository extends JpaRepository<Post, Integer> {
 			""")
 	List<PostDTO> findUserPosts(@Param("userId") Integer userId, @Param("beforeId") Integer beforeId,
 			Pageable pageable);
+
+	// Nạp hàng loạt bài viết công khai/cộng đồng theo danh sách id đã xếp hạng cho Home feed.
+	@Query("""
+			select new com.devclimb.post.PostDTO(p.id, c.id, p.author.id, p.author.name, p.author.imageUrl,
+				p.title, p.content, p.createdAt, p.updatedAt, p.pinned)
+			from Post p
+			left join p.community c
+			where p.id in :ids and p.parent is null
+			""")
+	List<PostDTO> findFeedPostsByIds(@Param("ids") List<Integer> ids);
+
+	// Đếm số bài thảo luận/bình luận gắn với từng puzzle để tính điểm đề xuất.
+	@Query("""
+			select p.puzzle.id, count(p)
+			from Post p
+			where p.puzzle.id in :puzzleIds
+			group by p.puzzle.id
+			""")
+	List<Object[]> countPuzzlePostsByPuzzleIds(@Param("puzzleIds") List<Integer> puzzleIds);
+
+	// Lấy số lượng bài thảo luận lớn nhất trên một puzzle toàn hệ thống để chuẩn hóa logNorm.
+	@Query(value = """
+			SELECT COALESCE(MAX(cnt), 1)
+			FROM (
+				SELECT COUNT(*) AS cnt
+				FROM post
+				WHERE puzz_id IS NOT NULL
+				GROUP BY puzz_id
+			) sub
+			""", nativeQuery = true)
+	long findMaxPuzzlePostCount();
 }
