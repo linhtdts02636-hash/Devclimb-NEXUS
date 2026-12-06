@@ -10,6 +10,9 @@ const props = defineProps({
   subtitle: { type: String, default: '' },
   items: { type: Array, default: () => [] },
   labelMap: { type: Object, default: () => ({}) },
+  // compact dùng cho hàng donut 2 cột ở Overview; badge giữ các chỉ số phụ như "4 new in range".
+  compact: { type: Boolean, default: false },
+  badge: { type: String, default: '' },
 })
 
 // Map mã label backend sang CSS variable để chart và legend đổi màu theo theme.
@@ -121,13 +124,16 @@ function formatPercent(count) {
 </script>
 
 <template>
-  <section class="chart-card" :aria-labelledby="titleId">
+  <section class="chart-card" :class="{ compact }" :aria-labelledby="titleId">
     <header class="chart-head">
       <div>
         <h2 :id="titleId" class="chart-title">{{ title }}</h2>
         <p v-if="subtitle" class="chart-sub">{{ subtitle }}</p>
       </div>
-      <span class="chart-total">{{ totalCount }} total</span>
+      <div class="chart-head-meta">
+        <span v-if="badge" class="chart-badge">{{ badge }}</span>
+        <span class="chart-total">{{ totalCount }} total</span>
+      </div>
     </header>
 
     <p v-if="!totalCount" class="chart-empty" role="status">No data to chart yet.</p>
@@ -195,6 +201,24 @@ function formatPercent(count) {
   color: var(--tx2);
 }
 
+.chart-head-meta {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--s-2);
+}
+
+.chart-badge {
+  padding: 1px var(--s-2);
+  font: 400 var(--t-xs) var(--f-mono);
+  color: var(--tx2);
+  background: var(--s2);
+  border-radius: 999px;
+  white-space: nowrap;
+}
+
 .chart-body {
   display: flex;
   flex: 1;
@@ -206,6 +230,19 @@ function formatPercent(count) {
   position: relative;
   height: 180px;
   margin: var(--s-4) auto var(--s-3);
+}
+
+.chart-card.compact .chart-box {
+  width: 120px;
+  height: 120px;
+}
+
+.chart-card.compact .chart-center-val {
+  font-size: 18px;
+}
+
+.chart-card.compact .chart-empty {
+  min-height: 120px;
 }
 
 .chart-center {

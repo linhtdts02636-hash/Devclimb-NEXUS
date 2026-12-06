@@ -1,8 +1,10 @@
 import { describe, expect, it } from 'vitest'
 import {
   defaultStatisticsRange,
+  formatShortStatisticsDate,
   formatStatisticsDate,
   isValidIsoDate,
+  statisticsRangeDays,
   subtractDays,
   todayInStatisticsTimeZone,
   validateStatisticsRange,
@@ -37,5 +39,17 @@ describe('admin statistics date helpers', () => {
 
   it('formats ISO dates without shifting the day across time zones', () => {
     expect(formatStatisticsDate('2026-12-02')).toBe('Dec 02, 2026')
+  })
+
+  it('formats short chart labels without the year', () => {
+    expect(formatShortStatisticsDate('2026-12-02')).toBe('Dec 2')
+    expect(formatShortStatisticsDate('not-a-date')).toBe('not-a-date')
+  })
+
+  it('counts inclusive range days for the previous-period label', () => {
+    expect(statisticsRangeDays({ from: '2026-11-03', to: '2026-12-02' })).toBe(30)
+    expect(statisticsRangeDays({ from: '2026-12-02', to: '2026-12-02' })).toBe(1)
+    expect(statisticsRangeDays({ from: '2026-12-03', to: '2026-12-02' })).toBe(0)
+    expect(statisticsRangeDays({ from: '', to: '' })).toBe(0)
   })
 })

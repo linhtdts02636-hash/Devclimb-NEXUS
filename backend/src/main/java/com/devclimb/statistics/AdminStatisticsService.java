@@ -5,6 +5,7 @@ import java.time.LocalDate;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 import java.time.format.DateTimeParseException;
+import java.time.temporal.ChronoUnit;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -25,6 +26,8 @@ import com.devclimb.statistics.AdminStatisticsDTO.PostsDTO;
 import com.devclimb.statistics.AdminStatisticsDTO.PuzzlesDTO;
 import com.devclimb.statistics.AdminStatisticsDTO.RangeDTO;
 import com.devclimb.statistics.AdminStatisticsDTO.SubmissionsDTO;
+import com.devclimb.statistics.AdminStatisticsDTO.TrendDTO;
+import com.devclimb.statistics.AdminStatisticsDTO.TrendPointDTO;
 import com.devclimb.statistics.AdminStatisticsDTO.UsersDTO;
 import com.devclimb.submission.SubmissionRepository;
 import com.devclimb.user.User;
@@ -74,12 +77,17 @@ public class AdminStatisticsService {
 		// to là ngày đầy đủ: lấy đến 00:00 của ngày tiếp theo, không dùng 23:59:59.
 		Instant rangeEndExclusive = range.to().plusDays(1).atStartOfDay(STATISTICS_ZONE).toInstant();
 
+		// Kỳ trước có cùng số ngày và nằm ngay trước from, dùng để tính % thay đổi.
+		long rangeDays = ChronoUnit.DAYS.between(range.from(), range.to()) + 1;
+		Instant previousStart = range.from().minusDays(rangeDays).atStartOfDay(STATISTICS_ZONE).toInstant();
+		RangeBounds bounds = new RangeBounds(range, rangeStart, rangeEndExclusive, previousStart);
+
 		return new AdminStatisticsDTO(
 				new RangeDTO(range.from().toString(), range.to().toString(), STATISTICS_ZONE.getId()),
-				buildUsers(rangeStart, rangeEndExclusive),
-				buildCommunities(rangeStart, rangeEndExclusive),
-				buildPosts(rangeStart, rangeEndExclusive),
-				buildPuzzles(rangeStart, rangeEndExclusive));
+				buildUsers(bounds),
+				buildCommunities(bounds),
+				buildPosts(bounds),
+				buildPuzzles(bounds));
 	}
 
 	// Filter Firebase đã xác thực token; ở đây kiểm tra thêm quyền PLATFORM_ADMIN qua cột user_isadmin.
@@ -96,22 +104,28 @@ public class AdminStatisticsService {
 
 	// Không truyền ngày nào thì dùng 30 ngày gần nhất; truyền thiếu một đầu là lỗi để tránh range ngoài ý muốn.
 	private DateRange resolveRange(String from, String to) {
-		boolean hasFrom = from != null;
-		boolean hasTo = to != null;
-		if (hasFrom != hasTo) {
+		// Nếu chỉ truyền một trong hai ngày from hoặc to thì báo lỗi.
+		if ((from == null) != (to == null)) {
 			throw new ApiException(ErrorCode.INCOMPLETE_DATE_RANGE);
 		}
-		if (!hasFrom) {
-			// Tính theo ngày của Việt Nam, không theo múi giờ mặc định của JVM.
-			LocalDate today = LocalDate.now(STATISTICS_ZONE);
+
+		// Lấy ngày hiện tại theo múi giờ Việt Nam.
+		LocalDate today = LocalDate.now(STATISTICS_ZONE);
+
+		// Nếu không truyền ngày thì mặc định lấy 30 ngày gần nhất.
+		if (from == null) {
 			return new DateRange(today.minusDays(DEFAULT_RANGE_DAYS - 1L), today);
 		}
 
+		// Chuyển chuỗi ngày thành LocalDate để kiểm tra.
 		LocalDate parsedFrom = parseDate(from);
 		LocalDate parsedTo = parseDate(to);
-		if (parsedFrom.isAfter(parsedTo)) {
+
+		// Không cho phép from lớn hơn to hoặc to nằm trong tương lai.
+		if (parsedFrom.isAfter(parsedTo) || parsedTo.isAfter(today)) {
 			throw new ApiException(ErrorCode.INVALID_DATE_RANGE);
 		}
+
 		return new DateRange(parsedFrom, parsedTo);
 	}
 
@@ -124,35 +138,53 @@ public class AdminStatisticsService {
 		}
 	}
 
-	// User: tổng all-time, active/locked all-time và số tài khoản mới trong range.
-	private UsersDTO buildUsers(Instant from, Instant to) {
+	// User: tổng all-time, active/locked all-time, số mới và trend theo ngày trong range.
+	private UsersDTO buildUsers(RangeBounds bounds) {
+		long current = userRepository.countCreatedBetween(bounds.start(), bounds.endExclusive());
+		long previous = userRepository.countCreatedBetween(bounds.previousStart(), bounds.start());
+		List<Object[]> dailyRows = userRepository.countDailyCreatedBetween(
+				bounds.range().from().toString(),
+				bounds.range().to().plusDays(1).toString());
 		return new UsersDTO(
 				userRepository.count(),
-				userRepository.countCreatedBetween(from, to),
+				current,
 				userRepository.countActive(),
-				userRepository.countLocked());
+				userRepository.countLocked(),
+				buildTrend(bounds.range(), current, previous, dailyRows));
 	}
 
-	// Community: tổng all-time, số mới trong range và breakdown visibility all-time.
-	private CommunitiesDTO buildCommunities(Instant from, Instant to) {
+	// Community: tổng all-time, số mới, breakdown visibility all-time và trend theo ngày.
+	private CommunitiesDTO buildCommunities(RangeBounds bounds) {
 		Map<String, Long> visibility = createZeroedCounts(VISIBILITY_LABELS);
 		visibility.put("PUBLIC", communityRepository.countPublic());
 		visibility.put("PRIVATE", communityRepository.countPrivate());
+		long current = communityRepository.countCreatedBetween(bounds.start(), bounds.endExclusive());
+		long previous = communityRepository.countCreatedBetween(bounds.previousStart(), bounds.start());
+		List<Object[]> dailyRows = communityRepository.countDailyCreatedBetween(
+				bounds.range().from().toString(),
+				bounds.range().to().plusDays(1).toString());
 		return new CommunitiesDTO(
 				communityRepository.count(),
-				communityRepository.countCreatedBetween(from, to),
-				toBreakdown(visibility));
+				current,
+				toBreakdown(visibility),
+				buildTrend(bounds.range(), current, previous, dailyRows));
 	}
 
 	// Chỉ đếm bài top-level trong community; comment và thảo luận puzzle không tính.
-	private PostsDTO buildPosts(Instant from, Instant to) {
+	private PostsDTO buildPosts(RangeBounds bounds) {
+		long current = postRepository.countCommunityPostsCreatedBetween(bounds.start(), bounds.endExclusive());
+		long previous = postRepository.countCommunityPostsCreatedBetween(bounds.previousStart(), bounds.start());
+		List<Object[]> dailyRows = postRepository.countDailyCommunityPostsCreatedBetween(
+				bounds.range().from().toString(),
+				bounds.range().to().plusDays(1).toString());
 		return new PostsDTO(
 				postRepository.countCommunityPosts(),
-				postRepository.countCommunityPostsCreatedBetween(from, to));
+				current,
+				buildTrend(bounds.range(), current, previous, dailyRows));
 	}
 
-	// Puzzle: tổng all-time, số mới trong range, breakdown độ khó và submission all-time.
-	private PuzzlesDTO buildPuzzles(Instant from, Instant to) {
+	// Puzzle: tổng all-time, số mới trong range, breakdown độ khó và submission.
+	private PuzzlesDTO buildPuzzles(RangeBounds bounds) {
 		Map<String, Long> difficulty = createZeroedCounts(DIFFICULTY_LABELS);
 		for (Object[] row : puzzleRepository.countByDifficulty()) {
 			String label = String.valueOf(row[0]);
@@ -162,16 +194,52 @@ public class AdminStatisticsService {
 		}
 		return new PuzzlesDTO(
 				puzzleRepository.count(),
-				puzzleRepository.countCreatedBetween(from, to),
+				puzzleRepository.countCreatedBetween(bounds.start(), bounds.endExclusive()),
 				toBreakdown(difficulty),
-				buildSubmissions());
+				buildSubmissions(bounds));
 	}
 
-	// Submissions luôn là all-time, không phụ thuộc date filter.
-	private SubmissionsDTO buildSubmissions() {
+	// Submissions: total/successful all-time; newInRange và trend theo ngày trong range.
+	private SubmissionsDTO buildSubmissions(RangeBounds bounds) {
 		long total = submissionRepository.countAllSubmissions();
 		long successful = submissionRepository.countSuccessfulSubmissions();
-		return new SubmissionsDTO(total, successful, calculateSuccessRate(successful, total));
+		long current = submissionRepository.countSubmissionsBetween(bounds.start(), bounds.endExclusive());
+		long previous = submissionRepository.countSubmissionsBetween(bounds.previousStart(), bounds.start());
+		List<Object[]> dailyRows = submissionRepository.countDailySubmissionsBetween(
+				bounds.range().from().toString(),
+				bounds.range().to().plusDays(1).toString());
+		return new SubmissionsDTO(
+				total,
+				successful,
+				calculateSuccessRate(successful, total),
+				current,
+				buildTrend(bounds.range(), current, previous, dailyRows));
+	}
+
+	// Điền đủ mọi ngày trong range để chart/sparkline không bị thiếu điểm khi ngày đó không có dữ liệu.
+	private TrendDTO buildTrend(DateRange range, long current, long previous, List<Object[]> dailyRows) {
+		Map<LocalDate, Long> counts = new LinkedHashMap<>();
+		for (LocalDate day = range.from(); !day.isAfter(range.to()); day = day.plusDays(1)) {
+			counts.put(day, 0L);
+		}
+		for (Object[] row : dailyRows) {
+			LocalDate day = LocalDate.parse(String.valueOf(row[0]));
+			if (counts.containsKey(day)) {
+				counts.put(day, ((Number) row[1]).longValue());
+			}
+		}
+		List<TrendPointDTO> points = counts.entrySet().stream()
+				.map(entry -> new TrendPointDTO(entry.getKey().toString(), entry.getValue()))
+				.toList();
+		return new TrendDTO(previous, calculateChangeRate(current, previous), points);
+	}
+
+	// Tỉ lệ thay đổi 0..1; null khi kỳ trước bằng 0 để frontend hiển thị "New" hoặc "—".
+	private Double calculateChangeRate(long current, long previous) {
+		if (previous == 0) {
+			return null;
+		}
+		return Math.round(((current - previous) / (double) previous) * SUCCESS_RATE_SCALE) / SUCCESS_RATE_SCALE;
 	}
 
 	// Trả về 0..1 và làm tròn 4 chữ số thập phân; frontend nhân 100 để hiển thị phần trăm.
@@ -199,5 +267,9 @@ public class AdminStatisticsService {
 
 	// Cặp ngày đã validate; tách record để tránh truyền hai tham số rời.
 	private record DateRange(LocalDate from, LocalDate to) {
+	}
+
+	// Gom các mốc Instant đã quy đổi để các builder không phải tự tính lại.
+	private record RangeBounds(DateRange range, Instant start, Instant endExclusive, Instant previousStart) {
 	}
 }

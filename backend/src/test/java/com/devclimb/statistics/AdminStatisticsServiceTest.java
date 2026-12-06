@@ -28,6 +28,7 @@ import com.devclimb.community.CommunityRepository;
 import com.devclimb.post.PostRepository;
 import com.devclimb.puzzle.PuzzleRepository;
 import com.devclimb.statistics.AdminStatisticsDTO.BreakdownItemDTO;
+import com.devclimb.statistics.AdminStatisticsDTO.TrendPointDTO;
 import com.devclimb.submission.SubmissionRepository;
 import com.devclimb.user.User;
 import com.devclimb.user.UserRepository;
@@ -159,6 +160,7 @@ class AdminStatisticsServiceTest {
 		assertThat(result.puzzles().submissions().total()).isZero();
 		assertThat(result.puzzles().submissions().successful()).isZero();
 		assertThat(result.puzzles().submissions().successRate()).isZero();
+		assertThat(result.puzzles().submissions().newInRange()).isZero();
 		assertThat(result.communities().byVisibility()).containsExactly(
 				new BreakdownItemDTO("PUBLIC", 0L),
 				new BreakdownItemDTO("PRIVATE", 0L));
@@ -166,6 +168,84 @@ class AdminStatisticsServiceTest {
 				new BreakdownItemDTO("EASY", 0L),
 				new BreakdownItemDTO("MEDIUM", 0L),
 				new BreakdownItemDTO("HARD", 0L));
+	}
+
+	@Test
+	void buildsDailyTrendsAndPreviousPeriodDeltas() {
+		LocalDate from = LocalDate.of(2026, 11, 1);
+		LocalDate to = LocalDate.of(2026, 11, 3);
+		Instant start = from.atStartOfDay(STATISTICS_ZONE).toInstant();
+		Instant endExclusive = to.plusDays(1).atStartOfDay(STATISTICS_ZONE).toInstant();
+		Instant previousStart = LocalDate.of(2026, 10, 29).atStartOfDay(STATISTICS_ZONE).toInstant();
+
+		when(userRepository.count()).thenReturn(8L);
+		when(userRepository.countCreatedBetween(start, endExclusive)).thenReturn(3L);
+		when(userRepository.countCreatedBetween(previousStart, start)).thenReturn(1L);
+		when(userRepository.countDailyCreatedBetween("2026-11-01", "2026-11-04"))
+				.thenReturn(List.of(
+						new Object[] { "2026-11-01", 2L },
+						new Object[] { "2026-11-03", 1L }));
+		when(userRepository.countActive()).thenReturn(7L);
+		when(userRepository.countLocked()).thenReturn(1L);
+
+		when(communityRepository.count()).thenReturn(11L);
+		when(communityRepository.countCreatedBetween(start, endExclusive)).thenReturn(2L);
+		when(communityRepository.countCreatedBetween(previousStart, start)).thenReturn(1L);
+		when(communityRepository.countDailyCreatedBetween("2026-11-01", "2026-11-04"))
+				.thenReturn(List.<Object[]>of(new Object[] { "2026-11-02", 2L }));
+		when(communityRepository.countPublic()).thenReturn(9L);
+		when(communityRepository.countPrivate()).thenReturn(2L);
+
+		when(postRepository.countCommunityPosts()).thenReturn(52L);
+		when(postRepository.countCommunityPostsCreatedBetween(start, endExclusive)).thenReturn(5L);
+		when(postRepository.countCommunityPostsCreatedBetween(previousStart, start)).thenReturn(2L);
+		when(postRepository.countDailyCommunityPostsCreatedBetween("2026-11-01", "2026-11-04"))
+				.thenReturn(List.<Object[]>of(new Object[] { "2026-11-01", 5L }));
+
+		when(puzzleRepository.count()).thenReturn(27L);
+		when(puzzleRepository.countCreatedBetween(start, endExclusive)).thenReturn(4L);
+		when(puzzleRepository.countByDifficulty()).thenReturn(List.of(
+				new Object[] { "EASY", 7L },
+				new Object[] { "MEDIUM", 17L },
+				new Object[] { "HARD", 3L }));
+
+		when(submissionRepository.countAllSubmissions()).thenReturn(66L);
+		when(submissionRepository.countSuccessfulSubmissions()).thenReturn(27L);
+		when(submissionRepository.countSubmissionsBetween(start, endExclusive)).thenReturn(4L);
+		when(submissionRepository.countSubmissionsBetween(previousStart, start)).thenReturn(0L);
+		when(submissionRepository.countDailySubmissionsBetween("2026-11-01", "2026-11-04"))
+				.thenReturn(List.<Object[]>of(new Object[] { "2026-11-03", 4L }));
+
+		AdminStatisticsDTO result = service.getStatistics(firebaseUser, "2026-11-01", "2026-11-03");
+
+		assertThat(result.users().trend().previousInRange()).isEqualTo(1L);
+		assertThat(result.users().trend().changeRate()).isEqualTo(2.0);
+		assertThat(result.users().trend().points()).containsExactly(
+				new TrendPointDTO("2026-11-01", 2L),
+				new TrendPointDTO("2026-11-02", 0L),
+				new TrendPointDTO("2026-11-03", 1L));
+
+		assertThat(result.communities().trend().previousInRange()).isEqualTo(1L);
+		assertThat(result.communities().trend().changeRate()).isEqualTo(1.0);
+		assertThat(result.communities().trend().points()).containsExactly(
+				new TrendPointDTO("2026-11-01", 0L),
+				new TrendPointDTO("2026-11-02", 2L),
+				new TrendPointDTO("2026-11-03", 0L));
+
+		assertThat(result.posts().trend().previousInRange()).isEqualTo(2L);
+		assertThat(result.posts().trend().changeRate()).isEqualTo(1.5);
+		assertThat(result.posts().trend().points()).containsExactly(
+				new TrendPointDTO("2026-11-01", 5L),
+				new TrendPointDTO("2026-11-02", 0L),
+				new TrendPointDTO("2026-11-03", 0L));
+
+		assertThat(result.puzzles().submissions().newInRange()).isEqualTo(4L);
+		assertThat(result.puzzles().submissions().trend().previousInRange()).isZero();
+		assertThat(result.puzzles().submissions().trend().changeRate()).isNull();
+		assertThat(result.puzzles().submissions().trend().points()).containsExactly(
+				new TrendPointDTO("2026-11-01", 0L),
+				new TrendPointDTO("2026-11-02", 0L),
+				new TrendPointDTO("2026-11-03", 4L));
 	}
 
 	@Test
@@ -202,5 +282,10 @@ class AdminStatisticsServiceTest {
 		when(puzzleRepository.countByDifficulty()).thenReturn(List.of());
 		when(submissionRepository.countAllSubmissions()).thenReturn(0L);
 		when(submissionRepository.countSuccessfulSubmissions()).thenReturn(0L);
+		when(submissionRepository.countSubmissionsBetween(any(), any())).thenReturn(0L);
+		when(userRepository.countDailyCreatedBetween(any(), any())).thenReturn(List.of());
+		when(communityRepository.countDailyCreatedBetween(any(), any())).thenReturn(List.of());
+		when(postRepository.countDailyCommunityPostsCreatedBetween(any(), any())).thenReturn(List.of());
+		when(submissionRepository.countDailySubmissionsBetween(any(), any())).thenReturn(List.of());
 	}
 }

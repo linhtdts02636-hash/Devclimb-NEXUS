@@ -1,31 +1,72 @@
 <script setup>
 import { computed, onMounted, ref } from 'vue'
-import UserNavbar from '../../components/layouts/user/UserNavbar.vue'
 import { describeApiError } from '../../config/apiClient'
 import { fetchAdminStatistics } from '../../features/admin/adminStatisticsApi'
 import {
   defaultStatisticsRange,
   formatStatisticsDate,
+  statisticsRangeDays,
   validateStatisticsRange,
 } from '../../features/admin/adminStatisticsDates'
 import AdminDateField from '../../features/admin/components/AdminDateField.vue'
+import AdminLayout from '../../features/admin/components/AdminLayout.vue'
+import AdminOverviewSkeleton from '../../features/admin/components/AdminOverviewSkeleton.vue'
+import AdminPageHeader from '../../features/admin/components/AdminPageHeader.vue'
 import BreakdownChart from '../../features/admin/components/BreakdownChart.vue'
-import StatCard from '../../features/admin/components/StatCard.vue'
+import OverviewKpiCard from '../../features/admin/components/OverviewKpiCard.vue'
+import OverviewTrendChart from '../../features/admin/components/OverviewTrendChart.vue'
 
 const VISIBILITY_LABELS = { PUBLIC: 'Public', PRIVATE: 'Private' }
 const DIFFICULTY_LABELS = { EASY: 'Easy', MEDIUM: 'Medium', HARD: 'Hard' }
 
+// Mỗi metric có copy riêng cho hero chart; số liệu vẫn lấy từ response thật.
+const METRIC_COPY = {
+  users: {
+    title: 'New users',
+    subtitle: 'Daily accounts created in the selected range.',
+    unitSingular: 'user',
+    unitPlural: 'users',
+  },
+  communities: {
+    title: 'New communities',
+    subtitle: 'Daily communities created in the selected range.',
+    unitSingular: 'community',
+    unitPlural: 'communities',
+  },
+  posts: {
+    title: 'New posts',
+    subtitle: 'Top-level community posts created in the selected range.',
+    unitSingular: 'post',
+    unitPlural: 'posts',
+  },
+  submissions: {
+    title: 'New submissions',
+    subtitle: 'Puzzle attempts recorded in the selected range.',
+    unitSingular: 'submission',
+    unitPlural: 'submissions',
+  },
+}
+
+// Trend rỗng dùng chung để template không bị lỗi khi response chưa có trend.
+const EMPTY_TREND = { previousInRange: 0, changeRate: null, points: [] }
+
 // Giá trị fallback để template không bị lỗi khi chưa có dữ liệu.
 const EMPTY_STATISTICS = {
   range: null,
-  users: { total: 0, newInRange: 0, active: 0, locked: 0 },
-  communities: { total: 0, newInRange: 0, byVisibility: [] },
-  posts: { total: 0, newInRange: 0 },
+  users: { total: 0, newInRange: 0, active: 0, locked: 0, trend: EMPTY_TREND },
+  communities: { total: 0, newInRange: 0, byVisibility: [], trend: EMPTY_TREND },
+  posts: { total: 0, newInRange: 0, trend: EMPTY_TREND },
   puzzles: {
     total: 0,
     newInRange: 0,
     byDifficulty: [],
-    submissions: { total: 0, successful: 0, successRate: 0 },
+    submissions: {
+      total: 0,
+      successful: 0,
+      successRate: 0,
+      newInRange: 0,
+      trend: EMPTY_TREND,
+    },
   },
 }
 
@@ -39,6 +80,8 @@ const isInitialLoading = ref(true)
 const isRefreshing = ref(false)
 const errorMessage = ref('')
 const filterError = ref('')
+// Metric đang được chọn cho hero chart; mặc định là Users.
+const selectedMetric = ref('users')
 // Tăng mỗi lần gọi API để bỏ qua response của request cũ.
 let requestId = 0
 
@@ -52,8 +95,15 @@ const rangeLabel = computed(() => {
   const activeRange = statistics.value?.range ?? range.value
   return `${formatStatisticsDate(activeRange.from)} to ${formatStatisticsDate(activeRange.to)}`
 })
+const rangeDays = computed(() => statisticsRangeDays(statistics.value?.range ?? range.value))
 const visibilityItems = computed(() => summary.value.communities?.byVisibility ?? [])
 const difficultyItems = computed(() => summary.value.puzzles?.byDifficulty ?? [])
+
+function countByLabel(items, label) {
+  const count = Number(items?.find((item) => item.label === label)?.count ?? 0)
+  return Number.isFinite(count) ? count : 0
+}
+
 // Empty state chỉ khi mọi nhóm đều bằng 0, tránh che dữ liệu của nhóm khác.
 const hasAnyData = computed(() => {
   const value = summary.value
@@ -71,6 +121,74 @@ const successRateLabel = computed(() => {
   const percent = rate * 100
   return `${Number.isInteger(percent) ? percent.toFixed(0) : percent.toFixed(1)}%`
 })
+
+// Bốn KPI chính; meta giữ lại các chỉ số cũ như active/locked, public/private, success rate.
+const kpiCards = computed(() => {
+  const value = summary.value
+  const visibility = value.communities?.byVisibility ?? []
+  const publicCount = countByLabel(visibility, 'PUBLIC')
+  const privateCount = countByLabel(visibility, 'PRIVATE')
+  const submissions = value.puzzles?.submissions ?? EMPTY_STATISTICS.puzzles.submissions
+
+  return [
+    {
+      metric: 'users',
+      label: 'Users',
+      value: Number(value.users?.total ?? 0),
+      current: Number(value.users?.newInRange ?? 0),
+      changeRate: value.users?.trend?.changeRate ?? null,
+      points: value.users?.trend?.points ?? [],
+      meta: `${formatCount(value.users?.newInRange)} new · ${formatCount(value.users?.active)} active · ${formatCount(value.users?.locked)} locked`,
+    },
+    {
+      metric: 'communities',
+      label: 'Communities',
+      value: Number(value.communities?.total ?? 0),
+      current: Number(value.communities?.newInRange ?? 0),
+      changeRate: value.communities?.trend?.changeRate ?? null,
+      points: value.communities?.trend?.points ?? [],
+      meta: `${formatCount(value.communities?.newInRange)} new · ${formatCount(publicCount)} public · ${formatCount(privateCount)} private`,
+    },
+    {
+      metric: 'posts',
+      label: 'Posts',
+      value: Number(value.posts?.total ?? 0),
+      current: Number(value.posts?.newInRange ?? 0),
+      changeRate: value.posts?.trend?.changeRate ?? null,
+      points: value.posts?.trend?.points ?? [],
+      meta: `${formatCount(value.posts?.newInRange)} new in the selected range`,
+    },
+    {
+      metric: 'submissions',
+      label: 'Submissions',
+      value: Number(submissions.total ?? 0),
+      current: Number(submissions.newInRange ?? 0),
+      changeRate: submissions.trend?.changeRate ?? null,
+      points: submissions.trend?.points ?? [],
+      meta: `${formatCount(submissions.newInRange)} new · ${successRateLabel.value} success rate`,
+    },
+  ]
+})
+
+// Hero chart dùng đúng metric đang chọn; fallback về Users nếu metric không còn tồn tại.
+const activeMetric = computed(() => {
+  const card = kpiCards.value.find((item) => item.metric === selectedMetric.value) ?? kpiCards.value[0]
+  return { ...card, ...METRIC_COPY[card.metric] }
+})
+
+// Sidebar cần số liệu thật của cả 5 mục; Overview tự lấy từ response thống kê.
+const sidebarCounts = computed(() => ({
+  users: summary.value.users?.total ?? 0,
+  communities: summary.value.communities?.total ?? 0,
+  posts: summary.value.posts?.total ?? 0,
+  puzzles: summary.value.puzzles?.total ?? 0,
+  submissions: summary.value.puzzles?.submissions?.total ?? 0,
+}))
+
+// Badge giữ chỉ số "new puzzles" trong khi donut vẫn là phân bố all-time.
+const difficultyBadge = computed(
+  () => `${formatCount(summary.value.puzzles?.newInRange)} new in range`,
+)
 
 // Format số theo en-US để dấu phẩy phân tách hàng nghìn thống nhất toàn trang.
 function formatCount(value) {
@@ -152,22 +270,21 @@ onMounted(() => loadStatistics({ ...range.value }))
 </script>
 
 <template>
-  <UserNavbar />
-  <main class="page">
-    <header class="page-head">
-      <div class="head-copy">
-        <p class="eyebrow">Platform admin</p>
-        <h1>Statistics</h1>
-        <p class="lede">A read-only view of users, communities, posts and puzzles across DevClimb.</p>
-      </div>
-      <div v-if="statistics" class="range-summary" aria-live="polite">
-        <span class="range-kicker">Showing</span>
-        <strong>{{ rangeLabel }}</strong>
-      </div>
-    </header>
+  <AdminLayout :counts="sidebarCounts">
+    <AdminPageHeader
+      title="Overview"
+      description="A read-only view of users, communities, posts and puzzles across DevClimb."
+    >
+      <template #aside>
+        <div v-if="statistics" class="range-summary" aria-live="polite">
+          <span class="range-kicker">Showing</span>
+          <strong>{{ rangeLabel }}</strong>
+        </div>
+      </template>
+    </AdminPageHeader>
 
-    <!-- Bộ lọc chỉ ảnh hưởng các chỉ số newInRange; total và chart vẫn là all-time. -->
-    <form class="filters" @submit.prevent="applyRange">
+    <!-- Bộ lọc chỉ ảnh hưởng newInRange và trend; total/breakdown vẫn là all-time. -->
+    <form class="filters" aria-label="Statistics date range" @submit.prevent="applyRange">
       <!-- Dùng lịch tiếng Anh tự làm thay cho input date native (ngôn ngữ do trình duyệt quyết định). -->
       <AdminDateField
         id="statistics-from"
@@ -194,7 +311,7 @@ onMounted(() => loadStatistics({ ...range.value }))
         {{ filterError }}
       </p>
       <p v-else id="statistics-filter-message" class="filter-message">
-        Totals and charts use all data. New counts use the selected range.
+        Totals and breakdowns use all data. New counts and charts use the selected range.
       </p>
     </form>
 
@@ -203,15 +320,8 @@ onMounted(() => loadStatistics({ ...range.value }))
       <button class="btn" type="button" @click="retryStatistics">Retry</button>
     </div>
 
-    <!-- Lần tải đầu hiển thị skeleton; lỗi/empty có trạng thái riêng bên dưới. -->
-    <div
-      v-if="isInitialLoading"
-      class="skeleton-grid"
-      aria-busy="true"
-      aria-label="Loading platform statistics"
-    >
-      <div v-for="placeholder in 8" :key="placeholder" class="skeleton-card"></div>
-    </div>
+    <!-- Chỉ vùng dữ liệu đổi trạng thái; header, filter và sidebar luôn giữ nguyên. -->
+    <AdminOverviewSkeleton v-if="isInitialLoading" />
 
     <div v-else-if="errorMessage && !statistics" class="state error" role="alert">
       <h2>Statistics could not load</h2>
@@ -226,172 +336,52 @@ onMounted(() => loadStatistics({ ...range.value }))
     </div>
 
     <div v-else class="dashboard">
-      <!-- Người dùng: tổng all-time, active/locked và số tài khoản mới trong range. -->
-      <section class="section" aria-labelledby="users-heading">
-        <div class="section-head">
-          <div>
-            <h2 id="users-heading">Users</h2>
-            <p>Account totals and current account status.</p>
-          </div>
-          <span class="section-tag">All time</span>
-        </div>
-        <div class="stat-grid">
-          <StatCard label="Total users" :value="formatCount(summary.users.total)" hint="All time" />
-          <StatCard
-            label="New users"
-            :value="formatCount(summary.users.newInRange)"
-            hint="In selected range"
-            tone="accent"
-          />
-          <StatCard
-            label="Active accounts"
-            :value="formatCount(summary.users.active)"
-            hint="user_isactive = true"
-            tone="success"
-          />
-          <StatCard
-            label="Locked accounts"
-            :value="formatCount(summary.users.locked)"
-            hint="user_isactive = false"
-            tone="danger"
-          />
-        </div>
+      <!-- Bốn KPI chính; click một card để đổi metric của hero chart. -->
+      <section class="kpi-grid" aria-label="Key totals">
+        <OverviewKpiCard
+          v-for="card in kpiCards"
+          :key="card.metric"
+          v-bind="card"
+          :selected="selectedMetric === card.metric"
+          @select="selectedMetric = $event"
+        />
       </section>
 
-      <!-- Cộng đồng: tổng all-time và biểu đồ visibility PUBLIC/PRIVATE. -->
-      <section class="section" aria-labelledby="communities-heading">
-        <div class="section-head">
-          <div>
-            <h2 id="communities-heading">Communities</h2>
-            <p>Community totals and visibility across the whole platform.</p>
-          </div>
-          <span class="section-tag">All time</span>
-        </div>
-        <div class="split">
-          <div class="stat-grid two">
-            <StatCard
-              label="Total communities"
-              :value="formatCount(summary.communities.total)"
-              hint="All time"
-            />
-            <StatCard
-              label="New communities"
-              :value="formatCount(summary.communities.newInRange)"
-              hint="In selected range"
-              tone="accent"
-            />
-          </div>
-          <BreakdownChart
-            title="Visibility"
-            subtitle="All communities"
-            :items="visibilityItems"
-            :label-map="VISIBILITY_LABELS"
-          />
-        </div>
-      </section>
+      <OverviewTrendChart
+        :title="activeMetric.title"
+        :subtitle="activeMetric.subtitle"
+        :points="activeMetric.points"
+        :current="activeMetric.current"
+        :change-rate="activeMetric.changeRate"
+        :previous-days="rangeDays"
+        :unit-singular="activeMetric.unitSingular"
+        :unit-plural="activeMetric.unitPlural"
+      />
 
-      <!-- Bài viết: chỉ tính bài top-level trong community, không tính comment. -->
-      <section class="section" aria-labelledby="posts-heading">
-        <div class="section-head">
-          <div>
-            <h2 id="posts-heading">Posts</h2>
-            <p>Top-level community posts. Comments and puzzle discussions are excluded.</p>
-          </div>
-          <span class="section-tag">All time</span>
-        </div>
-        <div class="stat-grid two">
-          <StatCard label="Total posts" :value="formatCount(summary.posts.total)" hint="All time" />
-          <StatCard
-            label="New posts"
-            :value="formatCount(summary.posts.newInRange)"
-            hint="In selected range"
-            tone="accent"
-          />
-        </div>
-      </section>
-
-      <!-- Puzzle + submission: tổng all-time, phân bố độ khó và success rate. -->
-      <section class="section" aria-labelledby="puzzles-heading">
-        <div class="section-head">
-          <div>
-            <h2 id="puzzles-heading">Puzzles and submissions</h2>
-            <p>Puzzle totals, difficulty mix and attempt-based success rate.</p>
-          </div>
-          <span class="section-tag">All time</span>
-        </div>
-        <div class="split">
-          <div class="stat-grid two">
-            <StatCard label="Total puzzles" :value="formatCount(summary.puzzles.total)" hint="All time" />
-            <StatCard
-              label="New puzzles"
-              :value="formatCount(summary.puzzles.newInRange)"
-              hint="In selected range"
-              tone="accent"
-            />
-            <StatCard
-              label="Total submissions"
-              :value="formatCount(summary.puzzles.submissions.total)"
-              hint="All attempts"
-            />
-            <StatCard
-              label="Successful submissions"
-              :value="formatCount(summary.puzzles.submissions.successful)"
-              hint="Accepted attempts"
-              tone="success"
-            />
-            <StatCard
-              label="Success rate"
-              :value="successRateLabel"
-              hint="Successful / total"
-              tone="warning"
-            />
-          </div>
-          <BreakdownChart
-            title="Difficulty"
-            subtitle="All puzzles"
-            :items="difficultyItems"
-            :label-map="DIFFICULTY_LABELS"
-          />
-        </div>
-      </section>
+      <!-- Hai donut giữ breakdown all-time; badge Difficulty giữ số puzzle mới trong range. -->
+      <div class="donut-grid">
+        <BreakdownChart
+          title="Visibility"
+          subtitle="All communities"
+          badge="All time"
+          compact
+          :items="visibilityItems"
+          :label-map="VISIBILITY_LABELS"
+        />
+        <BreakdownChart
+          title="Difficulty"
+          subtitle="All puzzles"
+          :badge="difficultyBadge"
+          compact
+          :items="difficultyItems"
+          :label-map="DIFFICULTY_LABELS"
+        />
+      </div>
     </div>
-  </main>
+  </AdminLayout>
 </template>
 
 <style scoped>
-.page {
-  max-width: 1120px;
-  margin: 0 auto;
-  padding: var(--s-6) var(--s-5) var(--s-8);
-}
-
-.page-head {
-  display: flex;
-  align-items: flex-end;
-  justify-content: space-between;
-  gap: var(--s-5);
-  margin-bottom: var(--s-5);
-}
-
-.eyebrow {
-  margin-bottom: var(--s-2);
-  font: 500 var(--t-xs) var(--f-mono);
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: var(--ac);
-}
-
-h1 {
-  font: 600 26px / 1.2 var(--f-head);
-  letter-spacing: -0.025em;
-}
-
-.lede {
-  max-width: 58ch;
-  margin-top: var(--s-2);
-  color: var(--tx2);
-}
-
 .range-summary {
   display: grid;
   flex: none;
@@ -401,7 +391,7 @@ h1 {
   font: 400 var(--t-xs) var(--f-mono);
   color: var(--tx2);
   background: var(--s1);
-  border: 1px solid var(--line2);
+  border: 1px solid var(--line);
   border-radius: var(--r);
 }
 
@@ -420,10 +410,9 @@ h1 {
   flex-wrap: wrap;
   align-items: flex-end;
   gap: var(--s-3);
-  margin-bottom: var(--s-2);
   padding: var(--s-4);
   background: var(--s1);
-  border: 1px solid var(--line2);
+  border: 1px solid var(--line);
   border-radius: var(--r);
 }
 
@@ -448,7 +437,6 @@ h1 {
   align-items: center;
   justify-content: space-between;
   gap: var(--s-3);
-  margin: var(--s-3) 0;
   padding: var(--s-3) var(--s-4);
   color: var(--bad);
   background: var(--s1);
@@ -459,83 +447,29 @@ h1 {
 .dashboard {
   display: grid;
   gap: var(--s-5);
-  margin-top: var(--s-5);
 }
 
-.section {
+.kpi-grid {
   display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: var(--s-3);
 }
 
-.section-head {
-  display: flex;
-  align-items: flex-end;
-  justify-content: space-between;
-  gap: var(--s-3);
-  padding-bottom: var(--s-2);
-  border-bottom: 1px solid var(--line);
-}
-
-.section-head h2 {
-  font: 500 var(--t-lg) / 1.2 var(--f-head);
-  letter-spacing: -0.02em;
-}
-
-.section-head p {
-  margin-top: 2px;
-  font-size: var(--t-sm);
-  color: var(--tx2);
-}
-
-.section-tag {
-  flex: none;
-  font: 400 var(--t-xs) var(--f-mono);
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: var(--tx2);
-}
-
-.stat-grid {
+.donut-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
-  gap: var(--s-3);
-}
-
-.stat-grid.two {
   grid-template-columns: repeat(2, minmax(0, 1fr));
-}
-
-.split {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 320px;
   gap: var(--s-3);
-  align-items: stretch;
-}
-
-.skeleton-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
-  gap: var(--s-3);
-  margin-top: var(--s-5);
-}
-
-.skeleton-card {
-  height: 112px;
-  background: var(--s2);
-  border-radius: var(--r);
-  animation: skeleton-pulse 1.2s ease-in-out infinite alternate;
 }
 
 .state {
   display: grid;
   gap: var(--s-3);
   justify-items: center;
-  margin-top: var(--s-5);
   padding: var(--s-7) var(--s-5);
   text-align: center;
   color: var(--tx2);
   background: var(--s1);
-  border: 1px solid var(--line2);
+  border: 1px solid var(--line);
   border-radius: var(--r);
 }
 
@@ -548,37 +482,19 @@ h1 {
   color: var(--bad);
 }
 
-@keyframes skeleton-pulse {
-  from {
-    opacity: 0.65;
-  }
-
-  to {
-    opacity: 1;
-  }
-}
-
-@media (max-width: 900px) {
-  .split {
-    grid-template-columns: minmax(0, 1fr);
+@media (max-width: 980px) {
+  .kpi-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 
 @media (max-width: 640px) {
-  .page {
-    padding-inline: var(--s-4);
-  }
-
-  .page-head {
-    flex-direction: column;
-    align-items: stretch;
-  }
-
   .range-summary {
     min-width: 0;
   }
 
-  .stat-grid.two {
+  .kpi-grid,
+  .donut-grid {
     grid-template-columns: minmax(0, 1fr);
   }
 
@@ -594,12 +510,6 @@ h1 {
   .inline-error {
     align-items: stretch;
     flex-direction: column;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .skeleton-card {
-    animation: none;
   }
 }
 </style>

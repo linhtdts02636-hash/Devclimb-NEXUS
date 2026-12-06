@@ -73,4 +73,21 @@ public interface PostRepository extends JpaRepository<Post, Integer> {
 			  and p.createdAt >= :from and p.createdAt < :to
 			""")
 	long countCommunityPostsCreatedBetween(@Param("from") Instant from, @Param("to") Instant to);
+
+	// Chuỗi ngày cho sparkline/chart; giữ đúng điều kiện top-level community post như count phía trên.
+	@Query(value = """
+			SELECT to_char((p.post_createdat AT TIME ZONE 'Asia/Ho_Chi_Minh')::date, 'YYYY-MM-DD') AS day,
+			       COUNT(*) AS cnt
+			FROM post p
+			WHERE p.post_createdat >= (CAST(:fromDate AS date)::timestamp AT TIME ZONE 'Asia/Ho_Chi_Minh')
+			  AND p.post_createdat < (CAST(:toDateExclusive AS date)::timestamp AT TIME ZONE 'Asia/Ho_Chi_Minh')
+			  AND p.comm_id IS NOT NULL
+			  AND p.post_parentid IS NULL
+			GROUP BY day
+			ORDER BY day ASC
+			""", nativeQuery = true)
+	List<Object[]> countDailyCommunityPostsCreatedBetween(
+			@Param("fromDate") String fromDate,
+			@Param("toDateExclusive") String toDateExclusive);
+
 }

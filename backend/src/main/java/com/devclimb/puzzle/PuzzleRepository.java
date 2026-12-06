@@ -105,4 +105,5 @@ public interface PuzzleRepository extends JpaRepository<Puzzle, Integer> {
 
 	@Query("select p.difficulty, count(p) from Puzzle p group by p.difficulty")
 	List<Object[]> countByDifficulty();
+
 }

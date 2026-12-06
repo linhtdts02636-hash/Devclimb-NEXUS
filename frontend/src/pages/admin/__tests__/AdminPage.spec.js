@@ -1,7 +1,8 @@
 // @vitest-environment jsdom
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { flushPromises, mount } from '@vue/test-utils'
-import AdminStatistics from '../AdminStatistics.vue'
+import { createMemoryHistory, createRouter } from 'vue-router'
+import AdminPage from '../AdminPage.vue'
 import { fetchAdminStatistics } from '../../../features/admin/adminStatisticsApi'
 
 vi.mock('../../../features/admin/adminStatisticsApi', () => ({
@@ -17,7 +18,20 @@ vi.mock('../../../config/apiClient', () => ({
 
 const STATISTICS = {
   range: { from: '2026-11-03', to: '2026-12-02', timezone: 'Asia/Ho_Chi_Minh' },
-  users: { total: 8, newInRange: 3, active: 7, locked: 1 },
+  users: {
+    total: 8,
+    newInRange: 3,
+    active: 7,
+    locked: 1,
+    trend: {
+      previousInRange: 1,
+      changeRate: 2,
+      points: [
+        { date: '2026-11-03', count: 2 },
+        { date: '2026-12-02', count: 1 },
+      ],
+    },
+  },
   communities: {
     total: 11,
     newInRange: 2,
@@ -25,8 +39,27 @@ const STATISTICS = {
       { label: 'PUBLIC', count: 9 },
       { label: 'PRIVATE', count: 2 },
     ],
+    trend: {
+      previousInRange: 1,
+      changeRate: 1,
+      points: [
+        { date: '2026-11-03', count: 0 },
+        { date: '2026-12-02', count: 2 },
+      ],
+    },
   },
-  posts: { total: 52, newInRange: 5 },
+  posts: {
+    total: 52,
+    newInRange: 5,
+    trend: {
+      previousInRange: 2,
+      changeRate: 1.5,
+      points: [
+        { date: '2026-11-03', count: 3 },
+        { date: '2026-12-02', count: 2 },
+      ],
+    },
+  },
   puzzles: {
     total: 27,
     newInRange: 4,
@@ -35,8 +68,47 @@ const STATISTICS = {
       { label: 'MEDIUM', count: 17 },
       { label: 'HARD', count: 3 },
     ],
-    submissions: { total: 66, successful: 27, successRate: 0.4091 },
+    submissions: {
+      total: 66,
+      successful: 27,
+      successRate: 0.4091,
+      newInRange: 4,
+      trend: {
+        previousInRange: 0,
+        changeRate: null,
+        points: [
+          { date: '2026-11-03', count: 0 },
+          { date: '2026-12-02', count: 4 },
+        ],
+      },
+    },
   },
+}
+
+function emptyStatistics() {
+  return {
+    ...STATISTICS,
+    users: { total: 0, newInRange: 0, active: 0, locked: 0, trend: { previousInRange: 0, changeRate: null, points: [] } },
+    communities: {
+      total: 0,
+      newInRange: 0,
+      byVisibility: [],
+      trend: { previousInRange: 0, changeRate: null, points: [] },
+    },
+    posts: { total: 0, newInRange: 0, trend: { previousInRange: 0, changeRate: null, points: [] } },
+    puzzles: {
+      total: 0,
+      newInRange: 0,
+      byDifficulty: [],
+      submissions: {
+        total: 0,
+        successful: 0,
+        successRate: 0,
+        newInRange: 0,
+        trend: { previousInRange: 0, changeRate: null, points: [] },
+      },
+    },
+  }
 }
 
 // Stub giữ cùng v-model nhưng dùng input thường để test page không phụ thuộc popup lịch thật.
@@ -53,15 +125,48 @@ const AdminDateFieldStub = {
   `,
 }
 
-function mountPage() {
-  return mount(AdminStatistics, {
+// Chart.js cần canvas thật, nên page test chỉ kiểm tra dữ liệu truyền vào chart.
+const OverviewTrendChartStub = {
+  props: [
+    'title',
+    'subtitle',
+    'points',
+    'current',
+    'changeRate',
+    'previousDays',
+    'unitSingular',
+    'unitPlural',
+  ],
+  template: '<div class="trend-chart-stub">{{ title }}: {{ current }}</div>',
+}
+
+async function mountPage() {
+  // Router thật để sidebar render RouterLink và đánh dấu đúng trang hiện tại.
+  const EmptyPage = { template: '<div />' }
+  const router = createRouter({
+    history: createMemoryHistory(),
+    routes: [
+      '/admin',
+      '/admin/users',
+      '/admin/communities',
+      '/admin/posts',
+      '/admin/puzzles',
+      '/admin/submissions',
+    ].map((path) => ({ path, component: EmptyPage })),
+  })
+  await router.push('/admin')
+  await router.isReady()
+
+  return mount(AdminPage, {
     global: {
+      plugins: [router],
       stubs: {
         UserNavbar: true,
         AdminDateField: AdminDateFieldStub,
+        OverviewTrendChart: OverviewTrendChartStub,
         BreakdownChart: {
-          props: ['title', 'items'],
-          template: '<div class="chart-stub">{{ title }}: {{ items.length }}</div>',
+          props: ['title', 'items', 'badge', 'compact'],
+          template: '<div class="chart-stub">{{ title }}: {{ items.length }}: {{ badge }}</div>',
         },
       },
     },
@@ -79,31 +184,67 @@ function deferred() {
   return { promise, resolve, reject }
 }
 
-describe('AdminStatistics page', () => {
+describe('AdminPage page', () => {
   beforeEach(() => {
     vi.clearAllMocks()
     fetchAdminStatistics.mockResolvedValue(STATISTICS)
   })
 
-  it('renders all four sections with totals, new counts and success rate', async () => {
-    const wrapper = mountPage()
+  it('renders the overview KPI cards, hero chart and breakdown donuts', async () => {
+    const wrapper = await mountPage()
     await flushPromises()
 
     expect(fetchAdminStatistics).toHaveBeenCalledTimes(1)
-    expect(wrapper.text()).toContain('Users')
-    expect(wrapper.text()).toContain('Communities')
-    expect(wrapper.text()).toContain('Posts')
-    expect(wrapper.text()).toContain('Puzzles and submissions')
+    expect(wrapper.find('h1').text()).toBe('Overview')
+    expect(wrapper.find('.kpi-grid').findAll('.kpi-card')).toHaveLength(4)
     expect(wrapper.text()).toContain('Nov 03, 2026 to Dec 02, 2026')
     expect(wrapper.text()).not.toContain('Asia/Ho_Chi_Minh')
-    expect(wrapper.text()).toContain('40.9%')
-    expect(wrapper.text()).toContain('Total submissions')
-    expect(wrapper.find('#users-heading').exists()).toBe(true)
-    expect(wrapper.findAll('.chart-stub')).toHaveLength(2)
+    expect(wrapper.text()).toContain('3 new · 7 active · 1 locked')
+    expect(wrapper.text()).toContain('2 new · 9 public · 2 private')
+    expect(wrapper.text()).toContain('5 new in the selected range')
+    expect(wrapper.text()).toContain('4 new · 40.9% success rate')
+    expect(wrapper.text()).toContain('New users: 3')
+    const chartStubs = wrapper.findAll('.chart-stub')
+    expect(chartStubs).toHaveLength(2)
+    expect(chartStubs[0].text()).toContain('Visibility: 2: All time')
+    expect(chartStubs[1].text()).toContain('Difficulty: 3: 4 new in range')
+    expect(wrapper.find('.admin-sidebar [aria-current="page"]').text()).toContain('Overview')
+    expect(wrapper.findAll('.admin-sidebar a')).toHaveLength(6)
+    expect(wrapper.text()).not.toContain('Soon')
+    expect(wrapper.find('#users-heading').exists()).toBe(false)
+  })
+
+  it('changes the hero chart when a KPI card is selected', async () => {
+    const wrapper = await mountPage()
+    await flushPromises()
+
+    const cards = wrapper.findAll('.kpi-card')
+    expect(cards[0].attributes('aria-pressed')).toBe('true')
+
+    await cards[1].trigger('click')
+
+    expect(cards[1].attributes('aria-pressed')).toBe('true')
+    expect(cards[0].attributes('aria-pressed')).toBe('false')
+    expect(wrapper.find('.trend-chart-stub').text()).toBe('New communities: 2')
+  })
+
+  it('shows a skeleton that mirrors the loaded layout while the first request is pending', async () => {
+    const pending = deferred()
+    fetchAdminStatistics.mockReturnValueOnce(pending.promise)
+
+    const wrapper = await mountPage()
+    expect(wrapper.find('.overview-skeleton').exists()).toBe(true)
+    expect(wrapper.find('.kpi-card').exists()).toBe(false)
+
+    pending.resolve(STATISTICS)
+    await flushPromises()
+
+    expect(wrapper.find('.overview-skeleton').exists()).toBe(false)
+    expect(wrapper.findAll('.kpi-card')).toHaveLength(4)
   })
 
   it('rejects an inverted date range before calling the API', async () => {
-    const wrapper = mountPage()
+    const wrapper = await mountPage()
     await flushPromises()
 
     await wrapper.find('#statistics-from').setValue('2026-12-03')
@@ -117,7 +258,7 @@ describe('AdminStatistics page', () => {
 
   // Response của request cũ không được ghi đè ngày người dùng vừa nhập.
   it('does not overwrite draft dates when an older request resolves after an invalid submit', async () => {
-    const wrapper = mountPage()
+    const wrapper = await mountPage()
     await flushPromises()
 
     const pending = deferred()
@@ -145,7 +286,7 @@ describe('AdminStatistics page', () => {
 
   // Retry phải dùng range vừa thất bại, không phải range thành công trước đó.
   it('retries the range that failed instead of the last successful range', async () => {
-    const wrapper = mountPage()
+    const wrapper = await mountPage()
     await flushPromises()
 
     fetchAdminStatistics.mockRejectedValueOnce({
@@ -171,24 +312,13 @@ describe('AdminStatistics page', () => {
   })
 
   it('shows the empty state when the platform has no data', async () => {
-    fetchAdminStatistics.mockResolvedValue({
-      ...STATISTICS,
-      users: { total: 0, newInRange: 0, active: 0, locked: 0 },
-      communities: { total: 0, newInRange: 0, byVisibility: [] },
-      posts: { total: 0, newInRange: 0 },
-      puzzles: {
-        total: 0,
-        newInRange: 0,
-        byDifficulty: [],
-        submissions: { total: 0, successful: 0, successRate: 0 },
-      },
-    })
+    fetchAdminStatistics.mockResolvedValue(emptyStatistics())
 
-    const wrapper = mountPage()
+    const wrapper = await mountPage()
     await flushPromises()
 
     expect(wrapper.text()).toContain('No platform data yet')
-    expect(wrapper.find('#users-heading').exists()).toBe(false)
+    expect(wrapper.find('.kpi-card').exists()).toBe(false)
   })
 
   it('shows an error state and recovers when retried', async () => {
@@ -196,7 +326,7 @@ describe('AdminStatistics page', () => {
       response: { status: 403, data: { code: 'ADMIN_ACCESS_DENIED', message: 'Admins only.' } },
     })
 
-    const wrapper = mountPage()
+    const wrapper = await mountPage()
     await flushPromises()
 
     expect(wrapper.text()).toContain('Statistics could not load')
@@ -206,7 +336,7 @@ describe('AdminStatistics page', () => {
     await wrapper.find('.state.error .btn').trigger('click')
     await flushPromises()
 
-    expect(wrapper.find('#users-heading').exists()).toBe(true)
+    expect(wrapper.findAll('.kpi-card')).toHaveLength(4)
     expect(fetchAdminStatistics).toHaveBeenCalledTimes(2)
   })
 })

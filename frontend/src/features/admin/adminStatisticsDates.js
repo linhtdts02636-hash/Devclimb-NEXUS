@@ -72,3 +72,26 @@ export function formatStatisticsDate(isoDate) {
     year: 'numeric',
   }).format(new Date(Date.UTC(year, month - 1, day)))
 }
+
+// Nhãn ngắn cho trục ngày của chart; tooltip vẫn dùng formatStatisticsDate đầy đủ.
+export function formatShortStatisticsDate(isoDate) {
+  if (!isValidIsoDate(isoDate)) return isoDate
+
+  const [year, month, day] = isoDate.split('-').map(Number)
+  return new Intl.DateTimeFormat('en-US', {
+    timeZone: 'UTC',
+    month: 'short',
+    day: 'numeric',
+  }).format(new Date(Date.UTC(year, month - 1, day)))
+}
+
+// Số ngày bao gồm cả from và to; dùng cho nhãn "vs previous N days".
+export function statisticsRangeDays({ from, to }) {
+  if (!isValidIsoDate(from) || !isValidIsoDate(to) || from > to) return 0
+
+  const [fromYear, fromMonth, fromDay] = from.split('-').map(Number)
+  const [toYear, toMonth, toDay] = to.split('-').map(Number)
+  const start = Date.UTC(fromYear, fromMonth - 1, fromDay)
+  const end = Date.UTC(toYear, toMonth - 1, toDay)
+  return Math.round((end - start) / 86_400_000) + 1
+}

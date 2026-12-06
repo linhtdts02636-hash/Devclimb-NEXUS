@@ -4,6 +4,7 @@ import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
 
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
@@ -92,4 +93,19 @@ public interface CommunityRepository extends JpaRepository<Community, Integer> {
 	@Modifying
 	@Query(nativeQuery = true, value = "DELETE FROM community WHERE comm_id = :communityId")
 	void deleteCommunityRow(@Param("communityId") Integer communityId);
+
+	// Chuỗi ngày cho sparkline/chart; group theo ngày Việt Nam để khớp range của dashboard.
+	@Query(value = """
+			SELECT to_char((c.comm_createdat AT TIME ZONE 'Asia/Ho_Chi_Minh')::date, 'YYYY-MM-DD') AS day,
+			       COUNT(*) AS cnt
+			FROM community c
+			WHERE c.comm_createdat >= (CAST(:fromDate AS date)::timestamp AT TIME ZONE 'Asia/Ho_Chi_Minh')
+			  AND c.comm_createdat < (CAST(:toDateExclusive AS date)::timestamp AT TIME ZONE 'Asia/Ho_Chi_Minh')
+			GROUP BY day
+			ORDER BY day ASC
+			""", nativeQuery = true)
+	List<Object[]> countDailyCreatedBetween(
+			@Param("fromDate") String fromDate,
+			@Param("toDateExclusive") String toDateExclusive);
+
 }
