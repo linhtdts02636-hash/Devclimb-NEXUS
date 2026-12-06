@@ -78,7 +78,8 @@ class ContestServiceListTest {
 				submissionRepository,
 				communityRepository,
 				communityAccessService,
-				imageUploadService);
+				imageUploadService,
+				org.mockito.Mockito.mock(com.devclimb.notification.NotificationPublisher.class));
 	}
 
 	@Test

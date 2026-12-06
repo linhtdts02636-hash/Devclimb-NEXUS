@@ -15,6 +15,9 @@ import com.devclimb.community.CommunityRepository;
 import com.devclimb.community.UserCommunity;
 import com.devclimb.community.UserCommunityId;
 import com.devclimb.community.UserCommunityRepository;
+import com.devclimb.notification.NotificationEvent;
+import com.devclimb.notification.NotificationKind;
+import com.devclimb.notification.NotificationPublisher;
 import com.devclimb.post.PostRepository;
 import com.devclimb.role.CommunityAccessService;
 import com.devclimb.role.CommunityPermission;
@@ -32,11 +35,13 @@ public class BanService {
 	private final RoleService roleService;
 	private final PostRepository postRepository;
 	private final AttachmentCleanupService attachmentCleanupService;
+	private final NotificationPublisher notificationPublisher;
 
 	public BanService(CommunityRepository communityRepository, UserCommunityRepository userCommunityRepository,
 			AuthenticationService authenticationService, CommunityAccessService communityAccessService,
 			RoleService roleService, PostRepository postRepository,
-			AttachmentCleanupService attachmentCleanupService) {
+			AttachmentCleanupService attachmentCleanupService, NotificationPublisher notificationPublisher) {
+		this.notificationPublisher = notificationPublisher;
 		this.communityRepository = communityRepository;
 		this.userCommunityRepository = userCommunityRepository;
 		this.authenticationService = authenticationService;
@@ -64,6 +69,8 @@ public class BanService {
 		roleService.clearRolesOf(target.getId().userId(), target.getId().communityId());
 		attachmentCleanupService.removeFilesOfAuthorInCommunity(target.getId().userId(), target.getId().communityId());
 		postRepository.deleteByAuthorInCommunity(target.getId().userId(), target.getId().communityId());
+		notificationPublisher.publish(NotificationEvent.toUsers(NotificationKind.BANNED, null,
+				List.of(target.getId().userId()), target.getId().communityId(), null, null));
 	}
 
 	// Gỡ ban không đưa người đó trở lại cộng đồng; họ phải tham gia lại.
@@ -76,6 +83,8 @@ public class BanService {
 				.filter(UserCommunity::isBanned).orElseThrow(() -> new ApiException(ErrorCode.MEMBER_NOT_BANNED));
 		target.unban();
 		userCommunityRepository.save(target);
+		notificationPublisher.publish(NotificationEvent.toUsers(NotificationKind.UNBANNED, actor.getId(),
+				List.of(targetUserId), community.getId(), null, null));
 	}
 
 	@Transactional(readOnly = true)

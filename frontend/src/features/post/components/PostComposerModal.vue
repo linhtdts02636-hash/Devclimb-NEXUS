@@ -10,6 +10,18 @@ import {
 } from '../attachmentRules'
 import { formatFileSize } from '../fileSize'
 import { describeApiError } from '../../../config/apiClient'
+import { fetchRoles } from '../../community/communityApi'
+import { useAuthStore } from '../../../stores/authStore'
+import {
+  buildAutoMentions,
+  displayToTokens,
+  findMentionAtCaret,
+  findActiveMention,
+  formatMentionToken,
+  mentionDisplayOf,
+  suggestMentions,
+  tokensToDisplay,
+} from '../mentions'
 
 const props = defineProps({
   open: {
@@ -34,6 +46,20 @@ const props = defineProps({
     type: Boolean,
     default: false,
   },
+  // Danh sách thành viên để gợi ý @mention; để trống thì không có gợi ý.
+  members: {
+    type: Array,
+    default: () => [],
+  },
+  communityName: {
+    type: String,
+    default: '',
+  },
+  // True khi người đăng có quyền MENTION_EVERYONE: được gõ @everyone và @vai-trò.
+  canMentionEveryone: {
+    type: Boolean,
+    default: false,
+  },
 })
 
 const emit = defineEmits(['update:open', 'created', 'updated'])
@@ -48,12 +74,107 @@ const dragging = ref(false)
 const fileInputRef = ref(null)
 const titleInputRef = ref(null)
 const textareaRef = ref(null)
+const authStore = useAuthStore()
+const roles = ref([])
+const activeMention = ref(null)
+const highlightedSuggestion = ref(0)
+// Ô soạn chỉ hiện "@Tên"; danh sách này giữ dấu đầy đủ tương ứng để đổi lại khi gửi.
+const pickedMentions = ref([])
+
+const suggestions = computed(() =>
+  activeMention.value && hasCommunityTarget.value
+    ? suggestMentions({
+        query: activeMention.value.query,
+        members: props.members,
+        roles: roles.value,
+        canMentionEveryone: props.canMentionEveryone,
+        currentUserId: authStore.profile?.id ?? null,
+      })
+    : [],
+)
+
+function updateActiveMention() {
+  const caret = textareaRef.value?.selectionStart ?? 0
+  activeMention.value = findActiveMention(content.value, caret)
+  highlightedSuggestion.value = 0
+}
+
+function applySuggestion(candidate) {
+  const { start } = activeMention.value
+  const caret = textareaRef.value.selectionStart
+  const token = mentionDisplayOf(candidate) + ' '
+  pickedMentions.value.push({ display: mentionDisplayOf(candidate), token: formatMentionToken(candidate) })
+  content.value = content.value.slice(0, start) + token + content.value.slice(caret)
+  activeMention.value = null
+  nextTick(() => {
+    textareaRef.value.focus()
+    textareaRef.value.setSelectionRange(start + token.length, start + token.length)
+  })
+}
+
+// Backspace/Delete sát một mention thì xóa cả mention, không để lại nửa tên như "@ab".
+function deleteWholeMention(event) {
+  const box = textareaRef.value
+  if (box.selectionStart !== box.selectionEnd || event.ctrlKey || event.metaKey || event.altKey) return false
+  const direction = event.key === 'Backspace' ? 'backward' : 'forward'
+  const found = findMentionAtCaret(content.value, box.selectionStart, knownMentions.value, direction)
+  if (!found) return false
+  event.preventDefault()
+  content.value = content.value.slice(0, found.start) + content.value.slice(found.end)
+  activeMention.value = null
+  nextTick(() => box.setSelectionRange(found.start, found.start))
+  return true
+}
+
+function handleMentionKeydown(event) {
+  if ((event.key === 'Backspace' || event.key === 'Delete') && hasCommunityTarget.value && deleteWholeMention(event)) return
+  if (!suggestions.value.length) return
+  if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+    event.preventDefault()
+    const step = event.key === 'ArrowDown' ? 1 : -1
+    highlightedSuggestion.value = (highlightedSuggestion.value + step + suggestions.value.length) % suggestions.value.length
+  } else if (event.key === 'Enter' || event.key === 'Tab') {
+    event.preventDefault()
+    applySuggestion(suggestions.value[highlightedSuggestion.value])
+  } else if (event.key === 'Escape') {
+    // Chỉ đóng gợi ý, không đóng hộp thoại.
+    event.stopPropagation()
+    activeMention.value = null
+  }
+}
+
+watch(
+  () => props.canMentionEveryone && props.communityName,
+  async (communityName) => {
+    roles.value = []
+    if (!communityName) return
+    try {
+      roles.value = await fetchRoles(communityName)
+    } catch {
+      // Không có danh sách vai trò thì chỉ mất gợi ý vai trò; @everyone và người dùng vẫn dùng được.
+    }
+  },
+  { immediate: true },
+)
 
 const isEditing = computed(() => Number.isInteger(props.post?.id))
 const hasCommunityTarget = computed(() => Number.isInteger(props.communityId) && props.communityId > 0)
 const hasPuzzleTarget = computed(() => Number.isInteger(props.puzzleId) && props.puzzleId > 0)
 const trimmedTitle = computed(() => title.value.trim())
 const trimmedContent = computed(() => content.value.trim())
+// Mention đã chọn đứng cuối nên thắng khi trùng tên với mention tự nhận từ chữ gõ tay.
+const knownMentions = computed(() => [
+  ...(hasCommunityTarget.value
+    ? buildAutoMentions({
+        members: props.members,
+        roles: roles.value,
+        canMentionEveryone: props.canMentionEveryone,
+        currentUserId: authStore.profile?.id ?? null,
+      })
+    : []),
+  ...pickedMentions.value,
+])
+const contentToSend = computed(() => displayToTokens(trimmedContent.value, knownMentions.value))
 const canSubmit = computed(() => {
   if (submitting.value || trimmedContent.value.length === 0) {
     return false
@@ -103,6 +224,7 @@ function removeAttachment(index) {
 function resetForm() {
   title.value = ''
   content.value = ''
+  pickedMentions.value = []
   error.value = ''
   attachments.value = []
   attachmentProblems.value = []
@@ -113,7 +235,9 @@ function resetForm() {
 function syncFields() {
   resetForm()
   title.value = props.post?.title || ''
-  content.value = props.post?.content || ''
+  const display = tokensToDisplay(props.post?.content || '')
+  content.value = display.text
+  pickedMentions.value = display.mentions
 }
 
 watch(
@@ -147,7 +271,7 @@ async function submit() {
     try {
       const updated = await updatePost(props.post.id, {
         title: trimmedTitle.value,
-        content: trimmedContent.value,
+        content: contentToSend.value,
       })
       emit('updated', updated)
       emit('update:open', false)
@@ -178,7 +302,7 @@ async function submit() {
       const uploaded = await Promise.all(attachments.value.map((file) => uploadPostAttachment(props.communityId, file)))
       post = await createPost(props.communityId, {
         title: trimmedTitle.value,
-        content: trimmedContent.value,
+        content: contentToSend.value,
         attachments: uploaded,
       })
     }
@@ -233,17 +357,37 @@ async function submit() {
 
       <div class="composer__field">
         <label class="composer__label" for="post-content">Content</label>
-        <textarea
-          id="post-content"
-          ref="textareaRef"
-          v-model="content"
-          class="composer__textarea"
-          placeholder="What's on your mind?"
-          :aria-invalid="Boolean(error)"
-          @input="error = ''"
-          @keydown.ctrl.enter.prevent="submit"
-          @keydown.meta.enter.prevent="submit"
-        ></textarea>
+        <div class="composer__mention">
+          <textarea
+            id="post-content"
+            ref="textareaRef"
+            v-model="content"
+            class="composer__textarea"
+            :placeholder="hasCommunityTarget ? 'What\'s on your mind? Type @ to mention someone.' : 'What\'s on your mind?'"
+            :aria-invalid="Boolean(error)"
+            role="combobox"
+            aria-autocomplete="list"
+            :aria-expanded="suggestions.length > 0"
+            aria-controls="mention-suggestions"
+            @input="error = ''; updateActiveMention()"
+            @click="updateActiveMention"
+            @keydown="handleMentionKeydown"
+            @keydown.ctrl.enter.prevent="submit"
+            @keydown.meta.enter.prevent="submit"
+          ></textarea>
+          <ul v-if="suggestions.length" id="mention-suggestions" class="composer__suggestions" role="listbox">
+            <li
+              v-for="(candidate, index) in suggestions"
+              :key="candidate.kind + candidate.id"
+              role="option"
+              :aria-selected="index === highlightedSuggestion"
+              @mousedown.prevent="applySuggestion(candidate)"
+            >
+              <span>{{ candidate.name }}</span>
+              <small>{{ candidate.kind === 'user' ? 'Member' : candidate.kind === 'role' ? 'Role' : 'Notify all members' }}</small>
+            </li>
+          </ul>
+        </div>
       </div>
 
       <div v-if="!isEditing && hasCommunityTarget" class="composer__field composer__attach">
@@ -506,5 +650,43 @@ async function submit() {
   .composer__shortcut {
     display: none;
   }
+}
+.composer__mention {
+  position: relative;
+}
+
+.composer__suggestions {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: calc(100% + 4px);
+  z-index: 5;
+  margin: 0;
+  padding: 4px;
+  list-style: none;
+  background: var(--s1);
+  border: 1px solid var(--line2);
+  border-radius: var(--r);
+  box-shadow: var(--sh-card);
+}
+
+.composer__suggestions li {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 10px;
+  border-radius: var(--r-sm);
+  font-size: var(--t-sm);
+  cursor: pointer;
+}
+
+.composer__suggestions li[aria-selected='true'],
+.composer__suggestions li:hover {
+  background: var(--s3);
+}
+
+.composer__suggestions small {
+  color: var(--tx2);
+  font-size: var(--t-xs);
 }
 </style>

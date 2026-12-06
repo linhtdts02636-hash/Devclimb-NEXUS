@@ -18,7 +18,8 @@ public enum CommunityPermission {
 	ATTACH_FILES("Attach files", "Attach non-image files to posts. Anyone can attach images."),
 	COMMENT("Comment", "Comment on posts. Comments are not available yet."),
 	WARN_MEMBERS("Warn members", "Issue warnings. Too many active warnings ban the member."),
-	BAN_MEMBERS("Ban members", "Ban and unban members.");
+	BAN_MEMBERS("Ban members", "Ban and unban members."),
+	MENTION_EVERYONE("Mention everyone", "Mention @everyone and roles in posts. Anyone can mention a single member.");
 
 	private final String label;
 	private final String description;

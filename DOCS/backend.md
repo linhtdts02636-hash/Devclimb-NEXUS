@@ -61,6 +61,8 @@ Lưu ý:
 
 Backend dùng PostgreSQL với `spring.jpa.hibernate.ddl-auto=none`, nên Hibernate không tự tạo hay sửa bảng. Danh sách bảng, cột và quy tắc của từng bảng nằm riêng trong [database.md](database.md).
 
+Thông báo cần các thay đổi sau (chạy tay trên DB, không có migration tự động): bảng `notification` thêm `noti_important`, `noti_postid`, `noti_commid`, `noti_puzzid`, `noti_contid` và chỉ mục `(noti_userid, noti_createdat DESC)`; bảng mới `notification_subscription` (khóa chính gồm người dùng, loại đích `USER` hoặc `COMMUNITY`, id đích).
+
 ## 4. Xác thực và phân quyền
 
 ### Xác thực
@@ -129,6 +131,7 @@ Tiền tố chung `/api`. Mọi endpoint cần token. Lỗi trả về JSON, xem
 | POST | `/api/communities/{communityId}/posts` | thành viên | Tạo bài, có thể kèm tối đa 10 `attachments` |
 | GET | `/api/communities/{communityId}/posts?before={postId}` | xem được | Bảng tin, mới nhất trước, 20 bài mỗi trang. Cộng đồng công khai đọc được khi đã đăng nhập, cộng đồng riêng tư chỉ thành viên đọc được. Phản hồi có `nextCursor` để truyền vào `before`, giá trị `null` nghĩa là hết bài |
 | GET | `/api/communities/{communityId}/posts/pinned` | xem được | Bài đã ghim |
+| GET | `/api/posts/{postId}` | xem được | Một bài gốc trong cộng đồng (đích khi bấm thông báo). Bài thảo luận puzzle và bài của cộng đồng riêng tư với người ngoài trả `POST_NOT_FOUND` |
 | PUT | `/api/posts/{postId}` | tác giả | Sửa tiêu đề và nội dung, không sửa file đính kèm. Nội dung không đổi thì không đánh dấu đã sửa |
 | PUT / DELETE | `/api/posts/{postId}/pin` | `PIN_POSTS` | Ghim / bỏ ghim |
 | DELETE | `/api/posts/{postId}` | tác giả hoặc `REMOVE_CONTENT` | Xóa bài. Phần cảnh cáo gắn với bài giữ lại tiêu đề, `cwarn_postid` về null |
@@ -180,7 +183,28 @@ Các endpoint `GET /api/contests`, `GET /api/contests/{id}` và `GET /api/contes
 | POST | `/api/uploads/community-image` | Presigned URL cho ảnh cộng đồng. Body: `{purpose, contentType, size}` với `purpose` là `IMAGE`, `BANNER` hoặc `CONTEST_BANNER` |
 | POST | `/api/uploads/post-attachment` | Presigned URL cho file đính kèm bài viết. Body: `{communityId, fileName, contentType, size}` |
 
+### Thông báo
+| Method | Đường dẫn | Mô tả |
+| --- | --- | --- |
+| GET | `/api/notifications?before=&category=&unread=&range=` | Trang thông báo của người dùng, mới nhất trước, 20 dòng mỗi trang, phản hồi `{notifications, nextCursor}`. `category` là `activity` (mention, follow, tổng kết lượt thích), `content` (bài, puzzle, cuộc thi mới) hoặc `moderation` (cảnh cáo, cấm, bỏ cấm, gỡ bài); không truyền là tất cả, giá trị lạ trả `INVALID_REQUEST`. `unread=true` chỉ lấy dòng chưa đọc. `range` là `DAY`, `WEEK` hoặc `MONTH` |
+| GET | `/api/notifications/unread-count` | `{count}` |
+| POST | `/api/notifications/{id}/read` | Đánh dấu đã đọc, 204. Thông báo của người khác trả `NOTIFICATION_NOT_FOUND` |
+| POST | `/api/notifications/read-all` | Đánh dấu đã đọc tất cả, 204 |
+| GET | `/api/notifications/stream` | SSE, tên sự kiện `notification`, dữ liệu là một `NotificationDTO`, nhịp tim 25 giây. Cần header Bearer nên frontend dùng `@microsoft/fetch-event-source` thay cho `EventSource` |
+| GET / PUT / DELETE | `/api/users/{userId}/bell` | Chuông trên hồ sơ: bật nhận bài, puzzle, cuộc thi mới của người đó. Độc lập với follow. Tự bật chuông của mình trả `CANNOT_FOLLOW_SELF` |
+| GET / PUT / DELETE | `/api/communities/{name}/subscription` | Nhận thông báo nội dung mới của cộng đồng. Chỉ thành viên mới bật được (`NOT_A_MEMBER`) |
+
 ## 6. Quy tắc nghiệp vụ
+
+### Thông báo và mention
+
+- Luồng: service gọi `NotificationPublisher.publish(NotificationEvent)`. Sau khi giao dịch commit, `NotificationPublisher` gọi thẳng `NotificationDispatcher` trong cùng tiến trình và cùng luồng với request (không qua Kafka). `NotificationDispatcher` tìm người nhận, `NotificationWriter` lưu, `NotificationStreamRegistry` đẩy SSE. Lỗi khi gửi thông báo chỉ được ghi log, không làm hỏng hành động gốc.
+- Bảng `notification` không có cột loại. Loại được nhận ra từ cụm từ cố định của `NotificationKind`, nên không bao giờ đổi cụm từ sau khi đã phát hành. Số lượt thích của tổng kết 7 giờ nằm trong chữ của thông báo.
+- Người nhận không bao giờ gồm người gây ra sự kiện. Mở rộng theo cộng đồng, vai trò hay người đăng ký chỉ gồm tài khoản còn hoạt động.
+- Nội dung mới (`NEW_POST`, `NEW_PUZZLE`, `NEW_CONTEST`) chỉ gửi cho người đăng ký cộng đồng và người bật chuông tác giả. Theo dõi (follow) không tạo thông báo nội dung mới.
+- `LikeSummaryJob` chạy mỗi 5 phút, chỉ xét bài từ 7 đến 31 giờ tuổi có ít nhất một lượt thích, và không gửi lại nếu bài đã có thông báo tổng kết.
+- Mention nằm ngay trong nội dung bài dưới dạng `@[Tên](u:ID)` (người dùng), `@[Tên](r:ID)` (vai trò), `@[everyone](e:0)`. Mọi thành viên được nhắc tối đa 20 thành viên khác của cộng đồng. `@everyone` và vai trò cần quyền `MENTION_EVERYONE`. Bài thảo luận puzzle không hỗ trợ mention. Bài có `@everyone` chỉ tạo một thông báo mention cho mỗi người, không tạo thêm `NEW_POST`.
+- Xóa bài bởi người khác (`REMOVE_CONTENT`) gửi thông báo `CONTENT_REMOVED` cho tác giả.
 
 ### Thành viên
 - Rời, bị kick hoặc bị cấm đều giữ dòng `user_community` và chỉ đổi cờ.
@@ -324,6 +348,10 @@ Lỗi nghiệp vụ ném `ApiException(ErrorCode)`. `GlobalExceptionHandler` đ�
 | `MAX_WARNS_INVALID` | 400 | Giới hạn ngoài khoảng 1 đến 20 |
 | `ATTACHMENT_LIMIT_REACHED`, `ATTACHMENT_INVALID`, `ATTACHMENT_REJECTED` | 400 | Vấn đề về file đính kèm |
 | `TOO_MANY_IDS` | 400 | Gửi quá 20 id cộng đồng một lần |
+| `NOTIFICATION_NOT_FOUND` | 404 | Thông báo không có hoặc không thuộc về người gọi |
+| `MENTION_NOT_ALLOWED` | 403 | Dùng `@everyone` hoặc vai trò khi thiếu `MENTION_EVERYONE` |
+| `MENTION_TARGET_INVALID` | 400 | Mention người không phải thành viên, vai trò không tồn tại hoặc quá 20 người |
+| `MENTION_NOT_SUPPORTED` | 400 | Mention trong bài thảo luận puzzle |
 | `IMAGE_URL_INVALID` | 400 | Ảnh không do hệ thống cấp URL |
 | `JUDGE0_UNAVAILABLE` | 502 | Judge0 không trả lời hoặc lỗi |
 | `JUDGE0_TIMEOUT` | 504 | Judge0 chấm quá lâu |

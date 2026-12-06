@@ -66,6 +66,10 @@ public enum ErrorCode {
 	IMAGE_URL_INVALID(HttpStatus.BAD_REQUEST, "This image was not uploaded through DevClimb. Upload it again."),
 	UPLOAD_REJECTED(HttpStatus.BAD_REQUEST, "Use a JPEG, PNG or WebP image within the size limit."),
 	ATTACHMENT_REJECTED(HttpStatus.BAD_REQUEST, "This file type or size is not allowed. Images up to 5 MB, other files up to 20 MB."),
+	NOTIFICATION_NOT_FOUND(HttpStatus.NOT_FOUND, "This notification does not exist."),
+	MENTION_NOT_ALLOWED(HttpStatus.FORBIDDEN, "You do not have permission to mention everyone or a role in this community."),
+	MENTION_TARGET_INVALID(HttpStatus.BAD_REQUEST, "You can only mention people who are members of this community."),
+	MENTION_NOT_SUPPORTED(HttpStatus.BAD_REQUEST, "Mentions are not available here."),
 	INTERNAL_ERROR(HttpStatus.INTERNAL_SERVER_ERROR, "Something went wrong on our side. Try again in a moment.");
 
 	private final HttpStatus httpStatus;

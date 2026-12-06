@@ -103,7 +103,8 @@ class PuzzleServiceTest {
 				communityAccessService,
 				functionHeaderValidator,
 				transactionManager,
-				entityManager);
+				entityManager,
+				org.mockito.Mockito.mock(com.devclimb.notification.NotificationPublisher.class));
 		author = user(1);
 		community = community(10, "algo", true, 3);
 	}

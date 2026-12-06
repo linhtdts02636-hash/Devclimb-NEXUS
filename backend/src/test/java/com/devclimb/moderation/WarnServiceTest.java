@@ -74,7 +74,9 @@ class WarnServiceTest {
 	@BeforeEach
 	void setUp() {
 		warnService = new WarnService(communityRepository, communityWarnRepository, authenticationService,
-				communityAccessService, banService, postRepository, userRepository, attachmentCleanupService, Clock.fixed(NOW, ZoneOffset.UTC));
+				communityAccessService, banService, postRepository, userRepository, attachmentCleanupService,
+				org.mockito.Mockito.mock(com.devclimb.notification.NotificationPublisher.class),
+				Clock.fixed(NOW, ZoneOffset.UTC));
 		target = membership(TARGET_ID, COMMUNITY_ID, false);
 	}
 

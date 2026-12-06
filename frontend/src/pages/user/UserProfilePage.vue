@@ -8,6 +8,8 @@ import ContestCatalog from '../../components/common/ContestCatalog.vue'
 import PuzzleCatalog from '../../components/common/PuzzleCatalog.vue'
 import UserNavbar from '../../components/layouts/user/UserNavbar.vue'
 import { describeApiError } from '../../config/apiClient'
+import SubscribeBellButton from '../../features/notification/components/SubscribeBellButton.vue'
+import { fetchUserBell, setUserBell } from '../../features/notification/notificationApi'
 import PostList from '../../features/post/components/PostList.vue'
 import { toPuzzleCard } from '../../features/puzzle/puzzleMapper'
 import EditProfileModal from '../../features/user/components/EditProfileModal.vue'
@@ -486,16 +488,23 @@ watch(() => route.params.id, loadProfile, { immediate: true })
           <button v-if="isOwnProfile" type="button" class="btn" @click="editOpen = true">
             Edit Profile
           </button>
-          <button
-            v-else
-            type="button"
-            class="btn"
-            :class="{ p: !followDesired }"
-            :aria-pressed="followDesired"
-            @click="handleToggleFollow"
-          >
-            {{ followDesired ? 'Following' : 'Follow' }}
-          </button>
+          <span v-else class="follow-actions">
+            <button
+              type="button"
+              class="btn"
+              :class="{ p: !followDesired }"
+              :aria-pressed="followDesired"
+              @click="handleToggleFollow"
+            >
+              {{ followDesired ? 'Following' : 'Follow' }}
+            </button>
+            <SubscribeBellButton
+              :load="() => fetchUserBell(profile.id)"
+              :save="(subscribed) => setUserBell(profile.id, subscribed)"
+              :watch-key="profile.id"
+              label="Notify me when this user posts"
+            />
+          </span>
         </div>
 
         <p v-if="followError" class="follow-error" role="alert">{{ followError }}</p>
@@ -1133,5 +1142,10 @@ watch(() => route.params.id, loadProfile, { immediate: true })
   .tabs {
     padding: 0 var(--s-3);
   }
+}
+.follow-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s-2);
 }
 </style>

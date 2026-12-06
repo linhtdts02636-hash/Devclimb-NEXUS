@@ -7,6 +7,7 @@ import org.springframework.http.HttpStatusCode;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.web.ErrorResponse;
+import org.springframework.web.context.request.async.AsyncRequestNotUsableException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
@@ -36,6 +37,12 @@ public class GlobalExceptionHandler {
 	})
 	public ResponseEntity<ApiErrorResponse> handleBadRequest() {
 		return respondWith(ErrorCode.INVALID_REQUEST);
+	}
+
+	// Trình duyệt đóng kết nối SSE (chuyển trang, đóng tab) là chuyện bình thường, không có ai để trả lời nữa.
+	@ExceptionHandler(AsyncRequestNotUsableException.class)
+	public void handleClientDisconnected() {
+		logger.debug("Client disconnected from an async response");
 	}
 
 	@ExceptionHandler(Exception.class)

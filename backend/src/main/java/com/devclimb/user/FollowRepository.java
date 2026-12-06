@@ -20,7 +20,7 @@ public interface FollowRepository extends JpaRepository<Follow, FollowId> {
 			VALUES (:followerId, :followeeId)
 			ON CONFLICT (foll_followerid, foll_followeeid) DO NOTHING
 			""", nativeQuery = true)
-	void followUser(@Param("followerId") Integer followerId, @Param("followeeId") Integer followeeId);
+	int followUser(@Param("followerId") Integer followerId, @Param("followeeId") Integer followeeId);
 
 	void deleteByIdFollowerIdAndIdFolloweeId(Integer followerId, Integer followeeId);
 }

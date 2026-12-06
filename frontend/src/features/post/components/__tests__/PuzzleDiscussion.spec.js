@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { flushPromises, mount } from '@vue/test-utils'
+import { createPinia } from 'pinia'
 import PuzzleDiscussion from '../PuzzleDiscussion.vue'
 import { getPuzzlePosts } from '../../postApi'
 
@@ -38,6 +39,7 @@ describe('PuzzleDiscussion', () => {
         currentUserId: 1,
         solved: false,
       },
+      global: { plugins: [createPinia()] },
     })
     await flushPromises()
 

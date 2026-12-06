@@ -1,5 +1,7 @@
 <script setup>
 import { onBeforeUnmount, onMounted, ref } from 'vue'
+import SubscribeBellButton from '../../notification/components/SubscribeBellButton.vue'
+import { fetchCommunitySubscription, setCommunitySubscription } from '../../notification/notificationApi'
 
 defineProps({
   community: { type: Object, required: true },
@@ -66,6 +68,14 @@ onBeforeUnmount(() => {
     </button>
     <span v-else-if="community.membership?.isBanned" class="pill static" title="You cannot join or post here">Banned</span>
     <button v-else-if="!community.membership?.isMember && community.isPublic" type="button" class="btn p" :disabled="busy" @click="emit('join')">Join</button>
+
+    <SubscribeBellButton
+      v-if="community.membership?.isMember"
+      :load="() => fetchCommunitySubscription(community.name)"
+      :save="(subscribed) => setCommunitySubscription(community.name, subscribed)"
+      :watch-key="community.name"
+      label="Notify me about new posts, puzzles and contests"
+    />
 
     <span v-if="community.membership?.isOwner" class="pill static">Owner</span>
     <div v-else-if="community.membership?.isMember" class="anchor">

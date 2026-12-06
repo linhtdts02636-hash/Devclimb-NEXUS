@@ -19,6 +19,9 @@ import com.devclimb.achievement.AchievementDTO;
 import com.devclimb.achievement.AchievementRepository;
 import com.devclimb.achievement.ContestAchievementRequest;
 import com.devclimb.auth.AuthenticationService;
+import com.devclimb.notification.NotificationEvent;
+import com.devclimb.notification.NotificationKind;
+import com.devclimb.notification.NotificationPublisher;
 import com.devclimb.common.exception.ApiException;
 import com.devclimb.common.exception.ErrorCode;
 import com.devclimb.common.security.AuthenticatedFirebaseUser;
@@ -50,6 +53,7 @@ public class ContestService {
 	private final CommunityRepository communityRepository;
 	private final CommunityAccessService communityAccessService;
 	private final ImageUploadService imageUploadService;
+	private final NotificationPublisher notificationPublisher;
 
 	public ContestService(
 			ContestRepository contestRepository,
@@ -63,7 +67,9 @@ public class ContestService {
 			SubmissionRepository submissionRepository,
 			CommunityRepository communityRepository,
 			CommunityAccessService communityAccessService,
-			ImageUploadService imageUploadService) {
+			ImageUploadService imageUploadService,
+			NotificationPublisher notificationPublisher) {
+		this.notificationPublisher = notificationPublisher;
 		this.contestRepository = contestRepository;
 		this.puzzleContestRepository = puzzleContestRepository;
 		this.userContestRepository = userContestRepository;
@@ -165,6 +171,8 @@ public class ContestService {
 				request.startTime(),
 				request.endTime());
 		contestRepository.saveAndFlush(contest);
+		notificationPublisher.publish(NotificationEvent.toSubscribers(NotificationKind.NEW_CONTEST, user.getId(),
+				List.of(), community.getId(), null, null, contest.getId()));
 		return ContestDTO.from(contest, 0L, 0L);
 	}
 

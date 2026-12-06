@@ -61,6 +61,8 @@ class BanServiceTest {
 	private PostRepository postRepository;
 	@Mock
 	private AttachmentCleanupService attachmentCleanupService;
+	@Mock
+	private com.devclimb.notification.NotificationPublisher notificationPublisher;
 	@InjectMocks
 	private BanService banService;
 

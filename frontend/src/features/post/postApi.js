@@ -71,3 +71,9 @@ export async function removePostReaction(postId) {
   const { data } = await apiClient.delete(`/posts/${postId}/reaction`)
   return data
 }
+
+// Một bài trong cộng đồng; dùng làm đích khi bấm vào thông báo.
+export async function getPost(postId) {
+  const { data } = await apiClient.get(`/posts/${postId}`)
+  return data
+}
