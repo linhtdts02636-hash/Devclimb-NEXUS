@@ -25,7 +25,8 @@ const router = useRouter()
 // Địa chỉ trang là nguồn sự thật của bộ lọc: ?q=...&ctag=a,b&sort=newest. Nhờ vậy gửi link, tải lại trang
 // và nút Back đều giữ nguyên bộ lọc, và ô tìm trên navbar sau này chỉ cần điều hướng tới đây kèm ?q.
 const query = computed(() => (typeof route.query.q === 'string' ? route.query.q : ''))
-const tags = computed(() => (typeof route.query.ctag === 'string' ? route.query.ctag.split(',').filter(Boolean) : []))
+// ?ctag=a&ctag=b: vue-router trả mảng khi lặp tham số, chuỗi khi chỉ có một.
+const tags = computed(() => [route.query.ctag ?? []].flat().filter((tag) => typeof tag === 'string' && tag))
 const sort = computed(() => (SORT_OPTIONS.some((option) => option.value === route.query.sort) ? route.query.sort : 'members'))
 
 const items = ref([])
@@ -58,21 +59,21 @@ const heading = computed(() => {
 })
 
 function updateFilters(changes) {
-  const merged = { q: query.value, ctag: tags.value.join(','), sort: sort.value, ...changes }
+  const merged = { q: query.value, ctag: tags.value, sort: sort.value, ...changes }
   const nextQuery = {}
   if (merged.q) nextQuery.q = merged.q
-  if (merged.ctag) nextQuery.ctag = merged.ctag
+  if (merged.ctag.length) nextQuery.ctag = merged.ctag
   if (merged.sort !== 'members') nextQuery.sort = merged.sort
   router.replace({ query: nextQuery })
 }
 
 function toggleTag(name) {
   const next = tags.value.includes(name) ? tags.value.filter((tag) => tag !== name) : [...tags.value, name]
-  updateFilters({ ctag: next.join(',') })
+  updateFilters({ ctag: next })
 }
 
 function clearTags() {
-  updateFilters({ ctag: '' })
+  updateFilters({ ctag: [] })
 }
 
 function clearFilters() {

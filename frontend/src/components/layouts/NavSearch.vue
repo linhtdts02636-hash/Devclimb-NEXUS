@@ -184,7 +184,7 @@ function pathFor(catalog, text, filters) {
     if (plainText) nextQuery.q = plainText
     // Trang explore chỉ lọc AND, nên "a||b" thành hai tag riêng.
     const tags = filters.flatMap((filter) => filter.value.split('||'))
-    if (tags.length) nextQuery.ctag = tags.join(',')
+    if (tags.length) nextQuery.ctag = tags
     return { path: '/explore/communities', query: nextQuery }
   }
   if (catalog === 'contest') return { path: '/contests', query: { q: plainText } }
@@ -389,6 +389,9 @@ watch([query, () => parsed.value.draft], () => {
   activeIndex.value = -1
   isHelpOpen.value = false
   window.clearTimeout(matchTimer)
+  // Bỏ kết quả của mọi yêu cầu đang bay: chữ đã đổi nên chúng không còn khớp, kể cả khi lần này không gửi yêu cầu mới.
+  matchNumber++
+  tagNumber++
   const { draftTag } = parsed.value
   const text = searchText.value
   if (!isSignedIn.value) {
@@ -397,6 +400,7 @@ watch([query, () => parsed.value.draft], () => {
     return
   }
   if (!draftTag) tagSuggestions.value = []
+  if (!text || chosenFilters.value.length) matches.value = []
   matchTimer = window.setTimeout(() => {
     if (draftTag) loadTagSuggestions(draftTag.command, draftTag.text)
     if (text && !chosenFilters.value.length) loadMatches(text)

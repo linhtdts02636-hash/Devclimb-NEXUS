@@ -36,8 +36,12 @@ function handleListKeydown(event) {
   if (event.key === 'ArrowDown') activeIndex.value = (activeIndex.value + 1) % count
   else if (event.key === 'ArrowUp') activeIndex.value = (activeIndex.value - 1 + count) % count
   else if (event.key === 'Enter' || event.key === ' ') choose(props.options[activeIndex.value])
-  else if (event.key === 'Escape' || event.key === 'Tab') close(event.key === 'Escape')
-  else return
+  else if (event.key === 'Escape') close()
+  else if (event.key === 'Tab') {
+    // Để Tab di chuyển focus bình thường, chỉ đóng danh sách.
+    close(false)
+    return
+  } else return
   event.preventDefault()
 }
 

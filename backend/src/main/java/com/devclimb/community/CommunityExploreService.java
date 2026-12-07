@@ -17,6 +17,7 @@ import com.devclimb.auth.AuthenticationService;
 import com.devclimb.common.exception.ApiException;
 import com.devclimb.common.exception.ErrorCode;
 import com.devclimb.common.security.AuthenticatedFirebaseUser;
+import com.devclimb.common.util.LikePattern;
 import com.devclimb.ctag.CtagCommunityRepository;
 import com.devclimb.user.User;
 
@@ -24,10 +25,8 @@ import com.devclimb.user.User;
 public class CommunityExploreService {
 
 	private static final Set<String> SORTS = Set.of("members", "newest", "name");
-	private static final int MAXIMUM_QUERY_LENGTH = 100;
 	private static final int MAXIMUM_FILTER_TAGS = 10;
 	private static final int MAXIMUM_PAGE_SIZE = 50;
-
 	private final CommunityRepository communityRepository;
 	private final CtagCommunityRepository ctagCommunityRepository;
 	private final AuthenticationService authenticationService;
@@ -93,13 +92,9 @@ public class CommunityExploreService {
 		return List.copyOf(normalized);
 	}
 
-	// Thoát ký tự đặc biệt của LIKE để người dùng gõ "%" hay "_" thì tìm đúng ký tự đó chứ không khớp mọi thứ.
+	// Không có chữ tìm thì khớp mọi tên.
 	private String toLikePattern(String query) {
-		String cleaned = query == null ? "" : query.trim().toLowerCase(Locale.ROOT);
-		if (cleaned.length() > MAXIMUM_QUERY_LENGTH) {
-			cleaned = cleaned.substring(0, MAXIMUM_QUERY_LENGTH);
-		}
-		String escaped = cleaned.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_");
-		return "%" + escaped + "%";
+		String pattern = LikePattern.containing(query);
+		return pattern == null ? "%%" : pattern;
 	}
 }
