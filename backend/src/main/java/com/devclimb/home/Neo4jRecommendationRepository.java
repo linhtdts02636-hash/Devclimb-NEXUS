@@ -128,20 +128,21 @@ public class Neo4jRecommendationRepository {
 		String cypher = """
 				MATCH (p:Post)-[:PART_OF]->(c:Community)
 				WHERE NOT (p)-[:REPLIES_TO]->(:Post)
-				  AND NOT p.id IN $seenIds
+				  AND toInteger(p.id) IS NOT NULL
+				  AND NOT toInteger(p.id) IN $seenIds
 				  AND NOT (:User {id: $userId})-[:REACTS_TO {isLiked: false}]->(p)
 				WITH p, c, coalesce(p.createdAt, p.createdat) AS createdAt
-				ORDER BY createdAt DESC, p.id DESC
+				ORDER BY createdAt DESC, toInteger(p.id) DESC
 				LIMIT $candidateLimit
 				OPTIONAL MATCH (author:User)-[:AUTHORS]->(p)
 				OPTIONAL MATCH (viewer:User {id: $userId})
 				WITH p, author, c, viewer, createdAt,
 					COUNT { (:User)-[:REACTS_TO {isLiked: true}]->(p) } AS likeCount,
 					COUNT { (:Post)-[:REPLIES_TO]->(p) } AS commentCount
-				ORDER BY createdAt DESC, (likeCount + commentCount) DESC, p.id DESC
+				ORDER BY createdAt DESC, (likeCount + commentCount) DESC, toInteger(p.id) DESC
 				LIMIT $limit
 				RETURN
-					p.id AS id,
+					toInteger(p.id) AS id,
 					CASE WHEN createdAt IS NOT NULL THEN createdAt.epochMillis ELSE 0 END AS createdAtMs,
 					author.id AS authorId,
 					c.id AS communityId,
@@ -162,7 +163,7 @@ public class Neo4jRecommendationRepository {
 						"limit", limit))
 				.fetchAs(PostCandidate.class)
 				.mappedBy((typeSystem, record) -> new PostCandidate(
-						record.get("id").asInt(),
+						asInt(record.get("id"), 0),
 						record.get("createdAtMs").asLong(0L),
 						asNullableInt(record.get("authorId")),
 						asNullableInt(record.get("communityId")),
@@ -181,10 +182,11 @@ public class Neo4jRecommendationRepository {
 		int candidateLimit = Math.max(limit * 3, limit);
 		String cypher = """
 				MATCH (p:Puzzle)
-				WHERE NOT p.id IN $seenIds
+				WHERE toInteger(p.id) IS NOT NULL
+				  AND NOT toInteger(p.id) IN $seenIds
 				  AND NOT (:User {id: $userId})-[:SUBMITS {isSolved: true}]->(p)
 				WITH p, coalesce(p.createdAt, p.createdat) AS createdAt
-				ORDER BY createdAt DESC, p.id DESC
+				ORDER BY createdAt DESC, toInteger(p.id) DESC
 				LIMIT $candidateLimit
 				OPTIONAL MATCH (author:User)-[:CREATES]->(p)
 				OPTIONAL MATCH (p)-[:PART_OF]->(c:Community)
@@ -192,13 +194,18 @@ public class Neo4jRecommendationRepository {
 				WITH p, author, c, viewer, createdAt,
 					COUNT { (:User)-[:SUBMITS]->(p) } AS totalSubmits,
 					COUNT { (:User)-[:SUBMITS {isSolved: true}]->(p) } AS solvedSubmits
-				ORDER BY createdAt DESC, totalSubmits DESC, p.id DESC
+				ORDER BY createdAt DESC, totalSubmits DESC, toInteger(p.id) DESC
 				LIMIT $limit
 				RETURN
-					p.id AS id,
-					coalesce(p.difficulty, 2) AS difficulty,
+					toInteger(p.id) AS id,
+					CASE toUpper(toString(p.difficulty))
+						WHEN 'EASY' THEN 1
+						WHEN 'MEDIUM' THEN 2
+						WHEN 'HARD' THEN 3
+						ELSE coalesce(toInteger(p.difficulty), 2)
+					END AS difficulty,
 					CASE WHEN createdAt IS NOT NULL THEN createdAt.epochMillis ELSE 0 END AS createdAtMs,
-					c.id AS communityId,
+					toInteger(c.id) AS communityId,
 					COLLECT { MATCH (p)-[:TAGGED_WITH]->(t:Tag) RETURN DISTINCT t.name } AS tagNames,
 					totalSubmits,
 					solvedSubmits,
@@ -218,8 +225,8 @@ public class Neo4jRecommendationRepository {
 						"limit", limit))
 				.fetchAs(PuzzleCandidate.class)
 				.mappedBy((typeSystem, record) -> new PuzzleCandidate(
-						record.get("id").asInt(),
-						record.get("difficulty").asInt(2),
+						asInt(record.get("id"), 0),
+						asInt(record.get("difficulty"), 2),
 						record.get("createdAtMs").asLong(0L),
 						asNullableInt(record.get("communityId")),
 						toStringList(record.get("tagNames")),
@@ -237,17 +244,18 @@ public class Neo4jRecommendationRepository {
 	public List<UserCandidate> findUserCandidates(int userId, List<Integer> seenUserIds, int limit) {
 		String cypher = """
 				MATCH (u:User)
-				WHERE u.id <> $userId
-				  AND NOT u.id IN $seenIds
+				WHERE toInteger(u.id) IS NOT NULL
+				  AND toInteger(u.id) <> $userId
+				  AND NOT toInteger(u.id) IN $seenIds
 				  AND NOT (:User {id: $userId})-[:FOLLOWS]->(u)
 				OPTIONAL MATCH (viewer:User {id: $userId})
 				WITH u, viewer,
 					COUNT { (:User)-[:FOLLOWS]->(u) } AS followerCount,
 					COUNT { (u)-[:SUBMITS {isSolved: true}]->(:Puzzle) } AS solvedCount
-				ORDER BY followerCount DESC, solvedCount DESC, u.id DESC
+				ORDER BY followerCount DESC, solvedCount DESC, toInteger(u.id) DESC
 				LIMIT $limit
 				RETURN
-					u.id AS id,
+					toInteger(u.id) AS id,
 					followerCount,
 					CASE WHEN viewer IS NOT NULL
 						THEN COUNT { MATCH (viewer)-[:FOLLOWS]->(mutual:User)-[:FOLLOWS]->(u) RETURN DISTINCT mutual }
@@ -270,13 +278,13 @@ public class Neo4jRecommendationRepository {
 						"limit", limit))
 				.fetchAs(UserCandidate.class)
 				.mappedBy((typeSystem, record) -> new UserCandidate(
-						record.get("id").asInt(),
+						asInt(record.get("id"), 0),
 						record.get("followerCount").asLong(0L),
 						record.get("mutualFollowCount").asLong(0L),
 						record.get("likedPostCountByViewer").asLong(0L),
-						record.get("solvedCount").asInt(0),
+						asInt(record.get("solvedCount"), 0),
 						record.get("sharedCommunityCount").asLong(0L),
-						record.get("communityCount").asInt(0),
+						asInt(record.get("communityCount"), 0),
 						record.get("followsViewer").asBoolean(false)))
 				.all()
 				.stream()
@@ -287,15 +295,16 @@ public class Neo4jRecommendationRepository {
 	public List<CommunityCandidate> findCommunityCandidates(int userId, List<Integer> seenCommunityIds, int limit) {
 		String cypher = """
 				MATCH (c:Community)
-				WHERE NOT c.id IN $seenIds
+				WHERE toInteger(c.id) IS NOT NULL
+				  AND NOT toInteger(c.id) IN $seenIds
 				  AND NOT (:User {id: $userId})-[:BELONGS_TO]->(c)
 				OPTIONAL MATCH (viewer:User {id: $userId})
 				WITH c, viewer,
 					COUNT { (:User)-[:BELONGS_TO]->(c) } AS memberCount
-				ORDER BY memberCount DESC, c.id DESC
+				ORDER BY memberCount DESC, toInteger(c.id) DESC
 				LIMIT $limit
 				RETURN
-					c.id AS id,
+					toInteger(c.id) AS id,
 					COLLECT { MATCH (c)-[:TAGGED_WITH]->(t:Tag) RETURN DISTINCT t.name } AS tagNames,
 					CASE WHEN viewer IS NOT NULL
 						THEN COUNT { MATCH (viewer)-[:REACTS_TO {isLiked: true}]->(lp:Post)-[:PART_OF]->(c) RETURN DISTINCT lp }
@@ -313,7 +322,7 @@ public class Neo4jRecommendationRepository {
 						"limit", limit))
 				.fetchAs(CommunityCandidate.class)
 				.mappedBy((typeSystem, record) -> new CommunityCandidate(
-						record.get("id").asInt(),
+						asInt(record.get("id"), 0),
 						toStringList(record.get("tagNames")),
 						record.get("likedPostsInCommunity").asLong(0L),
 						record.get("memberCount").asLong(0L),
@@ -323,11 +332,13 @@ public class Neo4jRecommendationRepository {
 				.toList();
 	}
 
-	// Đếm số thực thể gắn với từng tag theo loại (puzzle/post) để hiển thị thẻ thịnh hành ở thanh bên phải.
+	// Đếm số thực thể hợp lệ tạo trong 7 ngày gần nhất gắn với từng tag theo loại (puzzle/post) cho thanh bên phải.
 	public List<TagCountDTO> findTrendingTags(String tagType, int limit) {
 		String cypher = """
 				MATCH (n)-[:TAGGED_WITH]->(t:Tag {type: $tagType})
 				WHERE t.name IS NOT NULL
+				  AND toInteger(n.id) IS NOT NULL
+				  AND coalesce(n.createdAt, n.createdat) >= datetime() - duration({days: 7})
 				WITH t.name AS label, count(DISTINCT n) AS usageCount
 				ORDER BY usageCount DESC, label ASC
 				LIMIT $limit
@@ -345,8 +356,38 @@ public class Neo4jRecommendationRepository {
 				.toList();
 	}
 
+	// Ép kiểu an toàn cho các nút Neo4j cũ có thể lưu id hoặc độ khó ở dạng chuỗi.
+	private static int asInt(Value value, int fallback) {
+		Integer parsed = asNullableInt(value);
+		return parsed != null ? parsed : fallback;
+	}
+
 	private static Integer asNullableInt(Value value) {
-		return value == null || value.isNull() ? null : value.asInt();
+		if (value == null || value.isNull()) {
+			return null;
+		}
+		return switch (value.type().name()) {
+			case "INTEGER", "FLOAT" -> value.asInt();
+			case "STRING" -> {
+				String text = value.asString().trim();
+				if (text.isEmpty()) {
+					yield null;
+				}
+				yield switch (text.toUpperCase()) {
+					case "EASY" -> 1;
+					case "MEDIUM" -> 2;
+					case "HARD" -> 3;
+					default -> {
+						try {
+							yield Integer.parseInt(text);
+						} catch (NumberFormatException ex) {
+							yield null;
+						}
+					}
+				};
+			}
+			default -> null;
+		};
 	}
 
 	private static long toLong(Object raw, long fallback) {
@@ -384,6 +425,12 @@ public class Neo4jRecommendationRepository {
 			for (Object item : items) {
 				if (item instanceof Number number) {
 					result.add(number.intValue());
+				} else if (item instanceof String text) {
+					try {
+						result.add(Integer.parseInt(text.trim()));
+					} catch (NumberFormatException ignored) {
+						// Bỏ qua giá trị chuỗi không phải số nguyên.
+					}
 				}
 			}
 		}

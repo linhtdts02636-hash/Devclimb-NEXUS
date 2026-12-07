@@ -187,42 +187,66 @@ export function useHomeRecommendation({ debug = false } = {}) {
       pendingCommunities = [...pendingCommunities, ...freshCommunities]
     }
 
-    // Chèn carousel mới ở các mốc 10 mục thuộc batch vừa tải, lấy từ hàng đợi pending* mà không sửa carousel cũ.
-    if (mixedBatch.length) {
-      const newBlocks = []
-      for (const entry of mixedBatch) {
-        newBlocks.push(entry)
-        contentCount += 1
+    // Chèn carousel mới ở các mốc 10 mục thuộc batch vừa tải, và xả nốt hàng đợi khi feed đã cạn.
+    const newBlocks = []
+    for (const entry of mixedBatch) {
+      newBlocks.push(entry)
+      contentCount += 1
 
-        if (contentCount % CAROUSEL_INTERVAL === 0) {
-          const preferCommunity = carouselCount % 2 === 0
-          // Chỉ dựng carousel khi đủ tối thiểu 3 thẻ (tránh trống cột thứ 3), trừ khi feed đã cạn hoàn toàn.
-          const hasCommunities =
-            pendingCommunities.length >= CAROUSEL_MIN_ITEMS ||
-            (exhausted.value && pendingCommunities.length > 0)
-          const hasUsers =
-            pendingUsers.length >= CAROUSEL_MIN_ITEMS ||
-            (exhausted.value && pendingUsers.length > 0)
+      if (contentCount % CAROUSEL_INTERVAL === 0) {
+        const preferCommunity = carouselCount % 2 === 0
+        // Chỉ dựng carousel khi đủ tối thiểu 3 thẻ (tránh trống cột thứ 3), trừ khi feed đã cạn hoàn toàn.
+        const hasCommunities =
+          pendingCommunities.length >= CAROUSEL_MIN_ITEMS ||
+          (exhausted.value && pendingCommunities.length > 0)
+        const hasUsers =
+          pendingUsers.length >= CAROUSEL_MIN_ITEMS ||
+          (exhausted.value && pendingUsers.length > 0)
 
-          if ((preferCommunity && hasCommunities) || (!preferCommunity && !hasUsers && hasCommunities)) {
-            const slice = pendingCommunities.splice(0, CAROUSEL_MAX_ITEMS)
-            carouselCount += 1
-            newBlocks.push({
-              kind: 'community-carousel',
-              key: `comm-carousel-${carouselCount}`,
-              items: slice,
-            })
-          } else if (hasUsers) {
-            const slice = pendingUsers.splice(0, CAROUSEL_MAX_ITEMS)
-            carouselCount += 1
-            newBlocks.push({
-              kind: 'user-carousel',
-              key: `user-carousel-${carouselCount}`,
-              items: slice,
-            })
-          }
+        if ((preferCommunity && hasCommunities) || (!preferCommunity && !hasUsers && hasCommunities)) {
+          const slice = pendingCommunities.splice(0, CAROUSEL_MAX_ITEMS)
+          carouselCount += 1
+          newBlocks.push({
+            kind: 'community-carousel',
+            key: `comm-carousel-${carouselCount}`,
+            items: slice,
+          })
+        } else if (hasUsers) {
+          const slice = pendingUsers.splice(0, CAROUSEL_MAX_ITEMS)
+          carouselCount += 1
+          newBlocks.push({
+            kind: 'user-carousel',
+            key: `user-carousel-${carouselCount}`,
+            items: slice,
+          })
         }
       }
+    }
+
+    if (exhausted.value) {
+      while (pendingCommunities.length > 0 || pendingUsers.length > 0) {
+        const preferCommunity = carouselCount % 2 === 0
+        if ((preferCommunity && pendingCommunities.length > 0) || (!pendingUsers.length && pendingCommunities.length > 0)) {
+          const slice = pendingCommunities.splice(0, CAROUSEL_MAX_ITEMS)
+          carouselCount += 1
+          newBlocks.push({
+            kind: 'community-carousel',
+            key: `comm-carousel-${carouselCount}`,
+            items: slice,
+          })
+        } else if (pendingUsers.length > 0) {
+          const slice = pendingUsers.splice(0, CAROUSEL_MAX_ITEMS)
+          carouselCount += 1
+          newBlocks.push({
+            kind: 'user-carousel',
+            key: `user-carousel-${carouselCount}`,
+            items: slice,
+          })
+        }
+      }
+    }
+
+    if (newBlocks.length) {
       feedStream.value = [...feedStream.value, ...newBlocks]
     }
   }

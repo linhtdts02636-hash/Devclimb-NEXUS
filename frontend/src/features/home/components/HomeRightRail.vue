@@ -54,7 +54,7 @@ function formatContestCountdown(contest) {
 
     <section class="blk">
       <TagList
-        title="Trending puzzle tags"
+        title="Trending puzzle tags this week"
         :tags="trendingPuzzleTags"
         :limit="6"
         compact
@@ -64,7 +64,7 @@ function formatContestCountdown(contest) {
 
     <section class="blk">
       <TagList
-        title="Trending post tags"
+        title="Trending post tags this week"
         :tags="trendingPostTags"
         :limit="6"
         compact
