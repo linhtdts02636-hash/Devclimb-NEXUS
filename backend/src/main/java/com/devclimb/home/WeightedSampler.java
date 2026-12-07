@@ -61,7 +61,9 @@ public class WeightedSampler {
 			}
 		}
 
-		TypeTraceDTO typeTrace = includeTrace ? new TypeTraceDTO(candidates.size(), traces) : null;
+		TypeTraceDTO typeTrace = includeTrace
+				? new TypeTraceDTO(candidates.size(), RecommendationScorer.weightTotalFor(type), traces)
+				: null;
 		return new SampleResult<>(rankedItems, typeTrace);
 	}
 

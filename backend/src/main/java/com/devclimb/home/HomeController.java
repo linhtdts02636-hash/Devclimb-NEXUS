@@ -21,14 +21,14 @@ public class HomeController {
 		this.homeService = homeService;
 	}
 
-	// Dùng POST thay vì GET vì danh sách seen*Ids từ frontend cache có thể lên tới 1000 id, vượt giới hạn URL.
+	// Dùng POST thay vì GET vì danh sách seen*Ids từ frontend có thể rất lớn, vượt giới hạn URL.
 	@PostMapping("/feed")
 	public HomeFeedResponse getFeed(
 			@RequestBody(required = false) HomeFeedRequest request,
 			@RequestAttribute(FirebaseAuthenticationFilter.AUTHENTICATED_USER_ATTRIBUTE) AuthenticatedFirebaseUser firebaseUser) {
 		HomeFeedRequest safeRequest = request != null
 				? request
-				: new HomeFeedRequest(null, null, null, null, null, false);
+				: new HomeFeedRequest(null, null, null, null, null, null, false);
 		return homeService.getFeed(firebaseUser, safeRequest);
 	}
 

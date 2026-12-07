@@ -11,6 +11,7 @@ public record RecommendationTraceDTO(
 
 	public record TypeTraceDTO(
 			int candidateCount,
+			double weightTotal,
 			List<CandidateTraceDTO> ranked) {
 	}
 
@@ -26,6 +27,9 @@ public record RecommendationTraceDTO(
 	public record FeatureScoreDTO(
 			String key,
 			String label,
+			String method,
+			String formula,
+			String rawDisplay,
 			double weight,
 			double raw,
 			double normalized,

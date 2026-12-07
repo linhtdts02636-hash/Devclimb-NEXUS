@@ -1,63 +1,55 @@
 <script setup>
 import TagList from '../../../components/common/TagList.vue'
 import MinimizedContestCard from '../../contest/components/MinimizedContestCard.vue'
-import {
-  SAMPLE_TRENDING_POST_TAGS,
-  SAMPLE_TRENDING_PUZZLE_TAGS,
-  SAMPLE_UPCOMING_CONTESTS,
-} from '../../../sample/sampleHomeData'
 
-// Cột phải của trang Home: cuộc thi sắp tới, gợi ý cộng đồng và thẻ puzzle/bài viết thịnh hành.
+// Cột phải của trang Home: cuộc thi sắp tới và thẻ puzzle/bài viết thịnh hành từ backend.
 defineProps({
-  isReturning: { type: Boolean, default: false },
-  upcomingContests: { type: Array, default: () => SAMPLE_UPCOMING_CONTESTS },
-  suggestedCommunities: { type: Array, default: () => [] },
-  joinedCommunities: { type: Object, default: () => ({}) },
-  trendingPuzzleTags: { type: Array, default: () => SAMPLE_TRENDING_PUZZLE_TAGS },
-  trendingPostTags: { type: Array, default: () => SAMPLE_TRENDING_POST_TAGS },
+  upcomingContests: { type: Array, default: () => [] },
+  trendingPuzzleTags: { type: Array, default: () => [] },
+  trendingPostTags: { type: Array, default: () => [] },
+  loading: { type: Boolean, default: false },
 })
 
-const emit = defineEmits(['toggle-join'])
+// Định dạng thời gian đếm ngược gọn từ startTime/endTime cho MinimizedContestCard.
+function formatContestCountdown(contest) {
+  if (contest.countdown) return contest.countdown
+  const targetRaw = contest.status === 'OPEN' ? contest.endTime : contest.startTime
+  if (!targetRaw) return ''
+  const diffMs = new Date(targetRaw).getTime() - Date.now()
+  if (Number.isNaN(diffMs) || diffMs <= 0) return ''
+
+  const totalMinutes = Math.floor(diffMs / 60000)
+  const days = Math.floor(totalMinutes / 1440)
+  const hours = Math.floor((totalMinutes % 1440) / 60)
+  const minutes = totalMinutes % 60
+
+  if (days > 0) return `${days}d ${hours}h`
+  if (hours > 0) return `${hours}h ${minutes}m`
+  return `${Math.max(1, minutes)}m`
+}
 </script>
 
 <template>
   <aside class="side r" aria-label="Upcoming and suggestions">
     <section class="blk">
       <div class="lbl">Upcoming contests</div>
-      <div class="contest-stack">
+      <div v-if="loading" class="contest-stack">
+        <div class="skeleton-card" />
+        <div class="skeleton-card" />
+      </div>
+      <div v-else-if="upcomingContests.length" class="contest-stack">
         <MinimizedContestCard
-          v-for="contest in upcomingContests"
+          v-for="contest in upcomingContests.slice(0, 2)"
           :key="contest.id"
           :id="contest.id"
           :title="contest.title"
           :status="contest.status"
           :status-tone="contest.statusTone"
-          :countdown="contest.countdown"
+          :countdown="formatContestCountdown(contest)"
           :image="contest.image"
         />
       </div>
-    </section>
-
-    <section v-if="suggestedCommunities.length" class="blk">
-      <div class="lbl">communities to join</div>
-      <ul class="list sugc">
-        <li v-for="comm in suggestedCommunities" :key="comm.name">
-          <span class="av sq">{{ comm.abbr }}</span>
-          <div>
-            <b>{{ comm.name }}</b>
-            <small>{{ comm.meta }}</small>
-          </div>
-          <button
-            class="btn sm"
-            :class="{ p: !joinedCommunities[comm.name] }"
-            type="button"
-            :aria-pressed="Boolean(joinedCommunities[comm.name])"
-            @click="emit('toggle-join', comm.name)"
-          >
-            {{ joinedCommunities[comm.name] ? 'Joined' : 'Join' }}
-          </button>
-        </li>
-      </ul>
+      <p v-else class="empty-msg">No upcoming contests.</p>
     </section>
 
     <section class="blk">
@@ -113,55 +105,18 @@ const emit = defineEmits(['toggle-join'])
   gap: var(--s-2);
 }
 
-.av.sq {
-  width: 28px;
-  height: 28px;
-  border-radius: 8px;
-  background: var(--s3);
-  display: grid;
-  place-items: center;
-  font: 500 11px var(--f-mono);
-  flex: none;
-  color: var(--tx);
-}
-
-.btn.sm {
-  height: 28px;
-  font-size: var(--t-xs);
-  padding: 0 var(--s-3);
-}
-
-.list {
-  display: grid;
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  border: 1px solid var(--line2);
+.skeleton-card {
+  height: 68px;
   border-radius: var(--r);
-  background: var(--s1);
-  overflow: hidden;
+  background: var(--s2);
+  border: 1px solid var(--line);
 }
 
-.list > li + li {
-  border-top: 1px solid var(--line);
-}
-
-.sugc li {
-  display: grid;
-  grid-template-columns: 32px 1fr auto;
-  gap: var(--s-3);
-  align-items: center;
+.empty-msg {
   padding: var(--s-3) var(--s-4);
-}
-
-.sugc b {
-  display: block;
-  font-weight: 500;
-  font-size: var(--t-sm);
-}
-
-.sugc small {
-  font: 400 var(--t-xs) var(--f-mono);
+  border: 1px dashed var(--line2);
+  border-radius: var(--r);
+  font-size: var(--t-xs);
   color: var(--tx2);
 }
 

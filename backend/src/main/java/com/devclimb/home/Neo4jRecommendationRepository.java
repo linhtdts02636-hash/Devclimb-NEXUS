@@ -122,26 +122,22 @@ public class Neo4jRecommendationRepository {
 						Set.of()));
 	}
 
-	// Chỉ lấy bài viết gốc thuộc một cộng đồng (loại bỏ bình luận có REPLIES_TO và bài thảo luận puzzle không có PART_OF).
+	// Chỉ lấy bài viết gốc thuộc một cộng đồng, bỏ qua bài đã dislike; lọc trước top N*3 bài mới nhất để tránh đếm COUNT trên toàn đồ thị.
 	public List<PostCandidate> findPostCandidates(int userId, List<Integer> seenPostIds, int limit) {
+		int candidateLimit = Math.max(limit * 3, limit);
 		String cypher = """
 				MATCH (p:Post)-[:PART_OF]->(c:Community)
 				WHERE NOT (p)-[:REPLIES_TO]->(:Post)
 				  AND NOT p.id IN $seenIds
+				  AND NOT (:User {id: $userId})-[:REACTS_TO {isLiked: false}]->(p)
+				WITH p, c, coalesce(p.createdAt, p.createdat) AS createdAt
+				ORDER BY createdAt DESC, p.id DESC
+				LIMIT $candidateLimit
 				OPTIONAL MATCH (author:User)-[:AUTHORS]->(p)
-				OPTIONAL MATCH (p)-[:TAGGED_WITH]->(t:Tag)
-				OPTIONAL MATCH (:User)-[r:REACTS_TO {isLiked: true}]->(p)
-				OPTIONAL MATCH (reply:Post)-[:REPLIES_TO]->(p)
 				OPTIONAL MATCH (viewer:User {id: $userId})
-				WITH p, author, c,
-					collect(DISTINCT t.name) AS tagNames,
-					count(DISTINCT r) AS likeCount,
-					count(DISTINCT reply) AS commentCount,
-					CASE WHEN viewer IS NOT NULL AND author IS NOT NULL
-						THEN exists((viewer)-[:FOLLOWS]->(author)) ELSE false END AS authorFollowed,
-					CASE WHEN viewer IS NOT NULL AND c IS NOT NULL
-						THEN exists((viewer)-[:BELONGS_TO]->(c)) ELSE false END AS inViewerCommunity,
-					coalesce(p.createdAt, p.createdat) AS createdAt
+				WITH p, author, c, viewer, createdAt,
+					COUNT { (:User)-[:REACTS_TO {isLiked: true}]->(p) } AS likeCount,
+					COUNT { (:Post)-[:REPLIES_TO]->(p) } AS commentCount
 				ORDER BY createdAt DESC, (likeCount + commentCount) DESC, p.id DESC
 				LIMIT $limit
 				RETURN
@@ -149,17 +145,20 @@ public class Neo4jRecommendationRepository {
 					CASE WHEN createdAt IS NOT NULL THEN createdAt.epochMillis ELSE 0 END AS createdAtMs,
 					author.id AS authorId,
 					c.id AS communityId,
-					tagNames,
+					COLLECT { MATCH (p)-[:TAGGED_WITH]->(t:Tag) RETURN DISTINCT t.name } AS tagNames,
 					likeCount,
 					commentCount,
-					authorFollowed,
-					inViewerCommunity
+					CASE WHEN viewer IS NOT NULL AND author IS NOT NULL
+						THEN exists((viewer)-[:FOLLOWS]->(author)) ELSE false END AS authorFollowed,
+					CASE WHEN viewer IS NOT NULL AND c IS NOT NULL
+						THEN exists((viewer)-[:BELONGS_TO]->(c)) ELSE false END AS inViewerCommunity
 				""";
 
 		return neo4jClient.query(cypher)
 				.bindAll(Map.of(
 						"userId", userId,
 						"seenIds", seenPostIds,
+						"candidateLimit", candidateLimit,
 						"limit", limit))
 				.fetchAs(PostCandidate.class)
 				.mappedBy((typeSystem, record) -> new PostCandidate(
@@ -177,28 +176,22 @@ public class Neo4jRecommendationRepository {
 				.toList();
 	}
 
-	// Lấy puzzle chưa giải và chưa xuất hiện trong cache frontend (loại bỏ tiêu chí đã giải theo mục 2.5.1).
+	// Lấy puzzle chưa giải và chưa xuất hiện ở frontend; lọc trước top N*3 puzzle mới nhất trước khi đếm lượt nộp.
 	public List<PuzzleCandidate> findPuzzleCandidates(int userId, List<Integer> seenPuzzleIds, int limit) {
+		int candidateLimit = Math.max(limit * 3, limit);
 		String cypher = """
 				MATCH (p:Puzzle)
 				WHERE NOT p.id IN $seenIds
 				  AND NOT (:User {id: $userId})-[:SUBMITS {isSolved: true}]->(p)
+				WITH p, coalesce(p.createdAt, p.createdat) AS createdAt
+				ORDER BY createdAt DESC, p.id DESC
+				LIMIT $candidateLimit
 				OPTIONAL MATCH (author:User)-[:CREATES]->(p)
 				OPTIONAL MATCH (p)-[:PART_OF]->(c:Community)
-				OPTIONAL MATCH (p)-[:TAGGED_WITH]->(t:Tag)
-				OPTIONAL MATCH (:User)-[s:SUBMITS]->(p)
 				OPTIONAL MATCH (viewer:User {id: $userId})
-				OPTIONAL MATCH (viewer)-[vs:SUBMITS]->(p)
-				WITH p, author, c,
-					collect(DISTINCT t.name) AS tagNames,
-					count(DISTINCT s) AS totalSubmits,
-					count(DISTINCT CASE WHEN s.isSolved = true THEN s END) AS solvedSubmits,
-					CASE WHEN viewer IS NOT NULL AND author IS NOT NULL
-						THEN exists((viewer)-[:FOLLOWS]->(author)) ELSE false END AS authorFollowed,
-					CASE WHEN viewer IS NOT NULL AND c IS NOT NULL
-						THEN exists((viewer)-[:BELONGS_TO]->(c)) ELSE false END AS inViewerCommunity,
-					coalesce(vs.isSolved, false) AS solvedByViewer,
-					coalesce(p.createdAt, p.createdat) AS createdAt
+				WITH p, author, c, viewer, createdAt,
+					COUNT { (:User)-[:SUBMITS]->(p) } AS totalSubmits,
+					COUNT { (:User)-[:SUBMITS {isSolved: true}]->(p) } AS solvedSubmits
 				ORDER BY createdAt DESC, totalSubmits DESC, p.id DESC
 				LIMIT $limit
 				RETURN
@@ -206,18 +199,22 @@ public class Neo4jRecommendationRepository {
 					coalesce(p.difficulty, 2) AS difficulty,
 					CASE WHEN createdAt IS NOT NULL THEN createdAt.epochMillis ELSE 0 END AS createdAtMs,
 					c.id AS communityId,
-					tagNames,
+					COLLECT { MATCH (p)-[:TAGGED_WITH]->(t:Tag) RETURN DISTINCT t.name } AS tagNames,
 					totalSubmits,
 					solvedSubmits,
-					authorFollowed,
-					inViewerCommunity,
-					solvedByViewer
+					CASE WHEN viewer IS NOT NULL AND author IS NOT NULL
+						THEN exists((viewer)-[:FOLLOWS]->(author)) ELSE false END AS authorFollowed,
+					CASE WHEN viewer IS NOT NULL AND c IS NOT NULL
+						THEN exists((viewer)-[:BELONGS_TO]->(c)) ELSE false END AS inViewerCommunity,
+					CASE WHEN viewer IS NOT NULL
+						THEN exists((viewer)-[:SUBMITS {isSolved: true}]->(p)) ELSE false END AS solvedByViewer
 				""";
 
 		return neo4jClient.query(cypher)
 				.bindAll(Map.of(
 						"userId", userId,
 						"seenIds", seenPuzzleIds,
+						"candidateLimit", candidateLimit,
 						"limit", limit))
 				.fetchAs(PuzzleCandidate.class)
 				.mappedBy((typeSystem, record) -> new PuzzleCandidate(
@@ -236,38 +233,34 @@ public class Neo4jRecommendationRepository {
 				.toList();
 	}
 
-	// Lấy ứng viên người dùng chưa được follow để tính điểm dựa trên mạng lưới theo dõi chung và tương tác.
+	// Lấy ứng viên người dùng chưa follow; dùng COUNT subquery sau LIMIT để tránh nhân chéo 6 OPTIONAL MATCH.
 	public List<UserCandidate> findUserCandidates(int userId, List<Integer> seenUserIds, int limit) {
 		String cypher = """
 				MATCH (u:User)
 				WHERE u.id <> $userId
 				  AND NOT u.id IN $seenIds
 				  AND NOT (:User {id: $userId})-[:FOLLOWS]->(u)
-				OPTIONAL MATCH (follower:User)-[:FOLLOWS]->(u)
-				OPTIONAL MATCH (viewer:User {id: $userId})-[:FOLLOWS]->(mutual:User)-[:FOLLOWS]->(u)
-				OPTIONAL MATCH (viewer)-[:REACTS_TO {isLiked: true}]->(likedPost:Post)<-[:AUTHORS]-(u)
-				OPTIONAL MATCH (u)-[:SUBMITS {isSolved: true}]->(sp:Puzzle)
-				OPTIONAL MATCH (u)-[:BELONGS_TO]->(c:Community)
-				OPTIONAL MATCH (viewer)-[:BELONGS_TO]->(sharedComm:Community)<-[:BELONGS_TO]-(u)
-				WITH u,
-					count(DISTINCT follower) AS followerCount,
-					count(DISTINCT mutual) AS mutualFollowCount,
-					count(DISTINCT likedPost) AS likedPostCountByViewer,
-					count(DISTINCT sp) AS solvedCount,
-					count(DISTINCT sharedComm) AS sharedCommunityCount,
-					count(DISTINCT c) AS communityCount,
-					CASE WHEN viewer IS NOT NULL THEN exists((u)-[:FOLLOWS]->(viewer)) ELSE false END AS followsViewer
+				OPTIONAL MATCH (viewer:User {id: $userId})
+				WITH u, viewer,
+					COUNT { (:User)-[:FOLLOWS]->(u) } AS followerCount,
+					COUNT { (u)-[:SUBMITS {isSolved: true}]->(:Puzzle) } AS solvedCount
 				ORDER BY followerCount DESC, solvedCount DESC, u.id DESC
 				LIMIT $limit
 				RETURN
 					u.id AS id,
 					followerCount,
-					mutualFollowCount,
-					likedPostCountByViewer,
+					CASE WHEN viewer IS NOT NULL
+						THEN COUNT { MATCH (viewer)-[:FOLLOWS]->(mutual:User)-[:FOLLOWS]->(u) RETURN DISTINCT mutual }
+						ELSE 0 END AS mutualFollowCount,
+					CASE WHEN viewer IS NOT NULL
+						THEN COUNT { MATCH (viewer)-[:REACTS_TO {isLiked: true}]->(likedPost:Post)<-[:AUTHORS]-(u) RETURN DISTINCT likedPost }
+						ELSE 0 END AS likedPostCountByViewer,
 					solvedCount,
-					sharedCommunityCount,
-					communityCount,
-					followsViewer
+					CASE WHEN viewer IS NOT NULL
+						THEN COUNT { MATCH (viewer)-[:BELONGS_TO]->(sharedComm:Community)<-[:BELONGS_TO]-(u) RETURN DISTINCT sharedComm }
+						ELSE 0 END AS sharedCommunityCount,
+					COUNT { (u)-[:BELONGS_TO]->(:Community) } AS communityCount,
+					CASE WHEN viewer IS NOT NULL THEN exists((u)-[:FOLLOWS]->(viewer)) ELSE false END AS followsViewer
 				""";
 
 		return neo4jClient.query(cypher)
@@ -290,29 +283,27 @@ public class Neo4jRecommendationRepository {
 				.toList();
 	}
 
-	// Lấy cộng đồng mà người xem chưa tham gia để gợi ý theo tag, lượt thích và số thành viên đang follow.
+	// Lấy cộng đồng chưa tham gia; chỉ gom tag và đếm tương tác sau LIMIT để tránh nhân chéo.
 	public List<CommunityCandidate> findCommunityCandidates(int userId, List<Integer> seenCommunityIds, int limit) {
 		String cypher = """
 				MATCH (c:Community)
 				WHERE NOT c.id IN $seenIds
 				  AND NOT (:User {id: $userId})-[:BELONGS_TO]->(c)
-				OPTIONAL MATCH (c)-[:TAGGED_WITH]->(t:Tag)
-				OPTIONAL MATCH (m:User)-[:BELONGS_TO]->(c)
-				OPTIONAL MATCH (viewer:User {id: $userId})-[:REACTS_TO {isLiked: true}]->(lp:Post)-[:PART_OF]->(c)
-				OPTIONAL MATCH (viewer)-[:FOLLOWS]->(fm:User)-[:BELONGS_TO]->(c)
-				WITH c,
-					collect(DISTINCT t.name) AS tagNames,
-					count(DISTINCT lp) AS likedPostsInCommunity,
-					count(DISTINCT m) AS memberCount,
-					count(DISTINCT fm) AS followedMembersInCommunity
+				OPTIONAL MATCH (viewer:User {id: $userId})
+				WITH c, viewer,
+					COUNT { (:User)-[:BELONGS_TO]->(c) } AS memberCount
 				ORDER BY memberCount DESC, c.id DESC
 				LIMIT $limit
 				RETURN
 					c.id AS id,
-					tagNames,
-					likedPostsInCommunity,
+					COLLECT { MATCH (c)-[:TAGGED_WITH]->(t:Tag) RETURN DISTINCT t.name } AS tagNames,
+					CASE WHEN viewer IS NOT NULL
+						THEN COUNT { MATCH (viewer)-[:REACTS_TO {isLiked: true}]->(lp:Post)-[:PART_OF]->(c) RETURN DISTINCT lp }
+						ELSE 0 END AS likedPostsInCommunity,
 					memberCount,
-					followedMembersInCommunity
+					CASE WHEN viewer IS NOT NULL
+						THEN COUNT { MATCH (viewer)-[:FOLLOWS]->(fm:User)-[:BELONGS_TO]->(c) RETURN DISTINCT fm }
+						ELSE 0 END AS followedMembersInCommunity
 				""";
 
 		return neo4jClient.query(cypher)

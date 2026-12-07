@@ -5,7 +5,7 @@ public record HomeUserSuggestionDTO(
 		Integer id,
 		String name,
 		String imageUrl,
-		int communityCount,
+		long followerCount,
 		int solvedCount,
 		boolean followsViewer) {
 }

@@ -7,9 +7,15 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.CompletionException;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -31,6 +37,7 @@ import com.devclimb.home.RecommendationModels.ScoringMaxes;
 import com.devclimb.home.RecommendationModels.UserCandidate;
 import com.devclimb.home.RecommendationModels.ViewerProfile;
 import com.devclimb.home.RecommendationTraceDTO.TypeTraceDTO;
+import com.devclimb.home.ScoringCacheService.MaxSnapshot;
 import com.devclimb.home.WeightedSampler.SampleResult;
 import com.devclimb.post.PostDTO;
 import com.devclimb.post.PostRepository;
@@ -52,12 +59,13 @@ import com.devclimb.user.UserRepository;
 @Service
 public class HomeService {
 
-	private static final int POST_POOL_LIMIT = 100;
-	private static final int PUZZLE_POOL_LIMIT = 100;
-	private static final int USER_POOL_LIMIT = 20;
-	private static final int COMMUNITY_POOL_LIMIT = 20;
-	private static final int SIDEBAR_CONTEST_LIMIT = 3;
+	private static final Logger log = LoggerFactory.getLogger(HomeService.class);
+	private static final int DEFAULT_BATCH_SIZE = 25;
+	private static final int MAX_BATCH_SIZE = 250;
+	private static final int SIDEBAR_CONTEST_LIMIT = 2;
 	private static final int SIDEBAR_TAG_LIMIT = 6;
+	// Dùng virtual thread (Java 21) để chạy song song các truy vấn Neo4j và pha hydrate PostgreSQL độc lập.
+	private static final ExecutorService IO_EXECUTOR = Executors.newVirtualThreadPerTaskExecutor();
 
 	private final Neo4jRecommendationRepository neo4jRepository;
 	private final RecommendationScorer scorer;
@@ -71,6 +79,7 @@ public class HomeService {
 	private final PuzzleService puzzleService;
 	private final CommunityRepository communityRepository;
 	private final ContestRepository contestRepository;
+	private final ScoringCacheService scoringCacheService;
 
 	public HomeService(
 			Neo4jRecommendationRepository neo4jRepository,
@@ -84,7 +93,8 @@ public class HomeService {
 			PuzzleRepository puzzleRepository,
 			PuzzleService puzzleService,
 			CommunityRepository communityRepository,
-			ContestRepository contestRepository) {
+			ContestRepository contestRepository,
+			ScoringCacheService scoringCacheService) {
 		this.neo4jRepository = neo4jRepository;
 		this.scorer = scorer;
 		this.sampler = sampler;
@@ -97,33 +107,52 @@ public class HomeService {
 		this.puzzleService = puzzleService;
 		this.communityRepository = communityRepository;
 		this.contestRepository = contestRepository;
+		this.scoringCacheService = scoringCacheService;
 	}
 
-	// Không lưu cache phía server: xếp hạng toàn bộ ứng viên hợp lệ theo seed để frontend tự cache tối đa 1000 mục.
-	@Transactional(readOnly = true)
+	// Không bọc @Transactional quanh toàn hàm để chạy song song Neo4j/PostgreSQL và cho phép ghi bảng cache.
 	public HomeFeedResponse getFeed(AuthenticatedFirebaseUser firebaseUser, HomeFeedRequest request) {
 		User viewer = userRepository.findByFirebaseUid(firebaseUser.firebaseUid())
 				.orElseThrow(() -> new ApiException(ErrorCode.USER_NOT_FOUND));
 		int viewerId = viewer.getId();
 		String seed = resolveSeed(request.seed());
 		boolean includeTrace = request.isDebug();
+		int batchSize = request.safeBatchSize(DEFAULT_BATCH_SIZE, MAX_BATCH_SIZE);
+		BatchLimits limits = allocateBatchLimits(batchSize);
+		long startNs = System.nanoTime();
 		long nowMs = System.currentTimeMillis();
 
-		// Nạp toàn bộ ngưỡng max từ Neo4j và Postgres một lần trước khi chấm điểm hàng loạt.
-		ViewerProfile profile = neo4jRepository.findViewerProfile(viewerId);
-		ScoringMaxes maxes = neo4jRepository.findScoringMaxes();
+		// Chạy song song 5 truy vấn Neo4j và tra cứu/làm mới bảng cache 1 giờ trên virtual thread.
+		CompletableFuture<ViewerProfile> profileFuture = CompletableFuture.supplyAsync(
+				() -> neo4jRepository.findViewerProfile(viewerId), IO_EXECUTOR);
+		CompletableFuture<MaxSnapshot> maxSnapshotFuture = CompletableFuture.supplyAsync(
+				scoringCacheService::getOrRefreshMaxes, IO_EXECUTOR);
+		CompletableFuture<List<PostCandidate>> postPoolFuture = CompletableFuture.supplyAsync(
+				() -> neo4jRepository.findPostCandidates(viewerId, request.safeSeenPostIds(), limits.posts()),
+				IO_EXECUTOR);
+		CompletableFuture<List<PuzzleCandidate>> puzzlePoolFuture = CompletableFuture.supplyAsync(
+				() -> neo4jRepository.findPuzzleCandidates(viewerId, request.safeSeenPuzzleIds(), limits.puzzles()),
+				IO_EXECUTOR);
+		CompletableFuture<List<UserCandidate>> userPoolFuture = CompletableFuture.supplyAsync(
+				() -> neo4jRepository.findUserCandidates(viewerId, request.safeSeenUserIds(), limits.users()),
+				IO_EXECUTOR);
+		CompletableFuture<List<CommunityCandidate>> communityPoolFuture = CompletableFuture.supplyAsync(
+				() -> neo4jRepository.findCommunityCandidates(viewerId, request.safeSeenCommunityIds(), limits.communities()),
+				IO_EXECUTOR);
 
-		List<PostCandidate> postPool = neo4jRepository.findPostCandidates(
-				viewerId, request.safeSeenPostIds(), POST_POOL_LIMIT);
-		List<PuzzleCandidate> puzzlePool = neo4jRepository.findPuzzleCandidates(
-				viewerId, request.safeSeenPuzzleIds(), PUZZLE_POOL_LIMIT);
-		List<UserCandidate> userPool = neo4jRepository.findUserCandidates(
-				viewerId, request.safeSeenUserIds(), USER_POOL_LIMIT);
-		List<CommunityCandidate> communityPool = neo4jRepository.findCommunityCandidates(
-				viewerId, request.safeSeenCommunityIds(), COMMUNITY_POOL_LIMIT);
+		awaitAll(profileFuture, maxSnapshotFuture, postPoolFuture, puzzlePoolFuture, userPoolFuture, communityPoolFuture);
+		long neo4jDoneNs = System.nanoTime();
+
+		ViewerProfile profile = profileFuture.join();
+		MaxSnapshot maxSnapshot = maxSnapshotFuture.join();
+		ScoringMaxes maxes = maxSnapshot.maxes();
+		long maxPuzzleComments = maxSnapshot.maxPuzzleComments();
+		List<PostCandidate> postPool = postPoolFuture.join();
+		List<PuzzleCandidate> puzzlePool = puzzlePoolFuture.join();
+		List<UserCandidate> userPool = userPoolFuture.join();
+		List<CommunityCandidate> communityPool = communityPoolFuture.join();
 
 		Map<Integer, Long> puzzleCommentsById = loadPuzzleCommentCounts(puzzlePool);
-		long maxPuzzleComments = Math.max(1L, postRepository.findMaxPuzzlePostCount());
 		long maxLikedByViewerOnUser = Math.max(1L, userPool.stream()
 				.mapToLong(UserCandidate::likedPostCountByViewer).max().orElse(1L));
 		long maxLikedInCommunityPool = Math.max(1L, communityPool.stream()
@@ -154,11 +183,24 @@ public class HomeService {
 		SampleResult<CommunityCandidate> rankedCommunities = sampler.rankAndSort(
 				seed, "community", scoredCommunities, includeTrace);
 
-		// Đọc chi tiết hiển thị từ PostgreSQL theo đúng thứ tự đã xếp hạng ở Neo4j/Java.
-		List<HomePostItemDTO> posts = hydratePosts(rankedPosts.rankedItems(), viewerId);
-		List<PuzzleDTO> puzzles = hydratePuzzles(rankedPuzzles.rankedItems());
-		List<HomeUserSuggestionDTO> users = hydrateUsers(rankedUsers.rankedItems());
-		List<CommunityDTO> communities = hydrateCommunities(rankedCommunities.rankedItems(), viewerId);
+		long hydrateStartNs = System.nanoTime();
+		// Chạy song song 4 nhánh hydrate PostgreSQL độc lập trên virtual thread để giảm thời gian chờ mạng tuần tự.
+		CompletableFuture<List<HomePostItemDTO>> postsFuture = CompletableFuture.supplyAsync(
+				() -> hydratePosts(rankedPosts.rankedItems(), viewerId), IO_EXECUTOR);
+		CompletableFuture<List<PuzzleDTO>> puzzlesFuture = CompletableFuture.supplyAsync(
+				() -> hydratePuzzles(rankedPuzzles.rankedItems()), IO_EXECUTOR);
+		CompletableFuture<List<HomeUserSuggestionDTO>> usersFuture = CompletableFuture.supplyAsync(
+				() -> hydrateUsers(rankedUsers.rankedItems()), IO_EXECUTOR);
+		CompletableFuture<List<CommunityDTO>> communitiesFuture = CompletableFuture.supplyAsync(
+				() -> hydrateCommunities(rankedCommunities.rankedItems(), viewerId), IO_EXECUTOR);
+
+		awaitAll(postsFuture, puzzlesFuture, usersFuture, communitiesFuture);
+		long hydrateDoneNs = System.nanoTime();
+
+		List<HomePostItemDTO> posts = postsFuture.join();
+		List<PuzzleDTO> puzzles = puzzlesFuture.join();
+		List<HomeUserSuggestionDTO> users = usersFuture.join();
+		List<CommunityDTO> communities = communitiesFuture.join();
 
 		boolean exhausted = posts.isEmpty() && puzzles.isEmpty() && users.isEmpty() && communities.isEmpty();
 		RecommendationTraceDTO trace = buildTrace(
@@ -170,6 +212,13 @@ public class HomeService {
 				rankedUsers.trace(),
 				rankedCommunities.trace());
 
+		if (log.isDebugEnabled()) {
+			long totalMs = (System.nanoTime() - startNs) / 1_000_000;
+			long neo4jMs = (neo4jDoneNs - startNs) / 1_000_000;
+			long hydrateMs = (hydrateDoneNs - hydrateStartNs) / 1_000_000;
+			log.debug("HomeService.getFeed viewer={} batchSize={} total={}ms neo4jParallel={}ms hydrateParallel={}ms",
+					viewerId, batchSize, totalMs, neo4jMs, hydrateMs);
+		}
 		return new HomeFeedResponse(seed, posts, puzzles, users, communities, exhausted, trace);
 	}
 
@@ -198,28 +247,40 @@ public class HomeService {
 		}
 
 		List<Integer> foundIds = new ArrayList<>(postById.keySet());
-		Map<Integer, ReactionSummaryDTO> reactions = reactionService.summariesFor(foundIds, viewerId);
-		Map<Integer, List<Attachment>> attachmentsByPost = attachmentRepository
-				.findByPostIdInOrderByIdAsc(foundIds)
-				.stream()
-				.collect(Collectors.groupingBy(Attachment::getPostId));
-
-		Map<Integer, List<String>> tagsByPost = new HashMap<>();
-		for (Object[] row : postTagLinkRepository.findTagNamesByPostIds(foundIds)) {
-			tagsByPost.computeIfAbsent((Integer) row[0], key -> new ArrayList<>())
-					.add((String) row[1]);
-		}
-
 		// Lọc cộng đồng riêng tư mà người xem không tham gia bằng CommunityRepository.findViewableByIds.
 		List<Integer> communityIds = postById.values().stream()
 				.map(PostDTO::communityId)
 				.filter(id -> id != null)
 				.distinct()
 				.toList();
-		Map<Integer, String> communityNameById = communityIds.isEmpty()
-				? Map.of()
-				: communityRepository.findViewableByIds(communityIds, viewerId).stream()
-						.collect(Collectors.toMap(CommunityDTO::id, CommunityDTO::name));
+
+		// Chạy song song 4 truy vấn làm giàu bài viết (cảm xúc, tệp đính kèm, tag, tên cộng đồng).
+		CompletableFuture<Map<Integer, ReactionSummaryDTO>> reactionsFuture = CompletableFuture.supplyAsync(
+				() -> reactionService.summariesFor(foundIds, viewerId), IO_EXECUTOR);
+		CompletableFuture<Map<Integer, List<Attachment>>> attachmentsFuture = CompletableFuture.supplyAsync(
+				() -> attachmentRepository.findByPostIdInOrderByIdAsc(foundIds).stream()
+						.collect(Collectors.groupingBy(Attachment::getPostId)),
+				IO_EXECUTOR);
+		CompletableFuture<Map<Integer, List<String>>> tagsFuture = CompletableFuture.supplyAsync(() -> {
+			Map<Integer, List<String>> tags = new HashMap<>();
+			for (Object[] row : postTagLinkRepository.findTagNamesByPostIds(foundIds)) {
+				tags.computeIfAbsent((Integer) row[0], key -> new ArrayList<>())
+						.add((String) row[1]);
+			}
+			return tags;
+		}, IO_EXECUTOR);
+		CompletableFuture<Map<Integer, CommunityDTO>> communitiesFuture = communityIds.isEmpty()
+				? CompletableFuture.completedFuture(Map.of())
+				: CompletableFuture.supplyAsync(
+						() -> communityRepository.findViewableByIds(communityIds, viewerId).stream()
+								.collect(Collectors.toMap(CommunityDTO::id, Function.identity())),
+						IO_EXECUTOR);
+
+		awaitAll(reactionsFuture, attachmentsFuture, tagsFuture, communitiesFuture);
+		Map<Integer, ReactionSummaryDTO> reactions = reactionsFuture.join();
+		Map<Integer, List<Attachment>> attachmentsByPost = attachmentsFuture.join();
+		Map<Integer, List<String>> tagsByPost = tagsFuture.join();
+		Map<Integer, CommunityDTO> communityById = communitiesFuture.join();
 
 		List<HomePostItemDTO> result = new ArrayList<>();
 		for (PostCandidate candidate : ranked) {
@@ -227,15 +288,16 @@ public class HomeService {
 			if (base == null) {
 				continue;
 			}
-			if (base.communityId() != null && !communityNameById.containsKey(base.communityId())) {
+			CommunityDTO community = base.communityId() != null ? communityById.get(base.communityId()) : null;
+			if (base.communityId() != null && community == null) {
 				continue;
 			}
 			PostDTO enriched = withAttachments(base, attachmentsByPost.getOrDefault(base.id(), List.of()))
 					.withReaction(reactions.get(base.id()));
-			String communityName = base.communityId() != null ? communityNameById.get(base.communityId()) : null;
 			result.add(new HomePostItemDTO(
 					enriched,
-					communityName,
+					community != null ? community.name() : null,
+					community != null ? community.imageUrl() : null,
 					tagsByPost.getOrDefault(base.id(), List.of())));
 		}
 		return result;
@@ -246,7 +308,7 @@ public class HomeService {
 			return List.of();
 		}
 		List<Integer> puzzleIds = ranked.stream().map(PuzzleCandidate::id).toList();
-		List<Puzzle> puzzles = puzzleRepository.findAllById(puzzleIds);
+		List<Puzzle> puzzles = puzzleRepository.findAllWithCommunityAndAuthorByIdIn(puzzleIds);
 		Map<Integer, PuzzleDTO> dtoById = puzzleService.toDTOs(puzzles).stream()
 				.collect(Collectors.toMap(PuzzleDTO::id, Function.identity()));
 
@@ -277,7 +339,7 @@ public class HomeService {
 						user.getId(),
 						user.getName(),
 						user.getImageUrl(),
-						candidate.communityCount(),
+						candidate.followerCount(),
 						candidate.solvedCount(),
 						candidate.followsViewer()));
 			}
@@ -366,5 +428,36 @@ public class HomeService {
 			return requestedSeed.trim();
 		}
 		return UUID.randomUUID().toString().replace("-", "").substring(0, 12);
+	}
+
+	// Phân bổ tổng kích thước batch theo tỷ lệ 40% bài viết, 40% puzzle, 10% người dùng, 10% cộng đồng.
+	static BatchLimits allocateBatchLimits(int batchSize) {
+		int posts = (batchSize * 40) / 100;
+		int puzzles = (batchSize * 40) / 100;
+		int users = (batchSize * 10) / 100;
+		int communities = (batchSize * 10) / 100;
+
+		int remainder = batchSize - (posts + puzzles + users + communities);
+		if (remainder > 0) {
+			int extraPosts = (remainder + 1) / 2;
+			posts += extraPosts;
+			puzzles += remainder - extraPosts;
+		}
+		return new BatchLimits(posts, puzzles, users, communities);
+	}
+
+	// Chờ toàn bộ tác vụ song song hoàn tất và bóc tách ngoại lệ gốc nếu có lỗi.
+	private static void awaitAll(CompletableFuture<?>... futures) {
+		try {
+			CompletableFuture.allOf(futures).join();
+		} catch (CompletionException ex) {
+			if (ex.getCause() instanceof RuntimeException runtimeEx) {
+				throw runtimeEx;
+			}
+			throw ex;
+		}
+	}
+
+	record BatchLimits(int posts, int puzzles, int users, int communities) {
 	}
 }

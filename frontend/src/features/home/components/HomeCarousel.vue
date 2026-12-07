@@ -1,5 +1,5 @@
 <script setup>
-import { nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
+import { nextTick, onBeforeUnmount, onMounted, onUpdated, ref } from 'vue'
 
 defineProps({
   ariaLabel: { type: String, default: 'Carousel' },
@@ -7,6 +7,7 @@ defineProps({
 
 const track = ref(null)
 const hasOverflow = ref(false)
+let resizeObserver = null
 
 function updateOverflow() {
   const el = track.value
@@ -27,10 +28,22 @@ onMounted(async () => {
   await nextTick()
   updateOverflow()
   window.addEventListener('resize', updateOverflow)
+  if (typeof ResizeObserver !== 'undefined' && track.value) {
+    resizeObserver = new ResizeObserver(updateOverflow)
+    resizeObserver.observe(track.value)
+  }
+})
+
+onUpdated(() => {
+  updateOverflow()
 })
 
 onBeforeUnmount(() => {
   window.removeEventListener('resize', updateOverflow)
+  if (resizeObserver) {
+    resizeObserver.disconnect()
+    resizeObserver = null
+  }
 })
 </script>
 
@@ -75,6 +88,7 @@ onBeforeUnmount(() => {
   min-width: 0;
   max-width: 100%;
   overflow-x: auto;
+  scroll-snap-type: x mandatory;
   padding-bottom: 2px;
   scrollbar-width: none;
 }
@@ -85,6 +99,7 @@ onBeforeUnmount(() => {
 
 .carousel-track > :deep(*) {
   flex: 0 0 auto;
+  scroll-snap-align: start;
 }
 
 .carousel-track :deep(.community-card) {

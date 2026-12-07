@@ -1,12 +1,19 @@
 <script setup>
+import { computed } from 'vue'
+import { useAuthStore } from '../../stores/authStore'
+
 defineProps({
   // Nhãn nhỏ "nexus" cạnh tên; phần footer không hiển thị nhãn này.
   showTag: { type: Boolean, default: true },
 })
+
+const authStore = useAuthStore()
+// Điều hướng về /home khi đã đăng nhập và về trang giới thiệu / khi là khách.
+const logoTarget = computed(() => (authStore.status === 'authenticated' ? '/home' : '/'))
 </script>
 
 <template>
-  <RouterLink class="logo" to="/">
+  <RouterLink class="logo" :to="logoTarget">
     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 20 10 7l4 7 3-4 4 10z" /></svg>
     DevClimb
     <small v-if="showTag">nexus</small>

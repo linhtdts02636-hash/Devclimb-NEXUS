@@ -1,13 +1,117 @@
 <script setup>
-import { computed } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { useRoute } from 'vue-router'
+import PostCard from '../../components/common/PostCard.vue'
 import UserNavbar from '../../components/layouts/user/UserNavbar.vue'
 import CommunitySidebar from '../../features/community/components/CommunitySidebar.vue'
+import ClearGlassBreakdown from '../../features/home/components/ClearGlassBreakdown.vue'
+import CommunityCarousel from '../../features/home/components/CommunityCarousel.vue'
 import HomeGreeting from '../../features/home/components/HomeGreeting.vue'
 import HomeRightRail from '../../features/home/components/HomeRightRail.vue'
+import UserCarousel from '../../features/home/components/UserCarousel.vue'
+import { fetchHomeSidebar } from '../../features/home/homeApi'
+import { useHomeRecommendation } from '../../features/home/useHomeRecommendation'
+import PuzzleCard from '../../features/puzzle/components/PuzzleCard.vue'
+import { toPuzzleCard } from '../../features/puzzle/puzzleMapper'
 import { useAuthStore } from '../../stores/authStore'
 
+const route = useRoute()
 const authStore = useAuthStore()
 const displayName = computed(() => authStore.profile?.name || 'Khoa')
+
+// Bật chế độ kiểm tra điểm xếp hạng khi URL có ?debug=true.
+const isDebugMode = computed(() => route.query.debug === 'true')
+const seedInput = ref('')
+
+const {
+  seed,
+  loading,
+  loadingMore,
+  error,
+  hasMore,
+  isEmpty,
+  getTraceFor,
+  feedStream,
+  followedUserIds,
+  joinedCommunities,
+  loadInitial,
+  loadMore,
+  toggleFollowUser,
+  toggleJoinCommunity,
+} = useHomeRecommendation({ debug: isDebugMode.value })
+
+// Đồng bộ ô nhập seed với seed hiện tại do backend trả về hoặc người dùng vừa áp dụng.
+watch(
+  seed,
+  (value) => {
+    seedInput.value = value || ''
+  },
+  { immediate: true },
+)
+
+function applySeed() {
+  if (loading.value) return
+  loadInitial(seedInput.value)
+}
+
+const sidebarLoading = ref(true)
+const upcomingContests = ref([])
+const trendingPuzzleTags = ref([])
+const trendingPostTags = ref([])
+
+async function loadSidebar() {
+  sidebarLoading.value = true
+  try {
+    const data = await fetchHomeSidebar()
+    upcomingContests.value = data.upcomingContests ?? []
+    trendingPuzzleTags.value = data.trendingPuzzleTags ?? []
+    trendingPostTags.value = data.trendingPostTags ?? []
+  } catch {
+    // Thanh bên phải là nội dung phụ; lỗi mạng ở đây không chặn feed chính.
+  } finally {
+    sidebarLoading.value = false
+  }
+}
+
+const loadMoreSentinel = ref(null)
+let sentinelObserver = null
+
+function disconnectSentinelObserver() {
+  if (sentinelObserver) {
+    sentinelObserver.disconnect()
+    sentinelObserver = null
+  }
+}
+
+// Theo dõi sentinel ở cuối feed để tải batch tiếp theo khi người dùng cuộn gần đáy (cách 50% chiều cao khung nhìn).
+function observeSentinel(el) {
+  disconnectSentinelObserver()
+  if (!el || typeof IntersectionObserver === 'undefined') return
+
+  sentinelObserver = new IntersectionObserver(
+    (entries) => {
+      const entry = entries[0]
+      if (entry?.isIntersecting && hasMore.value && !loading.value && !loadingMore.value) {
+        loadMore()
+      }
+    },
+    { rootMargin: '0px 0px 50% 0px' },
+  )
+  sentinelObserver.observe(el)
+}
+
+watch(loadMoreSentinel, (el) => {
+  observeSentinel(el)
+})
+
+onMounted(() => {
+  loadInitial()
+  loadSidebar()
+})
+
+onBeforeUnmount(() => {
+  disconnectSentinelObserver()
+})
 </script>
 
 <template>
@@ -18,21 +122,101 @@ const displayName = computed(() => authStore.profile?.name || 'Khoa')
       <CommunitySidebar class="left-rail" />
 
       <main>
-        <HomeGreeting :display-name="displayName" />
+        <div class="main-head">
+          <HomeGreeting :display-name="displayName" />
+          <form v-if="isDebugMode" class="seed-form" @submit.prevent="applySeed">
+            <input
+              v-model="seedInput"
+              class="seed-input"
+              type="text"
+              autocomplete="off"
+              spellcheck="false"
+              placeholder="Seed ID (blank = random)"
+              aria-label="Seed ID"
+              :disabled="loading"
+            />
+            <button class="btn seed-apply" type="submit" :disabled="loading">Apply</button>
+          </form>
+        </div>
 
         <div class="feed-wrap">
-          <!-- Khu vực feed trống chờ kết nối API thật từ backend. -->
-          <div class="feed" role="feed">
-            <p class="empty">Feed is ready to connect to the backend.</p>
+          <div v-if="loading" class="feed" aria-busy="true" aria-label="Loading recommendations">
+            <div class="skeleton-block" />
+            <div class="skeleton-block" />
+            <div class="skeleton-block" />
+          </div>
+
+          <div v-else-if="error && isEmpty" class="error-box" role="alert">
+            <p>{{ error }}</p>
+            <button class="btn p" type="button" @click="loadInitial">Retry</button>
+          </div>
+
+          <div v-else class="feed" role="feed">
+            <template v-for="block in feedStream" :key="block.key">
+              <div v-if="block.kind === 'puzzle'" class="feed-item-wrap">
+                <PuzzleCard v-bind="toPuzzleCard(block.item)" />
+                <ClearGlassBreakdown
+                  v-if="isDebugMode"
+                  item-type="puzzle"
+                  :item-id="block.item.id"
+                  :trace-entry="getTraceFor('puzzle', block.item.id)"
+                />
+              </div>
+              <div v-else-if="block.kind === 'post'" class="feed-item-wrap">
+                <PostCard
+                  :post="block.item.post"
+                  :images="block.item.post.images ?? []"
+                  :files="block.item.post.files ?? []"
+                  :tags="block.item.tags ?? []"
+                  :community-name="block.item.communityName || ''"
+                  :community-image-url="block.item.communityImageUrl || ''"
+                  :current-user-id="authStore.profile?.id ?? null"
+                />
+                <ClearGlassBreakdown
+                  v-if="isDebugMode"
+                  item-type="post"
+                  :item-id="block.item.post.id"
+                  :trace-entry="getTraceFor('post', block.item.post.id)"
+                />
+              </div>
+              <CommunityCarousel
+                v-else-if="block.kind === 'community-carousel'"
+                :communities="block.items"
+                :joined-communities="joinedCommunities"
+                :debug-mode="isDebugMode"
+                :get-trace="getTraceFor"
+                @toggle-join="toggleJoinCommunity"
+              />
+              <UserCarousel
+                v-else-if="block.kind === 'user-carousel'"
+                :users="block.items"
+                :followed-user-ids="followedUserIds"
+                :debug-mode="isDebugMode"
+                :get-trace="getTraceFor"
+                @toggle-follow="toggleFollowUser"
+              />
+            </template>
+
+            <p v-if="isEmpty" class="empty">
+              No recommendations available yet. Solve a puzzle or join a community to get started.
+            </p>
+
+            <div ref="loadMoreSentinel" class="load-more-sentinel" aria-hidden="true" />
+
+            <div v-if="!isEmpty && hasMore" class="load-more-wrap">
+              <button class="btn" type="button" :disabled="loadingMore" @click="loadMore">
+                {{ loadingMore ? 'Loading...' : 'Load more' }}
+              </button>
+            </div>
           </div>
         </div>
       </main>
 
       <HomeRightRail
-        :is-returning="true"
-        :registered-contests="{}"
-        :suggested-communities="[]"
-        :joined-communities="{}"
+        :upcoming-contests="upcomingContests"
+        :trending-puzzle-tags="trendingPuzzleTags"
+        :trending-post-tags="trendingPostTags"
+        :loading="sidebarLoading"
       />
     </div>
   </div>
@@ -49,124 +233,56 @@ const displayName = computed(() => authStore.profile?.name || 'Khoa')
   align-items: start;
 }
 
-.wrap.solo {
-  grid-template-columns: minmax(0, 1fr);
-  max-width: 720px;
-}
-
-.wrap.nol {
-  grid-template-columns: minmax(0, 1fr) 300px;
-  max-width: 1040px;
-}
-
 main {
   min-width: 0;
 }
 
-.setupbar {
+.main-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s-3);
+}
+
+.seed-form {
   display: flex;
   align-items: center;
-  gap: var(--s-4);
+  gap: 6px;
+}
+
+.seed-input {
+  width: 170px;
+  height: 30px;
+  padding: 0 var(--s-2);
+  font: 400 var(--t-xs) var(--f-mono);
+  color: var(--tx);
   background: var(--s1);
   border: 1px solid var(--line2);
-  border-radius: var(--r);
-  padding: var(--s-3) var(--s-4);
-  margin-bottom: var(--s-4);
-  font-size: var(--t-sm);
+  border-radius: var(--r-sm);
+  outline: none;
 }
 
-.setup-txt {
-  display: flex;
-  align-items: center;
-  gap: var(--s-3);
-  flex-wrap: wrap;
+.seed-input:focus {
+  border-color: var(--ac);
 }
 
-.setupbar .prog {
-  display: inline-flex;
-  gap: 4px;
-}
-
-.setupbar .prog i {
-  width: 20px;
-  height: 4px;
-  border-radius: 2px;
-  background: var(--s3);
-}
-
-.setupbar .prog i.on {
-  background: var(--ac);
-}
-
-.setupbar .btn {
-  margin-left: auto;
-}
-
-.ann {
-  display: flex;
-  gap: var(--s-3);
-  align-items: flex-start;
-  background: var(--ac-soft);
-  border-radius: var(--r);
-  padding: var(--s-3) var(--s-4);
-  font-size: var(--t-sm);
-  margin-bottom: var(--s-4);
-}
-
-.ann > svg {
-  color: var(--ac);
-  margin-top: 2px;
-}
-
-.ann b {
-  font-weight: 600;
-}
-
-.ann .btn {
-  margin: -4px -6px 0 auto;
-}
-
-.ftabs {
-  display: flex;
-  gap: 2px;
-  border-bottom: 1px solid var(--line);
-  margin-bottom: var(--s-4);
-  overflow-x: auto;
-  scrollbar-width: none;
-}
-
-.ftab {
-  height: 38px;
+.seed-apply {
+  height: 30px;
   padding: 0 var(--s-3);
-  font: 500 var(--t-sm) var(--f-head);
-  color: var(--tx2);
-  position: relative;
-  white-space: nowrap;
-  transition: color 0.15s;
-}
-
-.ftab:hover {
-  color: var(--tx);
-}
-
-.ftab[aria-selected='true'] {
-  color: var(--tx);
-}
-
-.ftab[aria-selected='true']::after {
-  content: '';
-  position: absolute;
-  left: var(--s-2);
-  right: var(--s-2);
-  bottom: -1px;
-  height: 2px;
-  background: var(--ac);
+  font: 400 var(--t-xs) var(--f-mono);
 }
 
 .feed {
   display: grid;
   min-width: 0;
   gap: var(--s-6);
+}
+
+.feed-item-wrap {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
 }
 
 .feed-section {
@@ -198,50 +314,96 @@ main {
   font-variant-numeric: tabular-nums;
 }
 
+.people-card {
+  padding: var(--s-3) var(--s-4);
+  background: var(--s1);
+  border: 1px solid var(--line2);
+  border-radius: var(--r);
+}
+
+.people-list {
+  display: grid;
+  gap: var(--s-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.people-list li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s-3);
+  padding: var(--s-2) 0;
+}
+
+.people-list li + li {
+  border-top: 1px solid var(--line);
+}
+
+.person-link {
+  display: flex;
+  align-items: center;
+  gap: var(--s-3);
+  min-width: 0;
+}
+
+.person-info {
+  display: grid;
+  min-width: 0;
+}
+
+.person-info b {
+  font: 500 var(--t-sm) var(--f-head);
+}
+
+.person-info small {
+  color: var(--tx2);
+  font: 400 var(--t-xs) var(--f-mono);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.follow-btn {
+  height: 28px;
+  padding: 0 var(--s-3);
+  border-radius: 999px;
+  background: var(--ac);
+  color: var(--ac-ink);
+  font: 500 var(--t-xs) var(--f-head);
+  flex: none;
+}
+
+.follow-btn.is-following {
+  background: var(--s2);
+  color: var(--tx2);
+}
+
+.skeleton-block {
+  height: 120px;
+  border-radius: var(--r);
+  background: var(--s2);
+  border: 1px solid var(--line);
+}
+
+.error-box,
 .empty {
   text-align: center;
   color: var(--tx2);
   font-size: var(--t-sm);
-  padding: var(--s-7) var(--s-4);
+  padding: var(--s-6) var(--s-4);
   border: 1px dashed var(--line2);
   border-radius: var(--r);
+  display: grid;
+  gap: var(--s-3);
+  justify-items: center;
 }
 
-.prev {
-  position: fixed;
-  left: var(--s-4);
-  bottom: var(--s-4);
-  z-index: 45;
+.load-more-wrap {
   display: flex;
-  align-items: center;
-  gap: 2px;
-  background: var(--s1);
-  border: 1px solid var(--line2);
-  border-radius: 999px;
-  padding: 3px;
-  box-shadow: var(--sh-pop);
-  font: 400 var(--t-xs) var(--f-mono);
-}
-
-.prev span {
-  padding: 0 var(--s-2) 0 var(--s-3);
-  color: var(--tx2);
-}
-
-.prev button {
-  height: 26px;
-  padding: 0 var(--s-3);
-  border-radius: 999px;
-  color: var(--tx2);
-}
-
-.prev button:hover {
-  color: var(--tx);
-}
-
-.prev button[aria-pressed='true'] {
-  background: var(--ac-soft);
-  color: var(--ac);
+  justify-content: center;
+  padding-top: var(--s-2);
 }
 
 /* Giữ thanh điều hướng trái cố định khớp với chiều cao navbar (68px) + padding trên (24px). */
@@ -261,18 +423,10 @@ main {
     position: static;
   }
 
-  .wrap,
-  .wrap.nol,
-  .wrap.solo {
+  .wrap {
     grid-template-columns: 1fr;
     gap: var(--s-5);
     padding: var(--s-4) var(--s-4) var(--s-7);
-  }
-}
-
-@media (max-width: 600px) {
-  .prev span {
-    display: none;
   }
 }
 </style>

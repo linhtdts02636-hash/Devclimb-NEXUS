@@ -97,4 +97,8 @@ public interface PuzzleRepository extends JpaRepository<Puzzle, Integer> {
 			ORDER BY p.createdAt DESC NULLS LAST, p.id DESC
 			""")
 	List<Puzzle> findByCommunityId(@Param("communityId") Integer communityId);
+
+	// Nạp sẵn community và author trong 1 câu SQL để tránh LazyInitializationException và N+1 khi chuyển sang DTO.
+	@Query("SELECT p FROM Puzzle p JOIN FETCH p.community JOIN FETCH p.author WHERE p.id IN :ids")
+	List<Puzzle> findAllWithCommunityAndAuthorByIdIn(@Param("ids") List<Integer> ids);
 }
