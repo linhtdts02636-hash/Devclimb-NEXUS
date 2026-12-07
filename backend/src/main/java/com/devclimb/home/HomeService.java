@@ -202,7 +202,13 @@ public class HomeService {
 		List<HomeUserSuggestionDTO> users = usersFuture.join();
 		List<CommunityDTO> communities = communitiesFuture.join();
 
-		boolean exhausted = posts.isEmpty() && puzzles.isEmpty() && users.isEmpty() && communities.isEmpty();
+		// Đánh dấu hết dữ liệu ngay ở batch cuối nếu mọi nhóm đều trả về ít hơn giới hạn phân bổ.
+		boolean hasMoreCandidates = (limits.posts() > 0 && postPool.size() >= limits.posts())
+				|| (limits.puzzles() > 0 && puzzlePool.size() >= limits.puzzles())
+				|| (limits.users() > 0 && userPool.size() >= limits.users())
+				|| (limits.communities() > 0 && communityPool.size() >= limits.communities());
+		boolean exhausted = !hasMoreCandidates
+				|| (posts.isEmpty() && puzzles.isEmpty() && users.isEmpty() && communities.isEmpty());
 		RecommendationTraceDTO trace = buildTrace(
 				includeTrace,
 				seed,

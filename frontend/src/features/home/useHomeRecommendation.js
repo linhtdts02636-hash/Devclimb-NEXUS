@@ -187,62 +187,50 @@ export function useHomeRecommendation({ debug = false } = {}) {
       pendingCommunities = [...pendingCommunities, ...freshCommunities]
     }
 
-    // Chèn carousel mới ở các mốc 10 mục thuộc batch vừa tải, và xả nốt hàng đợi khi feed đã cạn.
+    // Chèn luân phiên carousel cộng đồng/người dùng vào luồng hiển thị khi đủ số thẻ tối thiểu hoặc khi cần xả hàng đợi.
+    function pushNextCarousel(targetBlocks, { allowPartial = false } = {}) {
+      const minItems = allowPartial ? 1 : CAROUSEL_MIN_ITEMS
+      const preferCommunity = carouselCount % 2 === 0
+      const hasCommunities = pendingCommunities.length >= minItems
+      const hasUsers = pendingUsers.length >= minItems
+
+      if ((preferCommunity && hasCommunities) || (!preferCommunity && !hasUsers && hasCommunities)) {
+        const slice = pendingCommunities.splice(0, CAROUSEL_MAX_ITEMS)
+        carouselCount += 1
+        targetBlocks.push({
+          kind: 'community-carousel',
+          key: `comm-carousel-${carouselCount}`,
+          items: slice,
+        })
+        return true
+      }
+      if (hasUsers) {
+        const slice = pendingUsers.splice(0, CAROUSEL_MAX_ITEMS)
+        carouselCount += 1
+        targetBlocks.push({
+          kind: 'user-carousel',
+          key: `user-carousel-${carouselCount}`,
+          items: slice,
+        })
+        return true
+      }
+      return false
+    }
+
+    // Chèn carousel mới ở các mốc 10 mục thuộc batch vừa tải, và xả hàng đợi khi không còn bài/puzzle mới hoặc feed đã cạn.
     const newBlocks = []
     for (const entry of mixedBatch) {
       newBlocks.push(entry)
       contentCount += 1
 
       if (contentCount % CAROUSEL_INTERVAL === 0) {
-        const preferCommunity = carouselCount % 2 === 0
-        // Chỉ dựng carousel khi đủ tối thiểu 3 thẻ (tránh trống cột thứ 3), trừ khi feed đã cạn hoàn toàn.
-        const hasCommunities =
-          pendingCommunities.length >= CAROUSEL_MIN_ITEMS ||
-          (exhausted.value && pendingCommunities.length > 0)
-        const hasUsers =
-          pendingUsers.length >= CAROUSEL_MIN_ITEMS ||
-          (exhausted.value && pendingUsers.length > 0)
-
-        if ((preferCommunity && hasCommunities) || (!preferCommunity && !hasUsers && hasCommunities)) {
-          const slice = pendingCommunities.splice(0, CAROUSEL_MAX_ITEMS)
-          carouselCount += 1
-          newBlocks.push({
-            kind: 'community-carousel',
-            key: `comm-carousel-${carouselCount}`,
-            items: slice,
-          })
-        } else if (hasUsers) {
-          const slice = pendingUsers.splice(0, CAROUSEL_MAX_ITEMS)
-          carouselCount += 1
-          newBlocks.push({
-            kind: 'user-carousel',
-            key: `user-carousel-${carouselCount}`,
-            items: slice,
-          })
-        }
+        pushNextCarousel(newBlocks, { allowPartial: exhausted.value })
       }
     }
 
-    if (exhausted.value) {
+    if (exhausted.value || mixedBatch.length === 0) {
       while (pendingCommunities.length > 0 || pendingUsers.length > 0) {
-        const preferCommunity = carouselCount % 2 === 0
-        if ((preferCommunity && pendingCommunities.length > 0) || (!pendingUsers.length && pendingCommunities.length > 0)) {
-          const slice = pendingCommunities.splice(0, CAROUSEL_MAX_ITEMS)
-          carouselCount += 1
-          newBlocks.push({
-            kind: 'community-carousel',
-            key: `comm-carousel-${carouselCount}`,
-            items: slice,
-          })
-        } else if (pendingUsers.length > 0) {
-          const slice = pendingUsers.splice(0, CAROUSEL_MAX_ITEMS)
-          carouselCount += 1
-          newBlocks.push({
-            kind: 'user-carousel',
-            key: `user-carousel-${carouselCount}`,
-            items: slice,
-          })
-        }
+        if (!pushNextCarousel(newBlocks, { allowPartial: true })) break
       }
     }
 
