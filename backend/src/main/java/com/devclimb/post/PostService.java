@@ -10,6 +10,10 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import com.devclimb.notification.Mentions;
+import com.devclimb.notification.NotificationEvent;
+import com.devclimb.notification.NotificationKind;
+import com.devclimb.notification.NotificationPublisher;
 import com.devclimb.upload.Attachment;
 import com.devclimb.upload.AttachmentDTO;
 import com.devclimb.upload.AttachmentRepository;
@@ -58,13 +62,16 @@ public class PostService {
 	private final AttachmentRepository attachmentRepository;
 	private final PostAttachmentUploadService postAttachmentUploadService;
 	private final AttachmentCleanupService attachmentCleanupService;
+	private final NotificationPublisher notificationPublisher;
 
 	public PostService(PostRepository postRepository, CommunityRepository communityRepository,
 			UserCommunityRepository userCommunityRepository, PuzzleRepository puzzleRepository,
 			SubmissionRepository submissionRepository, AuthenticationService authenticationService,
 			CommunityAccessService communityAccessService, RoleService roleService,
 			ReactionService reactionService, AttachmentRepository attachmentRepository,
-			PostAttachmentUploadService postAttachmentUploadService, AttachmentCleanupService attachmentCleanupService) {
+			PostAttachmentUploadService postAttachmentUploadService, AttachmentCleanupService attachmentCleanupService,
+			NotificationPublisher notificationPublisher) {
+		this.notificationPublisher = notificationPublisher;
 		this.postRepository = postRepository;
 		this.communityRepository = communityRepository;
 		this.userCommunityRepository = userCommunityRepository;
@@ -86,6 +93,8 @@ public class PostService {
 		requireMembership(author, communityId);
 		String title = validateTitle(request.title());
 		String content = requireContent(request.content());
+		Mentions mentions = Mentions.parse(content);
+		requireMentionsAllowed(author, communityId, mentions);
 		// Kiểm tra mọi file đính kèm trước khi lưu bài, để bài không bị lưu dở nếu một file bị từ chối.
 		List<AttachmentRequest> attachmentRequests = requireValidAttachments(author, communityId,
 				request.attachments());
@@ -93,7 +102,62 @@ public class PostService {
 		Post saved = postRepository.save(new Post(author, community, title, content));
 		attachmentRepository.saveAll(attachmentRequests.stream()
 				.map(attachment -> toAttachment(saved, attachment)).toList());
+		publishNewPostNotifications(author, communityId, saved, mentions);
 		return withAuthorRole(PostDTO.of(saved), author.getId());
+	}
+
+	// Nhắc từng người thì ai là thành viên cũng được; @everyone và vai trò cần quyền MENTION_EVERYONE.
+	private void requireMentionsAllowed(User author, Integer communityId, Mentions mentions) {
+		if (mentions.isEmpty()) {
+			return;
+		}
+		if (mentions.userIds().size() > Mentions.MAXIMUM_USER_MENTIONS) {
+			throw new ApiException(ErrorCode.MENTION_TARGET_INVALID);
+		}
+		if (mentions.needsBroadcastPermission()
+				&& !communityAccessService.hasPermission(author.getId(), communityId,
+						CommunityPermission.MENTION_EVERYONE)) {
+			throw new ApiException(ErrorCode.MENTION_NOT_ALLOWED);
+		}
+		for (Integer mentionedUserId : mentions.userIds()) {
+			if (!userCommunityRepository.existsByIdUserIdAndIdCommunityIdAndMemberTrue(mentionedUserId,
+					communityId)) {
+				throw new ApiException(ErrorCode.MENTION_TARGET_INVALID);
+			}
+		}
+	}
+
+	// Sửa bài không gửi thông báo, nhưng không được dùng để thêm mention mà lúc đăng bị từ chối.
+	private void validateMentionsOnEdit(User user, Post post, String content) {
+		Mentions mentions = Mentions.parse(content);
+		if (post.getCommunity() == null) {
+			if (!mentions.isEmpty()) {
+				throw new ApiException(ErrorCode.MENTION_NOT_SUPPORTED);
+			}
+			return;
+		}
+		requireMentionsAllowed(user, post.getCommunity().getId(), mentions);
+	}
+
+	private void publishNewPostNotifications(User author, Integer communityId, Post post, Mentions mentions) {
+		if (mentions.everyone()) {
+			// @everyone đã đến mọi thành viên, kể cả người đăng ký, nên không gửi thêm thông báo bài mới.
+			notificationPublisher.publish(NotificationEvent.mention(NotificationKind.MENTION_EVERYONE,
+					author.getId(), List.of(), true, List.of(), List.of(), communityId, post.getId()));
+			return;
+		}
+		if (!mentions.userIds().isEmpty()) {
+			notificationPublisher.publish(NotificationEvent.mention(NotificationKind.MENTION, author.getId(),
+					mentions.userIdList(), false, List.of(), List.of(), communityId, post.getId()));
+		}
+		if (!mentions.roleIds().isEmpty()) {
+			notificationPublisher.publish(NotificationEvent.mention(NotificationKind.MENTION_ROLE, author.getId(),
+					List.of(), false, mentions.roleIdList(), mentions.userIdList(), communityId, post.getId()));
+		}
+		// Người giữ vai trò được nhắc đã nhận MENTION_ROLE nên không nhận thêm NEW_POST.
+		notificationPublisher.publish(NotificationEvent.toSubscribers(NotificationKind.NEW_POST, author.getId(),
+				mentions.userIdList(), communityId, post.getId(), null, null)
+				.withExcludedRoles(mentions.roleIdList()));
 	}
 
 	@Transactional
@@ -104,6 +168,7 @@ public class PostService {
 
 		String trimmedContent = requireContent(request.content());
 		String trimmedTitle = validateTitle(request.title());
+		validateMentionsOnEdit(user, post, trimmedContent);
 
 		// Không đánh dấu "đã chỉnh sửa" nếu nội dung gửi lên không thay đổi.
 		if (Objects.equals(post.getTitle(), trimmedTitle)
@@ -141,6 +206,23 @@ public class PostService {
 		}
 		attachmentCleanupService.removeFilesOfPost(postId);
 		postRepository.delete(post);
+		if (!isAuthor) {
+			// Chỉ báo khi người điều hành gỡ bài; postId để null vì bài đã bị xoá.
+			notificationPublisher.publish(NotificationEvent.toUsers(NotificationKind.CONTENT_REMOVED, user.getId(),
+					List.of(post.getAuthor().getId()), post.getCommunity().getId(), null, null));
+		}
+	}
+
+	// Đích của đường dẫn trong thông báo. Chỉ bài trong cộng đồng; bài thảo luận puzzle không có trang riêng.
+	@Transactional(readOnly = true)
+	public PostDTO get(AuthenticatedFirebaseUser firebaseUser, Integer postId) {
+		Post post = findPost(postId);
+		if (post.getCommunity() == null || post.getParent() != null) {
+			throw new ApiException(ErrorCode.POST_NOT_FOUND);
+		}
+		Integer communityId = post.getCommunity().getId();
+		User user = requireReadable(firebaseUser, communityId);
+		return withAuthorRoles(List.of(PostDTO.of(post)), communityId, user.getId()).get(0);
 	}
 
 	@Transactional(readOnly = true)
@@ -163,7 +245,12 @@ public class PostService {
 		Puzzle puzzle = findPuzzle(puzzleId);
 		requirePuzzleReadable(author, puzzle);
 		requirePuzzleDiscussionUnlocked(author, puzzleId);
-		Post post = new Post(author, puzzle, validateTitle(request.title()), requireContent(request.content()));
+		String content = requireContent(request.content());
+		// Thảo luận trong puzzle không có mention.
+		if (!Mentions.parse(content).isEmpty()) {
+			throw new ApiException(ErrorCode.MENTION_NOT_SUPPORTED);
+		}
+		Post post = new Post(author, puzzle, validateTitle(request.title()), content);
 		Integer communityId = puzzle.getCommunity() != null ? puzzle.getCommunity().getId() : null;
 		return withAuthorRoles(List.of(PostDTO.of(postRepository.save(post))), communityId, author.getId()).get(0);
 	}

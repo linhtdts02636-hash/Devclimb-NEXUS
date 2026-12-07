@@ -19,6 +19,9 @@ import org.springframework.transaction.support.TransactionTemplate;
 import org.springframework.util.StringUtils;
 
 import com.devclimb.auth.AuthenticationService;
+import com.devclimb.notification.NotificationEvent;
+import com.devclimb.notification.NotificationKind;
+import com.devclimb.notification.NotificationPublisher;
 import com.devclimb.common.exception.ApiException;
 import com.devclimb.common.exception.ErrorCode;
 import com.devclimb.common.security.AuthenticatedFirebaseUser;
@@ -67,6 +70,7 @@ public class PuzzleService {
 	private final FunctionHeaderValidator functionHeaderValidator;
 	private final TransactionTemplate transactionTemplate;
 	private final EntityManager entityManager;
+	private final NotificationPublisher notificationPublisher;
 
 	public PuzzleService(
 			PuzzleRepository puzzleRepository,
@@ -83,7 +87,9 @@ public class PuzzleService {
 			CommunityAccessService communityAccessService,
 			FunctionHeaderValidator functionHeaderValidator,
 			PlatformTransactionManager transactionManager,
-			EntityManager entityManager) {
+			EntityManager entityManager,
+			NotificationPublisher notificationPublisher) {
+		this.notificationPublisher = notificationPublisher;
 		this.communityAccessService = communityAccessService;
 		this.puzzleRepository = puzzleRepository;
 		this.puzzleLanguageRepository = puzzleLanguageRepository;
@@ -239,11 +245,15 @@ public class PuzzleService {
 
 		List<String> tagNames = normalizeTags(request.tags());
 
-		return Objects.requireNonNull(transactionTemplate.execute(status -> persistPuzzle(
+		PuzzleDTO created = Objects.requireNonNull(transactionTemplate.execute(status -> persistPuzzle(
 				author.getId(),
 				community.getId(),
 				request,
 				tagNames)), "Created puzzle is required.");
+		// Gửi sau khi transaction đã commit, để người nhận mở thông báo là thấy puzzle ngay.
+		notificationPublisher.publish(NotificationEvent.toSubscribers(NotificationKind.NEW_PUZZLE, author.getId(),
+				List.of(), community.getId(), null, created.id(), null));
+		return created;
 	}
 
 	private Map<Integer, Language> loadLanguages(List<CreatePuzzleRequest.PuzzleLanguageRequest> requested) {

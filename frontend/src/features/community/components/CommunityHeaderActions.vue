@@ -1,5 +1,7 @@
 <script setup>
 import { onBeforeUnmount, onMounted, ref } from 'vue'
+import SubscribeBellButton from '../../notification/components/SubscribeBellButton.vue'
+import { fetchCommunitySubscription, setCommunitySubscription } from '../../notification/notificationApi'
 
 defineProps({
   community: { type: Object, required: true },
@@ -67,10 +69,18 @@ onBeforeUnmount(() => {
     <span v-else-if="community.membership?.isBanned" class="pill static" title="You cannot join or post here">Banned</span>
     <button v-else-if="!community.membership?.isMember && community.isPublic" type="button" class="btn p" :disabled="busy" @click="emit('join')">Join</button>
 
+    <SubscribeBellButton
+      v-if="community.membership?.isMember"
+      :load="() => fetchCommunitySubscription(community.name)"
+      :save="(subscribed) => setCommunitySubscription(community.name, subscribed)"
+      :watch-key="community.name"
+      label="Notify me about new posts, puzzles and contests"
+    />
+
     <span v-if="community.membership?.isOwner" class="pill static">Owner</span>
     <div v-else-if="community.membership?.isMember" class="anchor">
       <button type="button" class="pill joined" aria-haspopup="menu" :aria-expanded="openMenu === 'joined'" @click.stop="toggleMenu('joined')">
-        <span class="on">Joined</span><span class="off">Leave</span>
+        Joined
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
       </button>
       <div v-show="openMenu === 'joined'" class="menu" role="menu">
@@ -143,15 +153,6 @@ svg {
 .pill.icon {
   width: 34px;
   padding: 0;
-}
-
-.joined .off,
-.joined:hover .on {
-  display: none;
-}
-
-.joined:hover .off {
-  display: inline;
 }
 
 .anchor {

@@ -33,6 +33,8 @@ public class CommunityService {
 	private static final int MAXIMUM_SHOUTOUT_LENGTH = 300;
 	private static final int MAXIMUM_LOOKUP_IDS = 20;
 	private static final Pattern VALID_NAME = Pattern.compile("[a-z0-9]+(-[a-z0-9]+)*");
+	// Trùng với đường dẫn cố định /api/communities/{mine,explore}, nên cộng đồng mang tên này sẽ không mở được bằng GET.
+	private static final Set<String> RESERVED_NAMES = Set.of("mine", "explore");
 
 	private final CommunityRepository communityRepository;
 	private final UserCommunityRepository userCommunityRepository;
@@ -250,6 +252,9 @@ public class CommunityService {
 		boolean hasValidLength = name.length() >= MINIMUM_NAME_LENGTH && name.length() <= MAXIMUM_NAME_LENGTH;
 		if (!hasValidLength || !VALID_NAME.matcher(name).matches()) {
 			throw new ApiException(ErrorCode.COMMUNITY_NAME_INVALID);
+		}
+		if (RESERVED_NAMES.contains(name)) {
+			throw new ApiException(ErrorCode.COMMUNITY_NAME_RESERVED);
 		}
 		return name;
 	}

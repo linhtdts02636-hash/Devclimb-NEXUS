@@ -67,6 +67,8 @@ class ContestServiceTest {
 	private CommunityAccessService communityAccessService;
 	@Mock
 	private ImageUploadService imageUploadService;
+	@Mock
+	private com.devclimb.notification.NotificationPublisher notificationPublisher;
 
 	@InjectMocks
 	private ContestService contestService;

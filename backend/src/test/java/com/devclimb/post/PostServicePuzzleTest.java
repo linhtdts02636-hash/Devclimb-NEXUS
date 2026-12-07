@@ -98,7 +98,8 @@ class PostServicePuzzleTest {
 				reactionService,
 				attachmentRepository,
 				postAttachmentUploadService,
-				attachmentCleanupService);
+				attachmentCleanupService,
+				org.mockito.Mockito.mock(com.devclimb.notification.NotificationPublisher.class));
 
 		firebaseUser = new AuthenticatedFirebaseUser("uid-1", "viewer@devclimb.dev", "Viewer", "", true, "password");
 		viewer = createUser(1, "Viewer", "uid-1");

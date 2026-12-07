@@ -471,6 +471,9 @@ onBeforeUnmount(() => {
     :community-id="community.id"
     :post="editingPost"
     :can-attach-files="canAttachFiles"
+    :members="members"
+    :community-name="community.name"
+    :can-mention-everyone="community.membership?.permissions?.includes('MENTION_EVERYONE') ?? false"
     @created="handleCreated"
     @updated="handleUpdated"
   />

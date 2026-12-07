@@ -18,6 +18,19 @@ export async function fetchCommunitiesByIds(ids) {
   return response.data
 }
 
+/** Trang khám phá: { items, page, size, total, hasMore }. Nhiều tag được ghép theo AND (cộng đồng phải có đủ mọi tag). */
+export async function exploreCommunities({ query = '', tags = [], sort = 'members', page = 0, size = 12 }) {
+  // Mỗi tag là một tham số ctag riêng (?ctag=a&ctag=b) để tag có dấu phẩy không bị tách đôi.
+  const params = new URLSearchParams()
+  if (query) params.set('q', query)
+  tags.forEach((tag) => params.append('ctag', tag))
+  params.set('sort', sort)
+  params.set('page', String(page))
+  params.set('size', String(size))
+  const response = await apiClient.get('/communities/explore', { params })
+  return response.data
+}
+
 export async function fetchCommunity(name) {
   const response = await apiClient.get(communityPath(name))
   return response.data

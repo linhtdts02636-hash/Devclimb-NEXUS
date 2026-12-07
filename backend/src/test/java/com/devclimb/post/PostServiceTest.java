@@ -39,6 +39,9 @@ import com.devclimb.community.CommunityRepository;
 import com.devclimb.community.UserCommunity;
 import com.devclimb.community.UserCommunityId;
 import com.devclimb.community.UserCommunityRepository;
+import com.devclimb.notification.NotificationEvent;
+import com.devclimb.notification.NotificationKind;
+import com.devclimb.notification.NotificationPublisher;
 import com.devclimb.reaction.ReactionService;
 import com.devclimb.role.CommunityAccessService;
 import com.devclimb.role.CommunityPermission;
@@ -74,6 +77,8 @@ class PostServiceTest {
 	private PostAttachmentUploadService postAttachmentUploadService;
 	@Mock
 	private AttachmentCleanupService attachmentCleanupService;
+	@Mock
+	private NotificationPublisher notificationPublisher;
 	@InjectMocks
 	private PostService postService;
 
@@ -83,7 +88,7 @@ class PostServiceTest {
 	void givenSignedInAuthorAndCommunity() {
 		community = community(COMMUNITY_ID, "algorithms", true, 3);
 		when(authenticationService.findCurrentUser(any())).thenReturn(user(AUTHOR_ID));
-		when(communityRepository.findById(COMMUNITY_ID)).thenReturn(Optional.of(community));
+		org.mockito.Mockito.lenient().when(communityRepository.findById(COMMUNITY_ID)).thenReturn(Optional.of(community));
 	}
 
 	private void givenActiveMember() {
@@ -119,6 +124,98 @@ class PostServiceTest {
 
 	private AttachmentRequest file() {
 		return new AttachmentRequest(FILE_URL, "notes.pdf", 2000);
+	}
+
+	@Test
+	void memberCanMentionAnotherMemberWithoutBroadcastPermission() {
+		givenActiveMember();
+		givenSavedPostGetsAnId();
+		when(userCommunityRepository.existsByIdUserIdAndIdCommunityIdAndMemberTrue(7, COMMUNITY_ID))
+				.thenReturn(true);
+
+		postService.create(firebaseUser(), COMMUNITY_ID, new CreatePostRequest("Title", "hi @[An](u:7)", null));
+
+		ArgumentCaptor<NotificationEvent> published = ArgumentCaptor.forClass(NotificationEvent.class);
+		verify(notificationPublisher, org.mockito.Mockito.atLeastOnce()).publish(published.capture());
+		assertThat(published.getAllValues()).anySatisfy(event -> {
+			assertThat(event.kind()).isEqualTo(NotificationKind.MENTION);
+			assertThat(event.recipientIds()).containsExactly(7);
+		});
+		verifyNoInteractions(communityAccessService);
+	}
+
+	@Test
+	void mentioningEveryoneWithoutPermissionIsRejected() {
+		givenActiveMember();
+		when(communityAccessService.hasPermission(AUTHOR_ID, COMMUNITY_ID, CommunityPermission.MENTION_EVERYONE))
+				.thenReturn(false);
+
+		assertErrorCode(() -> postService.create(firebaseUser(), COMMUNITY_ID,
+				new CreatePostRequest("Title", "@[everyone](e:0) hello", null)), ErrorCode.MENTION_NOT_ALLOWED);
+		verifyNoInteractions(notificationPublisher);
+	}
+
+	@Test
+	void mentioningEveryoneWithPermissionSendsOneEveryoneEventAndNoNewPostEvent() {
+		givenActiveMember();
+		givenSavedPostGetsAnId();
+		when(communityAccessService.hasPermission(AUTHOR_ID, COMMUNITY_ID, CommunityPermission.MENTION_EVERYONE))
+				.thenReturn(true);
+
+		postService.create(firebaseUser(), COMMUNITY_ID, new CreatePostRequest("Title", "@[everyone](e:0)", null));
+
+		ArgumentCaptor<NotificationEvent> published = ArgumentCaptor.forClass(NotificationEvent.class);
+		verify(notificationPublisher).publish(published.capture());
+		assertThat(published.getValue().kind()).isEqualTo(NotificationKind.MENTION_EVERYONE);
+		assertThat(published.getValue().everyone()).isTrue();
+	}
+
+	@Test
+	void mentioningANonMemberIsRejected() {
+		givenActiveMember();
+		when(userCommunityRepository.existsByIdUserIdAndIdCommunityIdAndMemberTrue(99, COMMUNITY_ID))
+				.thenReturn(false);
+
+		assertErrorCode(() -> postService.create(firebaseUser(), COMMUNITY_ID,
+				new CreatePostRequest("Title", "@[Bob](u:99)", null)), ErrorCode.MENTION_TARGET_INVALID);
+	}
+
+	@Test
+	void editingAPostCannotAddAMentionThatCreatingWouldReject() {
+		Post existing = new Post(user(AUTHOR_ID), community, null, "plain");
+		ReflectionTestUtils.setField(existing, "id", 100);
+		when(postRepository.findById(100)).thenReturn(Optional.of(existing));
+
+		assertErrorCode(() -> postService.update(firebaseUser(), 100,
+				new com.devclimb.post.UpdatePostRequest("", "now @[Bob](u:99)")), ErrorCode.MENTION_TARGET_INVALID);
+		verify(postRepository, never()).save(any(Post.class));
+	}
+
+	@Test
+	void editingAPostCannotAddEveryoneWithoutPermission() {
+		Post existing = new Post(user(AUTHOR_ID), community, null, "plain");
+		ReflectionTestUtils.setField(existing, "id", 100);
+		when(postRepository.findById(100)).thenReturn(Optional.of(existing));
+		when(communityAccessService.hasPermission(AUTHOR_ID, COMMUNITY_ID, CommunityPermission.MENTION_EVERYONE))
+				.thenReturn(false);
+
+		assertErrorCode(() -> postService.update(firebaseUser(), 100,
+				new com.devclimb.post.UpdatePostRequest("", "@[everyone](e:0)")), ErrorCode.MENTION_NOT_ALLOWED);
+	}
+
+	@Test
+	void roleHoldersWhoGotTheRoleMentionAreExcludedFromTheNewPostEvent() {
+		givenActiveMember();
+		givenSavedPostGetsAnId();
+		when(communityAccessService.hasPermission(AUTHOR_ID, COMMUNITY_ID, CommunityPermission.MENTION_EVERYONE))
+				.thenReturn(true);
+
+		postService.create(firebaseUser(), COMMUNITY_ID, new CreatePostRequest("Title", "@[Mods](r:5) look", null));
+
+		ArgumentCaptor<NotificationEvent> published = ArgumentCaptor.forClass(NotificationEvent.class);
+		verify(notificationPublisher, org.mockito.Mockito.atLeastOnce()).publish(published.capture());
+		assertThat(published.getAllValues()).filteredOn(event -> event.kind() == NotificationKind.NEW_POST)
+				.singleElement().satisfies(event -> assertThat(event.excludedRoleIds()).containsExactly(5));
 	}
 
 	@Test

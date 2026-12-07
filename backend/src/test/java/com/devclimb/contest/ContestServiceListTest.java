@@ -78,7 +78,8 @@ class ContestServiceListTest {
 				submissionRepository,
 				communityRepository,
 				communityAccessService,
-				imageUploadService);
+				imageUploadService,
+				org.mockito.Mockito.mock(com.devclimb.notification.NotificationPublisher.class));
 	}
 
 	@Test
@@ -115,6 +116,18 @@ class ContestServiceListTest {
 		verify(contestRepository).findPageByCommunityIdOrdered(10, PageRequest.of(1, 6));
 		assertThat(result.contests()).isEmpty();
 		assertThat(result.hasMore()).isFalse();
+	}
+
+	@Test
+	void listContests_searchesByEscapedTitle_whenQueryGiven() {
+		PageRequest expectedPageable = PageRequest.of(0, 6);
+		when(contestRepository.findPageByTitleOrdered("%round\\_1%", expectedPageable))
+				.thenReturn(new SliceImpl<>(List.of(), expectedPageable, false));
+
+		ContestPageDTO result = contestService.listContests(null, "  Round_1 ", 0, 6);
+
+		verify(contestRepository).findPageByTitleOrdered("%round\\_1%", expectedPageable);
+		assertThat(result.contests()).isEmpty();
 	}
 
 	@Test

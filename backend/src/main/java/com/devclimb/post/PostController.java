@@ -35,6 +35,12 @@ public class PostController {
 		return postService.create(firebaseUser, communityId, request);
 	}
 
+	@GetMapping("/api/posts/{postId}")
+	public PostDTO get(@RequestAttribute(FIREBASE_USER) AuthenticatedFirebaseUser firebaseUser,
+			@PathVariable Integer postId) {
+		return postService.get(firebaseUser, postId);
+	}
+
 	@GetMapping("/api/communities/{communityId}/posts")
 	public PostPageDTO listFeed(@RequestAttribute(FIREBASE_USER) AuthenticatedFirebaseUser firebaseUser,
 			@PathVariable Integer communityId, @RequestParam(required = false) Integer before) {

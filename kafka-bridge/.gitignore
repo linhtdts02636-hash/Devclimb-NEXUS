@@ -1,0 +1,3 @@
+.env
+# Rendered connector configs contain secrets.
+generated/

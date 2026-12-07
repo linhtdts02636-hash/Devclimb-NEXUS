@@ -17,6 +17,9 @@ import org.springframework.util.StringUtils;
 
 import com.devclimb.achievement.AchievementRepository;
 import com.devclimb.auth.AuthenticationService;
+import com.devclimb.notification.NotificationEvent;
+import com.devclimb.notification.NotificationKind;
+import com.devclimb.notification.NotificationPublisher;
 import com.devclimb.common.exception.ApiException;
 import com.devclimb.common.exception.ErrorCode;
 import com.devclimb.common.security.AuthenticatedFirebaseUser;
@@ -69,6 +72,7 @@ public class UserProfileService {
 	private final AchievementRepository achievementRepository;
 	private final AuthenticationService authenticationService;
 	private final ImageUploadService imageUploadService;
+	private final NotificationPublisher notificationPublisher;
 
 	public UserProfileService(
 			UserRepository userRepository,
@@ -81,7 +85,9 @@ public class UserProfileService {
 			ContestService contestService,
 			AchievementRepository achievementRepository,
 			AuthenticationService authenticationService,
-			ImageUploadService imageUploadService) {
+			ImageUploadService imageUploadService,
+			NotificationPublisher notificationPublisher) {
+		this.notificationPublisher = notificationPublisher;
 		this.userRepository = userRepository;
 		this.followRepository = followRepository;
 		this.submissionRepository = submissionRepository;
@@ -126,7 +132,12 @@ public class UserProfileService {
 		if (follower.getId().equals(targetUserId)) {
 			throw new ApiException(ErrorCode.CANNOT_FOLLOW_SELF);
 		}
-		followRepository.followUser(follower.getId(), targetUserId);
+		// Bấm theo dõi lặp lại không tạo dòng mới nên không được báo lại, nếu không có thể dùng để spam thông báo.
+		boolean isNewFollow = followRepository.followUser(follower.getId(), targetUserId) > 0;
+		if (isNewFollow) {
+			notificationPublisher.publish(NotificationEvent.toUsers(NotificationKind.FOLLOW, follower.getId(),
+					List.of(targetUserId), null, null, null));
+		}
 		return buildFollowStatus(targetUserId, true);
 	}
 

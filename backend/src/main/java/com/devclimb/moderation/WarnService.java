@@ -18,6 +18,9 @@ import com.devclimb.common.security.AuthenticatedFirebaseUser;
 import com.devclimb.community.Community;
 import com.devclimb.community.CommunityRepository;
 import com.devclimb.community.UserCommunity;
+import com.devclimb.notification.NotificationEvent;
+import com.devclimb.notification.NotificationKind;
+import com.devclimb.notification.NotificationPublisher;
 import com.devclimb.post.Post;
 import com.devclimb.post.PostRepository;
 import com.devclimb.role.CommunityAccessService;
@@ -43,21 +46,24 @@ public class WarnService {
 	private final UserRepository userRepository;
 	private final AttachmentCleanupService attachmentCleanupService;
 	private final Clock clock;
+	private final NotificationPublisher notificationPublisher;
 
 	@Autowired
 	public WarnService(CommunityRepository communityRepository, CommunityWarnRepository communityWarnRepository,
 			AuthenticationService authenticationService, CommunityAccessService communityAccessService,
 			BanService banService, PostRepository postRepository, UserRepository userRepository,
-			AttachmentCleanupService attachmentCleanupService) {
+			AttachmentCleanupService attachmentCleanupService, NotificationPublisher notificationPublisher) {
 		this(communityRepository, communityWarnRepository, authenticationService, communityAccessService, banService,
-				postRepository, userRepository, attachmentCleanupService, Clock.systemUTC());
+				postRepository, userRepository, attachmentCleanupService, notificationPublisher, Clock.systemUTC());
 	}
 
 	// Cho phép test cố định thời gian để kiểm tra ngày hết hạn.
 	WarnService(CommunityRepository communityRepository, CommunityWarnRepository communityWarnRepository,
 			AuthenticationService authenticationService, CommunityAccessService communityAccessService,
 			BanService banService, PostRepository postRepository, UserRepository userRepository,
-			AttachmentCleanupService attachmentCleanupService, Clock clock) {
+			AttachmentCleanupService attachmentCleanupService, NotificationPublisher notificationPublisher,
+			Clock clock) {
+		this.notificationPublisher = notificationPublisher;
 		this.communityRepository = communityRepository;
 		this.communityWarnRepository = communityWarnRepository;
 		this.authenticationService = authenticationService;
@@ -98,6 +104,8 @@ public class WarnService {
 			attachmentCleanupService.removeFilesOfPost(sourcePost.getId());
 			postRepository.delete(sourcePost);
 		}
+		notificationPublisher.publish(NotificationEvent.toUsers(NotificationKind.WARNED, actor.getId(),
+				List.of(targetUserId), community.getId(), null, null));
 		boolean banned = activeWarns > community.getMaxWarns();
 		if (banned) {
 			banService.banMember(target);

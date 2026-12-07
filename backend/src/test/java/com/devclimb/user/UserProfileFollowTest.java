@@ -54,6 +54,8 @@ class UserProfileFollowTest {
 	private ImageUploadService imageUploadService;
 
 	private UserProfileService userProfileService;
+	private final com.devclimb.notification.NotificationPublisher notificationPublisher = org.mockito.Mockito
+			.mock(com.devclimb.notification.NotificationPublisher.class);
 
 	@BeforeEach
 	void setUp() {
@@ -68,7 +70,8 @@ class UserProfileFollowTest {
 				contestService,
 				achievementRepository,
 				authenticationService,
-				imageUploadService);
+				imageUploadService,
+				notificationPublisher);
 	}
 
 	@Test
@@ -139,6 +142,22 @@ class UserProfileFollowTest {
 		assertThat(status.following()).isTrue();
 		assertThat(status.followingCount()).isEqualTo(4);
 		assertThat(status.followersCount()).isEqualTo(8);
+	}
+
+	@Test
+	void followUser_notifiesOnlyWhenARowWasActuallyInserted() {
+		User viewer = new User("alice@example.com", "alice", "uid-alice", null);
+		ReflectionTestUtils.setField(viewer, "id", 10);
+		AuthenticatedFirebaseUser firebaseUser = new AuthenticatedFirebaseUser("uid-alice", "alice@example.com", "alice", null, true, "password");
+		when(authenticationService.findCurrentUser(firebaseUser)).thenReturn(viewer);
+		when(userRepository.existsById(20)).thenReturn(true);
+		when(followRepository.followUser(10, 20)).thenReturn(1, 0, 0);
+
+		userProfileService.followUser(20, firebaseUser);
+		userProfileService.followUser(20, firebaseUser);
+		userProfileService.followUser(20, firebaseUser);
+
+		verify(notificationPublisher, org.mockito.Mockito.times(1)).publish(org.mockito.ArgumentMatchers.any());
 	}
 
 	@Test
