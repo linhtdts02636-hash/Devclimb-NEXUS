@@ -27,10 +27,13 @@ public class CommunityController {
 	private static final String FIREBASE_USER = FirebaseAuthenticationFilter.AUTHENTICATED_USER_ATTRIBUTE;
 
 	private final CommunityService communityService;
+	private final CommunityExploreService communityExploreService;
 	private final PuzzleService puzzleService;
 
-	public CommunityController(CommunityService communityService, PuzzleService puzzleService) {
+	public CommunityController(CommunityService communityService, CommunityExploreService communityExploreService,
+			PuzzleService puzzleService) {
 		this.communityService = communityService;
+		this.communityExploreService = communityExploreService;
 		this.puzzleService = puzzleService;
 	}
 
@@ -50,6 +53,15 @@ public class CommunityController {
 	@GetMapping("/mine")
 	public List<CommunityDTO> listJoined(@RequestAttribute(FIREBASE_USER) AuthenticatedFirebaseUser firebaseUser) {
 		return communityService.listJoined(firebaseUser);
+	}
+
+	// Trang khám phá: ctag lặp lại nhiều lần (?ctag=a&ctag=b) và các tag được ghép theo AND.
+	@GetMapping("/explore")
+	public ExploreCommunityPage explore(@RequestAttribute(FIREBASE_USER) AuthenticatedFirebaseUser firebaseUser,
+			@RequestParam(required = false) String q, @RequestParam(required = false) List<String> ctag,
+			@RequestParam(defaultValue = "members") String sort, @RequestParam(defaultValue = "0") int page,
+			@RequestParam(defaultValue = "12") int size) {
+		return communityExploreService.explore(firebaseUser, q, ctag, sort, page, size);
 	}
 
 	@GetMapping("/{name}")

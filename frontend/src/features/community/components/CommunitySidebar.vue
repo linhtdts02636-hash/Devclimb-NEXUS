@@ -15,13 +15,6 @@ const FAVORITE_KEY = FAVORITE_COMMUNITIES_KEY
 // Lưu 6 để sau khi ẩn cộng đồng đang xem, Recent vẫn hiện đủ 5 mục.
 const MAXIMUM_RECENT = 6
 
-const SOON_ITEMS = [
-  { label: 'Home', icon: '<path d="M4 11 12 4l8 7v8a1 1 0 0 1-1 1h-4v-6H9v6H5a1 1 0 0 1-1-1z" />' },
-  { label: 'Explore', icon: '<circle cx="12" cy="12" r="9" /><path d="m15.5 8.5-2 5-5 2 2-5z" />' },
-  { label: 'Puzzles', icon: '<path d="m8 8-4 4 4 4M16 8l4 4-4 4" />' },
-  { label: 'Contests', icon: '<path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0zM7 6H4v1a3 3 0 0 0 3 3M17 6h3v1a3 3 0 0 1-3 3" />' },
-]
-
 function readStoredList(key) {
   try {
     return JSON.parse(localStorage.getItem(key)) ?? []
@@ -109,10 +102,6 @@ onMounted(() => {
 <template>
   <nav class="sidebar" aria-label="Community navigation">
     <ul class="list">
-      <li v-for="item in SOON_ITEMS" :key="item.label" class="item soon">
-        <svg viewBox="0 0 24 24" aria-hidden="true" v-html="item.icon"></svg>
-        <span class="name">{{ item.label }}</span><small>soon</small>
-      </li>
       <li>
         <RouterLink class="item" to="/communities/new">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>
@@ -242,14 +231,6 @@ a.item.router-link-exact-active {
   font-weight: 500;
 }
 
-.soon {
-  opacity: 0.55;
-}
-
-.item small {
-  font: 400 10px var(--f-mono);
-  text-transform: uppercase;
-}
 
 .name {
   flex: 1;

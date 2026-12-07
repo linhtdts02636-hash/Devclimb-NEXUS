@@ -29,6 +29,7 @@ public enum ErrorCode {
 	TOO_MANY_IDS(HttpStatus.BAD_REQUEST, "Too many communities were requested at once."),
 	COMMUNITY_NOT_FOUND(HttpStatus.NOT_FOUND, "This community does not exist."),
 	COMMUNITY_NAME_TAKEN(HttpStatus.CONFLICT, "A community with this name already exists."),
+	COMMUNITY_NAME_RESERVED(HttpStatus.BAD_REQUEST, "This name is reserved. Choose another name."),
 	COMMUNITY_NAME_INVALID(HttpStatus.BAD_REQUEST, "Use 3 to 50 lowercase letters, digits or hyphens. Do not start or end with a hyphen."),
 	COMMUNITY_SHOUTOUT_TOO_LONG(HttpStatus.BAD_REQUEST, "The description can be at most 300 characters long."),
 	COMMUNITY_FORBIDDEN(HttpStatus.FORBIDDEN, "Only the owner of this community can do that."),

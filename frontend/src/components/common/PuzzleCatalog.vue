@@ -15,6 +15,8 @@ const props = defineProps({
   sampleNote: { type: Boolean, default: false },
   sampleNoteText: { type: String, default: 'Puzzles are sample data for illustration' },
   showToolbar: { type: Boolean, default: true },
+  // Trang /puzzles dùng ô tìm toàn cục trên navbar nên tắt ô này, chỉ giữ bộ lọc độ khó.
+  showSearch: { type: Boolean, default: true },
 })
 
 const emit = defineEmits(['update:query', 'update:difficulty', 'search', 'retry'])
@@ -447,7 +449,7 @@ const hasActiveFilters = computed(() => Boolean(localQuery.value.trim() || local
   <div class="puzzle-catalog">
     <section v-if="showToolbar" class="toolbar" aria-label="Filter puzzles">
       <div class="toolbar-row">
-        <div class="search">
+        <div v-if="showSearch" class="search">
           <svg class="search-icon" viewBox="0 0 24 24" aria-hidden="true">
             <circle cx="11" cy="11" r="7" />
             <path d="m20 20-3.5-3.5" />

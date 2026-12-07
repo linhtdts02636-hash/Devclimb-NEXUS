@@ -26,8 +26,8 @@ async function handleLogout() {
       <NavSearch />
       <ul class="links">
         <li><RouterLink :to="{ path: '/puzzles' }">Puzzles</RouterLink></li>
-        <li><RouterLink :to="{ path: '/', hash: '#compete' }">Compete</RouterLink></li>
-        <li><RouterLink to="/communities">Communities</RouterLink></li>
+        <li><RouterLink to="/contests">Contests</RouterLink></li>
+        <li><RouterLink to="/explore/communities">Explore communities</RouterLink></li>
       </ul>
       <div class="actions">
         <NotificationBell />

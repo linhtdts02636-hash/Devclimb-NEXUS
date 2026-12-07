@@ -36,9 +36,10 @@ public class ContestController {
 	@GetMapping
 	public ContestPageDTO listContests(
 			@RequestParam(required = false) Integer communityId,
+			@RequestParam(required = false) String q,
 			@RequestParam(defaultValue = "0") int page,
 			@RequestParam(defaultValue = "6") int size) {
-		return contestService.listContests(communityId, page, size);
+		return contestService.listContests(communityId, q, page, size);
 	}
 
 	@GetMapping("/{id}")

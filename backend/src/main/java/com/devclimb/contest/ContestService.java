@@ -25,6 +25,7 @@ import com.devclimb.notification.NotificationPublisher;
 import com.devclimb.common.exception.ApiException;
 import com.devclimb.common.exception.ErrorCode;
 import com.devclimb.common.security.AuthenticatedFirebaseUser;
+import com.devclimb.common.util.LikePattern;
 import com.devclimb.community.Community;
 import com.devclimb.community.CommunityRepository;
 import com.devclimb.language.PuzzleLanguage;
@@ -88,12 +89,24 @@ public class ContestService {
 
 	@Transactional(readOnly = true)
 	public ContestPageDTO listContests(Integer communityId, int page, int size) {
+		return listContests(communityId, null, page, size);
+	}
+
+	@Transactional(readOnly = true)
+	public ContestPageDTO listContests(Integer communityId, String query, int page, int size) {
 		int safePage = Math.max(0, page);
 		int safeSize = Math.min(Math.max(1, size), MAX_PAGE_SIZE);
 		PageRequest pageable = PageRequest.of(safePage, safeSize);
-		Slice<Contest> slice = communityId != null
-				? contestRepository.findPageByCommunityIdOrdered(communityId, pageable)
-				: contestRepository.findPageOrdered(pageable);
+		String pattern = LikePattern.containing(query);
+		Slice<Contest> slice;
+		if (pattern != null) {
+			// Tìm theo tên đi qua trang /contests nên không kết hợp với lọc theo cộng đồng.
+			slice = contestRepository.findPageByTitleOrdered(pattern, pageable);
+		} else if (communityId != null) {
+			slice = contestRepository.findPageByCommunityIdOrdered(communityId, pageable);
+		} else {
+			slice = contestRepository.findPageOrdered(pageable);
+		}
 		return new ContestPageDTO(enrichContests(slice.getContent()), slice.hasNext());
 	}
 

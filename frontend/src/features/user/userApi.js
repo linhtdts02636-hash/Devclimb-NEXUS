@@ -1,5 +1,11 @@
 import { apiClient } from '../../config/apiClient'
 
+/** Tìm người dùng theo tên: [{ id, name, imageUrl }]. Chữ trống trả danh sách rỗng. */
+export async function searchUsers(query, size = 8) {
+  const response = await apiClient.get('/users', { params: { q: query, size } })
+  return response.data
+}
+
 export async function fetchUserProfile(userId) {
   const response = await apiClient.get(`/users/${encodeURIComponent(userId)}`)
   return response.data

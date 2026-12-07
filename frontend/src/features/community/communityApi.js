@@ -18,6 +18,15 @@ export async function fetchCommunitiesByIds(ids) {
   return response.data
 }
 
+/** Trang khám phá: { items, page, size, total, hasMore }. Nhiều tag được ghép theo AND (cộng đồng phải có đủ mọi tag). */
+export async function exploreCommunities({ query = '', tags = [], sort = 'members', page = 0, size = 12 }) {
+  const response = await apiClient.get('/communities/explore', {
+    // Tên tag đã chuẩn hóa nên không chứa dấu phẩy; gửi một tham số ngăn cách bằng phẩy để backend nhận thành danh sách.
+    params: { q: query || undefined, ctag: tags.length ? tags.join(',') : undefined, sort, page, size },
+  })
+  return response.data
+}
+
 export async function fetchCommunity(name) {
   const response = await apiClient.get(communityPath(name))
   return response.data

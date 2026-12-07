@@ -14,6 +14,13 @@ public interface CtagCommunityRepository extends JpaRepository<CtagCommunity, Ct
 	@Query(value = "DELETE FROM ctag_community WHERE comm_id = :communityId", nativeQuery = true)
 	void deleteByIdCommunityId(@Param("communityId") Integer communityId);
 
+	// Tên tag của nhiều community trong một query (trang khám phá), mỗi hàng là (comm_id, ctag_name).
+	@Query(value = """
+			SELECT cc.comm_id, t.ctag_name FROM ctag_community cc JOIN ctag t ON t.ctag_id = cc.ctag_id
+			WHERE cc.comm_id IN (:communityIds) ORDER BY t.ctag_name
+			""", nativeQuery = true)
+	List<Object[]> findTagNamesOf(@Param("communityIds") List<Integer> communityIds);
+
 	// Tag của một community kèm số community đang dùng tag đó (usage toàn hệ thống).
 	@Query(value = """
 			SELECT c.ctag_id, c.ctag_name,

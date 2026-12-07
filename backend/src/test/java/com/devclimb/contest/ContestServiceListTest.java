@@ -119,6 +119,18 @@ class ContestServiceListTest {
 	}
 
 	@Test
+	void listContests_searchesByEscapedTitle_whenQueryGiven() {
+		PageRequest expectedPageable = PageRequest.of(0, 6);
+		when(contestRepository.findPageByTitleOrdered("%round\\_1%", expectedPageable))
+				.thenReturn(new SliceImpl<>(List.of(), expectedPageable, false));
+
+		ContestPageDTO result = contestService.listContests(null, "  Round_1 ", 0, 6);
+
+		verify(contestRepository).findPageByTitleOrdered("%round\\_1%", expectedPageable);
+		assertThat(result.contests()).isEmpty();
+	}
+
+	@Test
 	void getContest_marksAchievementEarned_whenUserHasEarnedIt() {
 		Community community = new Community("algo-club", "shoutout", true, "", "");
 		ReflectionTestUtils.setField(community, "id", 10);

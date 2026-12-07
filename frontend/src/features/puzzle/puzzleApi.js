@@ -46,6 +46,16 @@ export async function fetchTags({ force = false } = {}) {
   return tagPromise
 }
 
+let languageCache = null
+
+// Tên các ngôn ngữ lập trình (danh sách ít thay đổi nên giữ cache cho tới khi tải lại trang).
+export async function fetchLanguages() {
+  if (!languageCache) {
+    languageCache = (await apiClient.get('/languages')).data
+  }
+  return languageCache
+}
+
 export function invalidateTags() {
   tagCache = null
 }

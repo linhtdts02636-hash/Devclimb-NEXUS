@@ -1,5 +1,7 @@
 package com.devclimb.user;
 
+import java.util.List;
+
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
@@ -27,9 +29,20 @@ public class UserController {
 	private final UserProfileService userProfileService;
 	private final PostService postService;
 
-	public UserController(UserProfileService userProfileService, PostService postService) {
+	private final UserSearchService userSearchService;
+
+	public UserController(UserProfileService userProfileService, PostService postService, UserSearchService userSearchService) {
 		this.userProfileService = userProfileService;
 		this.postService = postService;
+		this.userSearchService = userSearchService;
+	}
+
+	// Tìm người dùng theo tên cho ô tìm kiếm toàn cục và trang /people.
+	@GetMapping
+	public List<UserSearchResultDTO> search(
+			@RequestParam(defaultValue = "") String q,
+			@RequestParam(defaultValue = "8") int size) {
+		return userSearchService.search(q, size);
 	}
 
 	@GetMapping("/{id}")

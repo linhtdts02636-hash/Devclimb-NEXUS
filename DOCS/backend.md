@@ -117,6 +117,7 @@ Tiền tố chung `/api`. Mọi endpoint cần token. Lỗi trả về JSON, xem
 | POST | `/api/communities` | đăng nhập | Tạo cộng đồng, người tạo thành owner. Body xem mục 6 |
 | GET | `/api/communities?ids=1,2` | đăng nhập | Lấy cộng đồng theo danh sách id, tối đa 20 id (quá thì `TOO_MANY_IDS`). Chỉ trả cộng đồng người xem được xem |
 | GET | `/api/communities/mine` | đăng nhập | Cộng đồng đã tham gia |
+| GET | `/api/communities/explore?q&ctag&sort&page&size` | đăng nhập | Trang khám phá. Chỉ trả cộng đồng công khai đang hoạt động và cộng đồng riêng tư mà người xem là thành viên. `q` tìm không phân biệt hoa thường trong tên và mô tả (tối đa 100 ký tự). `ctag` lặp lại hoặc ngăn cách bằng phẩy, ghép theo AND, tối đa 10 tag. `sort` là `members` (mặc định), `newest` hoặc `name`. `size` 1 đến 50 (mặc định 12). Sai tham số trả `INVALID_REQUEST`. Phản hồi `{items, page, size, total, hasMore}`, mỗi phần tử có `id, name, imageUrl, bannerUrl, shoutout, isPublic, memberCount, isMember, createdAt, tags` |
 | GET | `/api/communities/{name}` | xem được | Chi tiết. Trường `membership` là quan hệ của người xem với cộng đồng: `isMember`, `isOwner`, `isBanned` và `permissions` (danh sách quyền) |
 | PATCH | `/api/communities/{name}` | owner | Sửa tên, mô tả, hiển thị, ảnh, banner |
 | DELETE | `/api/communities/{name}` | owner | Xóa. Body `{confirmName}` phải đúng tên cộng đồng, sai thì trả `DELETE_CONFIRMATION_MISMATCH` |
@@ -167,7 +168,9 @@ Tạo bài cần quyền `ATTACH_FILES` nếu có file không phải ảnh. URL 
 | GET | `/api/puzzles/{id}` | Chi tiết. Không kiểm tra cộng đồng, nên bài toán của cộng đồng riêng tư vẫn đọc được nếu biết id |
 | GET | `/api/tags` | Toàn bộ tag kèm số bài toán đang dùng, không phân trang |
 | POST | `/api/submissions` | Nộp bài và chấm bằng Judge0, trả `201`. Cần đăng nhập, không cần là thành viên cộng đồng. Luồng chấm xem mục 6 |
-| GET | `/api/contests` | Danh sách cuộc thi |
+| GET | `/api/contests?communityId&q&page&size` | Danh sách cuộc thi. `q` tìm không phân biệt hoa thường trong tiêu đề (tối đa 100 ký tự) và được ưu tiên hơn `communityId` |
+| GET | `/api/languages` | Danh sách tên ngôn ngữ lập trình (sắp theo tên, không phân biệt hoa thường) cho gợi ý lệnh `lang:` ở ô tìm trên navbar |
+| GET | `/api/users?q&size` | Tìm người dùng đang hoạt động theo tên, tên khớp đầu chuỗi xếp trước. `size` tối đa 20 (mặc định 8). `q` trống trả `[]`. Mỗi phần tử chỉ có `id, name, imageUrl`, không có email |
 | POST | `/api/contests` | Tạo cuộc thi. Body có `communityId`, người tạo cần `RUN_CONTESTS` trong cộng đồng đó |
 | GET | `/api/contests/{id}` | Chi tiết |
 | PATCH | `/api/contests/{id}` | Sửa, cần `RUN_CONTESTS` |

@@ -49,6 +49,41 @@ public interface CommunityRepository extends JpaRepository<Community, Integer> {
 			""")
 	List<CommunityDTO> findJoinedBy(@Param("userId") Integer userId);
 
+	// Trang khám phá: id cộng đồng khớp bộ lọc, đã sắp xếp và cắt trang. Hiện cộng đồng công khai và cộng đồng riêng
+	// tư mà người xem là thành viên. Lọc tag theo AND: số tag khớp phải bằng đúng số tag được yêu cầu.
+	// :pattern luôn có giá trị ("%" khi không tìm) và :tagNames luôn có phần tử (chuỗi rỗng khi không lọc) vì
+	// tham số NULL hay danh sách rỗng làm Postgres không suy được kiểu.
+	@Query(nativeQuery = true, value = """
+			SELECT c.comm_id FROM community c
+			WHERE c.comm_isactive = true
+				AND (c.comm_ispublic = true OR EXISTS (SELECT 1 FROM user_community m
+					WHERE m.comm_id = c.comm_id AND m.user_id = :userId AND m.ucom_ismember = true))
+				AND (LOWER(c.comm_name) LIKE :pattern OR LOWER(COALESCE(c.comm_shoutout, '')) LIKE :pattern)
+				AND (SELECT COUNT(DISTINCT t.ctag_id) FROM ctag_community cc JOIN ctag t ON t.ctag_id = cc.ctag_id
+					WHERE cc.comm_id = c.comm_id AND t.ctag_name IN (:tagNames)) = :tagCount
+			ORDER BY
+				(CASE WHEN :sort = 'members' THEN (SELECT COUNT(*) FROM user_community m2
+					WHERE m2.comm_id = c.comm_id AND m2.ucom_ismember = true) END) DESC NULLS LAST,
+				(CASE WHEN :sort = 'newest' THEN c.comm_createdat END) DESC NULLS LAST,
+				LOWER(c.comm_name) ASC
+			LIMIT :limit OFFSET :offset
+			""")
+	List<Integer> findExploreIds(@Param("userId") Integer userId, @Param("pattern") String pattern,
+			@Param("tagNames") List<String> tagNames, @Param("tagCount") long tagCount, @Param("sort") String sort,
+			@Param("limit") int limit, @Param("offset") int offset);
+
+	@Query(nativeQuery = true, value = """
+			SELECT COUNT(*) FROM community c
+			WHERE c.comm_isactive = true
+				AND (c.comm_ispublic = true OR EXISTS (SELECT 1 FROM user_community m
+					WHERE m.comm_id = c.comm_id AND m.user_id = :userId AND m.ucom_ismember = true))
+				AND (LOWER(c.comm_name) LIKE :pattern OR LOWER(COALESCE(c.comm_shoutout, '')) LIKE :pattern)
+				AND (SELECT COUNT(DISTINCT t.ctag_id) FROM ctag_community cc JOIN ctag t ON t.ctag_id = cc.ctag_id
+					WHERE cc.comm_id = c.comm_id AND t.ctag_name IN (:tagNames)) = :tagCount
+			""")
+	long countExplore(@Param("userId") Integer userId, @Param("pattern") String pattern,
+			@Param("tagNames") List<String> tagNames, @Param("tagCount") long tagCount);
+
 	// Các bảng dưới đây không có ON DELETE CASCADE tới community nên phải xóa tay, theo đúng thứ tự khóa ngoại.
 	@Modifying(flushAutomatically = true, clearAutomatically = true)
 	@Query(nativeQuery = true, value = "DELETE FROM appeal WHERE warn_id IN (SELECT warn_id FROM warn WHERE comm_id = :communityId)")

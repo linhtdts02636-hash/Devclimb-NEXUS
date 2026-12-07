@@ -80,7 +80,7 @@ onBeforeUnmount(() => {
     <span v-if="community.membership?.isOwner" class="pill static">Owner</span>
     <div v-else-if="community.membership?.isMember" class="anchor">
       <button type="button" class="pill joined" aria-haspopup="menu" :aria-expanded="openMenu === 'joined'" @click.stop="toggleMenu('joined')">
-        <span class="on">Joined</span><span class="off">Leave</span>
+        Joined
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
       </button>
       <div v-show="openMenu === 'joined'" class="menu" role="menu">
@@ -153,15 +153,6 @@ svg {
 .pill.icon {
   width: 34px;
   padding: 0;
-}
-
-.joined .off,
-.joined:hover .on {
-  display: none;
-}
-
-.joined:hover .off {
-  display: inline;
 }
 
 .anchor {

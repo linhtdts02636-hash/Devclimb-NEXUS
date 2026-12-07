@@ -1,7 +1,6 @@
 <script setup>
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
-import { useRouter } from 'vue-router'
-import ContestCarousel from '../../features/contest/components/ContestCarousel.vue'
+import { useRoute, useRouter } from 'vue-router'
 import PuzzleCatalog from '../../components/common/PuzzleCatalog.vue'
 import SiteFooter from '../../components/layouts/SiteFooter.vue'
 import UserNavbar from '../../components/layouts/user/UserNavbar.vue'
@@ -11,7 +10,7 @@ import { useAuthStore } from '../../stores/authStore'
 
 const authStore = useAuthStore()
 const router = useRouter()
-const isAuthenticated = ref(false)
+const route = useRoute()
 
 const difficultyOptions = [
   { label: 'All', value: '' },
@@ -20,7 +19,8 @@ const difficultyOptions = [
   { label: 'Hard', value: 'HARD', tone: 'hard' },
 ]
 
-const query = ref('')
+// Chữ tìm kiếm đến từ ô tìm trên navbar qua ?q= (cú pháp giữ nguyên: từ khóa, #tag, :ngôn-ngữ, tiền tố - để loại trừ).
+const query = ref(typeof route.query.q === 'string' ? route.query.q : '')
 const difficulty = ref('')
 const page = ref(0)
 const size = ref(10)
@@ -64,7 +64,9 @@ function applySearch() {
   loadPuzzles()
 }
 
-watch(query, () => {
+watch(query, (value) => {
+  // "Clear filters" của danh sách trống xóa chữ tìm; xóa luôn ?q để tải lại trang không áp lại bộ lọc cũ.
+  if (!value && route.query.q) router.replace({ query: {} })
   clearTimeout(searchTimer)
   searchTimer = setTimeout(applySearch, 300)
 })
@@ -88,13 +90,26 @@ function goToPage(target) {
   loadPuzzles()
 }
 
+function clearQuery() {
+  router.replace({ query: {} })
+}
+
+// Tìm từ navbar khi đã đang ở /puzzles: đổi ?q thì nạp lại ngay.
+watch(
+  () => route.query.q,
+  (value) => {
+    if (route.path !== '/puzzles') return
+    query.value = typeof value === 'string' ? value : ''
+    applySearch()
+  },
+)
+
 onMounted(async () => {
   await authStore.initialize()
   if (authStore.status !== 'authenticated') {
     router.push('/login')
     return
   }
-  isAuthenticated.value = true
   loadPuzzles()
 })
 
@@ -127,9 +142,13 @@ onBeforeUnmount(() => clearTimeout(searchTimer))
     <UserNavbar />
 
     <main class="puzzles">
-      <ContestCarousel v-if="isAuthenticated" />
+      <div v-if="query" class="active-query">
+        <span>Results for <code>{{ query }}</code></span>
+        <button type="button" class="btn" @click="clearQuery">Clear</button>
+      </div>
       <PuzzleCatalog
         v-model:query="query"
+        :show-search="false"
         v-model:difficulty="difficulty"
         :puzzles="puzzles"
         :columns="2"
@@ -210,6 +229,31 @@ onBeforeUnmount(() => clearTimeout(searchTimer))
   max-width: var(--rail);
   margin: 0 auto;
   padding: var(--s-5) var(--s-6) var(--s-8);
+}
+
+.active-query {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s-3);
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--s-2) var(--s-3);
+  font-size: var(--t-sm);
+  color: var(--tx2);
+  background: var(--s1);
+  border: 1px solid var(--line2);
+  border-radius: var(--r);
+}
+
+.active-query code {
+  font: 400 var(--t-xs) var(--f-mono);
+  color: var(--tx);
+}
+
+.active-query .btn {
+  height: 30px;
+  padding: 0 var(--s-3);
+  white-space: nowrap;
 }
 
 .ic {
