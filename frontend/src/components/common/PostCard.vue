@@ -1,6 +1,7 @@
 <script setup>
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import Avatar from './Avatar.vue'
+import MentionText from '../../features/post/components/MentionText.vue'
 import PostFiles from '../../features/post/components/PostFiles.vue'
 import PostImages from '../../features/post/components/PostImages.vue'
 import Reaction from '../../features/post/components/Reaction.vue'
@@ -134,7 +135,7 @@ const authorRole = computed(() => props.post.author?.role ?? null)
 
     <h2 v-if="post.title" class="post__title">{{ post.title }}</h2>
     <p v-if="post.content || tags?.length" class="post__content">
-      <template v-if="post.content">{{ post.content }}</template>
+      <MentionText v-if="post.content" :content="post.content" />
       <span v-if="tags?.length" class="post__tags">
         <span v-for="tag in tags" :key="tag" class="post__tag">#{{ tag }}</span>
       </span>

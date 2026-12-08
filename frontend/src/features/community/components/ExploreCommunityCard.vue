@@ -17,6 +17,11 @@ const bannerBackground = computed(() => {
   return `linear-gradient(135deg, hsl(${hue} 55% 38%), hsl(${(hue + 50) % 360} 60% 22%))`
 })
 
+// Chỉ hiện vài tag đầu để card không bị kéo cao; phần còn lại gộp vào chip +N.
+const VISIBLE_TAG_LIMIT = 3
+const visibleTags = computed(() => props.community.tags.slice(0, VISIBLE_TAG_LIMIT))
+const hiddenTags = computed(() => props.community.tags.slice(VISIBLE_TAG_LIMIT))
+
 const memberLabel = computed(() => {
   const count = props.community.memberCount
   return `${count.toLocaleString('en-US')} ${count === 1 ? 'member' : 'members'}`
@@ -34,7 +39,8 @@ const memberLabel = computed(() => {
       </div>
       <p class="description">{{ community.shoutout }}</p>
       <ul v-if="community.tags.length" class="tags" aria-label="Tags">
-        <li v-for="tag in community.tags" :key="tag">{{ tag }}</li>
+        <li v-for="tag in visibleTags" :key="tag" :title="tag">{{ tag }}</li>
+        <li v-if="hiddenTags.length" class="more" :title="hiddenTags.join(', ')">+{{ hiddenTags.length }}</li>
       </ul>
       <div class="foot">
         <span class="members"><i></i>{{ memberLabel }}</span>
@@ -140,7 +146,12 @@ const memberLabel = computed(() => {
 }
 
 .tags li {
+  min-width: 0;
+  max-width: 100%;
   padding: 1px var(--s-2);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   font: 400 var(--t-xs) var(--f-mono);
   color: var(--tx2);
   background: var(--s2);

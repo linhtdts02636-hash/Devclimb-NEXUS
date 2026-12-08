@@ -3,6 +3,7 @@ import { computed, ref, watch } from 'vue'
 import BaseModal from '../../../components/common/BaseModal.vue'
 import { describeApiError } from '../../../config/apiClient'
 import { warnMember } from '../../community/communityApi'
+import { mentionsToPlainText } from '../mentions'
 
 const props = defineProps({
   communityName: { type: String, required: true },
@@ -68,7 +69,7 @@ async function submit() {
     <form id="post-warn-form" class="warn-form" @submit.prevent="submit">
       <p class="warn-form__post">
         Warning <strong>{{ authorName }}</strong> for
-        <q>{{ post?.title || post?.content }}</q>
+        <q>{{ post?.title || mentionsToPlainText(post?.content ?? '') }}</q>
       </p>
       <label for="post-warn-content">Reason</label>
       <textarea id="post-warn-content" v-model="content" maxlength="1000" rows="3" placeholder="Reason for the warning" :disabled="busy"></textarea>
