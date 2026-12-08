@@ -8,5 +8,5 @@ CALL (row, tagId) {
 CALL (row, tagId) {
   WITH row, tagId WHERE toString(row.__deleted) <> 'true'
   MERGE (tag:Tag {id: tagId})
-  SET tag.type = 'puzzle', tag.name = row.ptag_name
+  SET tag.type = 'puzzle', tag.name = toLower(trim(row.ptag_name))
 }

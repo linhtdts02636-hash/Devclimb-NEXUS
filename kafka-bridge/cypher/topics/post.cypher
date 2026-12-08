@@ -7,7 +7,7 @@ CALL (row) {
 CALL (row) {
   WITH row WHERE toString(row.__deleted) <> 'true'
   MERGE (post:Post {id: row.post_id})
-  SET post.createdat = datetime(row.post_createdat)
+  SET post.createdAt = datetime(row.post_createdat)
   MERGE (author:User {id: row.user_id})
   MERGE (author)-[:AUTHORS]->(post)
   WITH post, row

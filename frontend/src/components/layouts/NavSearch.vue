@@ -569,6 +569,7 @@ onBeforeUnmount(() => {
 .srch {
   position: relative;
   flex: 1;
+  min-width: 0;
   max-width: 420px;
   display: flex;
   align-items: center;

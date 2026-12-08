@@ -117,10 +117,10 @@ onBeforeUnmount(() => stopWordmark?.())
       </div>
       <div>
         <h3>Navigation</h3>
-        <RouterLink :to="{ path: '/', hash: '#solve' }">Puzzles</RouterLink>
-        <RouterLink :to="{ path: '/', hash: '#compete' }">Contests</RouterLink>
+        <RouterLink to="/puzzles">Puzzles</RouterLink>
+        <RouterLink to="/contest">Contests</RouterLink>
         <RouterLink :to="{ path: '/', hash: '#compete' }">Leaderboards</RouterLink>
-        <RouterLink :to="{ path: '/', hash: '#communities' }">Communities</RouterLink>
+        <RouterLink to="/communities">Communities</RouterLink>
       </div>
       <div>
         <h3>Help</h3>
@@ -128,8 +128,8 @@ onBeforeUnmount(() => stopWordmark?.())
       </div>
       <div>
         <h3>Project</h3>
-        <a href="#">JAV102 · LKH Studio</a>
-        <a href="#">Contact</a>
+        <RouterLink to="/login">Get started</RouterLink>
+        <span>JAV102 · LKH Studio</span>
       </div>
     </div>
     <canvas ref="wordmarkCanvas" class="wordmark" aria-label="DEVCLIMB" role="img"></canvas>

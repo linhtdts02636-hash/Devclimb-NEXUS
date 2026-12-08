@@ -5,6 +5,7 @@ export const router = createRouter({
   history: createWebHistory(),
   routes: [
     { path: '/', component: () => import('../pages/guest/LandingPage.vue') },
+    { path: '/home', name: 'home', component: () => import('../pages/user/HomePage.vue'), meta: { requiresAuth: true } },
     { path: '/login', component: () => import('../pages/guest/LoginPage.vue'), meta: { guestOnly: true } },
     { path: '/puzzles', name: 'puzzles', component: () => import('../pages/user/PuzzlePage.vue'), meta: { requiresAuth: true } },
     { path: '/puzzles/new', redirect: '/communities' },
@@ -21,6 +22,8 @@ export const router = createRouter({
     { path: '/user/:id', name: 'user-profile', component: () => import('../pages/user/UserProfilePage.vue'), meta: { requiresAuth: true } },
     { path: '/notifications', name: 'notifications', component: () => import('../pages/user/NotificationsPage.vue'), meta: { requiresAuth: true } },
     { path: '/resources/:slug', component: () => import('../pages/user/ResourcePage.vue'), meta: { requiresAuth: true } },
+    // Trang admin chỉ còn Overview. Khi truy cập URL, authGuard kiểm tra quyền (user_isadmin = true).
+    { path: '/admin', name: 'admin', component: () => import('../pages/admin/AdminPage.vue'), meta: { requiresAdmin: true } },
     { path: '/contest', redirect: '/contest/1' },
     { path: '/contests/new', redirect: '/communities' },
     { path: '/community/:name/contests/new', name: 'contest-create', component: () => import('../pages/user/ContestCreatePage.vue'), meta: { requiresAuth: true } },

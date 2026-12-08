@@ -1,5 +1,6 @@
 package com.devclimb.submission;
 
+import java.time.Instant;
 import java.util.Collection;
 import java.util.List;
 import java.util.Set;
@@ -9,6 +10,32 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 public interface SubmissionRepository extends JpaRepository<Submission, Integer> {
+
+	// Tổng số lần nộp bài ở mọi trạng thái, dùng cho successRate all-time.
+	@Query("select count(s) from Submission s")
+	long countAllSubmissions();
+
+	// ACCEPTED là trạng thái duy nhất do overallStatus() ghi khi mọi test case đều pass.
+	@Query(value = "SELECT COUNT(*) FROM submission WHERE subm_status = 'ACCEPTED'", nativeQuery = true)
+	long countSuccessfulSubmissions();
+
+	// Số attempt trong một khoảng thời gian; dùng cho current và kỳ trước của trend submissions.
+	@Query("select count(s) from Submission s where s.submittedAt >= :from and s.submittedAt < :to")
+	long countSubmissionsBetween(@Param("from") Instant from, @Param("to") Instant to);
+
+	// Chuỗi ngày cho sparkline/chart; group theo ngày Việt Nam để khớp range của dashboard.
+	@Query(value = """
+			SELECT to_char((s.subm_date AT TIME ZONE 'Asia/Ho_Chi_Minh')::date, 'YYYY-MM-DD') AS day,
+			       COUNT(*) AS cnt
+			FROM submission s
+			WHERE s.subm_date >= (CAST(:fromDate AS date)::timestamp AT TIME ZONE 'Asia/Ho_Chi_Minh')
+			  AND s.subm_date < (CAST(:toDateExclusive AS date)::timestamp AT TIME ZONE 'Asia/Ho_Chi_Minh')
+			GROUP BY day
+			ORDER BY day ASC
+			""", nativeQuery = true)
+	List<Object[]> countDailySubmissionsBetween(
+			@Param("fromDate") String fromDate,
+			@Param("toDateExclusive") String toDateExclusive);
 
 	// Lấy danh sách ID các bài toán mà người dùng đã giải thành công (ACCEPTED)
 	@Query(value = "SELECT DISTINCT s.puzz_id FROM submission s WHERE s.user_id = :userId AND s.subm_status = 'ACCEPTED' AND s.puzz_id IN :puzzleIds", nativeQuery = true)
@@ -150,4 +177,5 @@ public interface SubmissionRepository extends JpaRepository<Submission, Integer>
 			@Param("userId") Integer userId,
 			@Param("query") String query,
 			@Param("difficulty") String difficulty);
+
 }
