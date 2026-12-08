@@ -2,6 +2,7 @@
 import { useRouter } from 'vue-router'
 import { useAuthStore } from '../../../stores/authStore'
 import AppLogo from '../../common/AppLogo.vue'
+import Avatar from '../../common/Avatar.vue'
 import ThemeToggle from '../../common/ThemeToggle.vue'
 import NotificationBell from '../../../features/notification/components/NotificationBell.vue'
 import NotificationToast from '../../../features/notification/components/NotificationToast.vue'
@@ -32,6 +33,15 @@ async function handleLogout() {
       <div class="actions">
         <NotificationBell />
         <ThemeToggle />
+        <Avatar
+          v-if="authStore.profile"
+          type="user"
+          :src="authStore.profile.imageUrl"
+          :name="authStore.profile.name"
+          :user-id="authStore.profile.id"
+          :size="28"
+          :show-name="false"
+        />
         <span class="member-name hide-on-phone">{{ authStore.profile?.name }}</span>
         <button class="btn" type="button" @click="handleLogout">Log out</button>
       </div>

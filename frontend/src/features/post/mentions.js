@@ -29,6 +29,11 @@ export function tokensToDisplay(content) {
   return { text, mentions }
 }
 
+// Dạng chữ thường "@Tên" của nội dung, dùng cho tiêu đề cắt ngắn và trích dẫn nơi không vẽ được chip.
+export function mentionsToPlainText(content) {
+  return content.replace(TOKEN_PATTERN, (token, name) => '@' + name)
+}
+
 function escapeForPattern(text) {
   return text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
 }

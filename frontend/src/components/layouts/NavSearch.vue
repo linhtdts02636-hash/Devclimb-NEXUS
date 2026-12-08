@@ -7,6 +7,7 @@ import { fetchCommunityTags } from '../../features/community/communityTagApi'
 import { fetchLanguages, fetchPuzzles, fetchTags } from '../../features/puzzle/puzzleApi'
 import { searchUsers } from '../../features/user/userApi'
 import { useAuthStore } from '../../stores/authStore'
+import SearchSuggestionMenu from '../common/SearchSuggestionMenu.vue'
 
 const ICON_PATHS = {
   puzzle: '<path d="m8 8-4 4 4 4M16 8l4 4-4 4"/>',
@@ -55,7 +56,6 @@ const query = ref('')
 const isOpen = ref(false)
 const activeIndex = ref(-1)
 const inputElement = ref(null)
-const listElement = ref(null)
 const isHelpOpen = ref(false)
 const matches = ref([])
 const tagSuggestions = ref([])
@@ -430,7 +430,6 @@ function setActive(index) {
   const count = allItems.value.length
   if (!count) return
   activeIndex.value = (index + count) % count
-  nextTick(() => listElement.value?.querySelector('[aria-selected="true"]')?.scrollIntoView({ block: 'nearest' }))
 }
 
 // Thay token đang gõ dở bằng văn bản được chọn và giữ hộp mở để gõ tiếp.
@@ -520,7 +519,7 @@ onBeforeUnmount(() => {
       aria-controls="nav-search-options"
       aria-autocomplete="list"
       :aria-expanded="isOpen"
-      :aria-activedescendant="activeIndex > -1 ? `nav-search-option-${activeIndex}` : undefined"
+      :aria-activedescendant="activeIndex > -1 ? `nav-search-options-option-${activeIndex}` : undefined"
       @focus="open"
       @input="isOpen = true; syncCaret()"
       @click="syncCaret"
@@ -532,36 +531,17 @@ onBeforeUnmount(() => {
     <button class="help" type="button" aria-label="Search syntax help" :aria-pressed="isHelpOpen" tabindex="-1" @mousedown.prevent @click="toggleHelp">?</button>
     <kbd aria-hidden="true">/</kbd>
 
-    <!-- Chặn mousedown để khi bấm vào một dòng, ô nhập không bị mất focus trước khi sự kiện click xảy ra. -->
-    <div
+    <SearchSuggestionMenu
       v-show="isOpen"
-      id="nav-search-options"
-      ref="listElement"
-      class="sugg"
-      role="listbox"
-      aria-label="Search suggestions"
-      @mousedown.prevent
-    >
-      <template v-for="(section, sectionIndex) in sections" :key="`${sectionIndex}-${section.title}`">
-        <div v-if="section.title" class="grp">{{ section.title }}</div>
-        <div
-          v-for="item in section.items"
-          :id="`nav-search-option-${item.index}`"
-          :key="item.index"
-          role="option"
-          :aria-selected="item.index === activeIndex"
-          @click="choose(item)"
-          @mousemove="item.index !== activeIndex && setActive(item.index)"
-        >
-          <svg viewBox="0 0 24 24" aria-hidden="true" v-html="ICON_PATHS[item.icon]"></svg>
-          <span class="nm"><b>{{ item.before }}<mark v-if="item.match">{{ item.match }}</mark>{{ item.after }}</b>{{ item.suffix }}</span>
-          <span class="meta">{{ item.meta }}</span>
-          <span class="ent">↵</span>
-        </div>
-        <div v-if="section.emptyText && !section.items.length" class="none">{{ section.emptyText }}</div>
-      </template>
-      <div class="ft" aria-hidden="true"><span>↑↓ navigate</span><span>↵ open</span><span>esc close</span></div>
-    </div>
+      id-prefix="nav-search-options"
+      label="Search suggestions"
+      :sections="sections"
+      :active-index="activeIndex"
+      :icons="ICON_PATHS"
+      :footer="['↑↓ navigate', '↵ open', 'esc close']"
+      @select="choose"
+      @hover="setActive"
+    />
   </div>
 </template>
 
@@ -569,6 +549,7 @@ onBeforeUnmount(() => {
 .srch {
   position: relative;
   flex: 1;
+  min-width: 0;
   max-width: 420px;
   display: flex;
   align-items: center;
@@ -586,8 +567,7 @@ onBeforeUnmount(() => {
   box-shadow: 0 0 0 3px var(--ac-soft);
 }
 
-.srch svg,
-.sugg svg {
+.srch svg {
   flex: none;
   width: 16px;
   height: 16px;
@@ -660,98 +640,6 @@ onBeforeUnmount(() => {
   border-color: var(--ac);
 }
 
-.sugg {
-  position: absolute;
-  top: calc(100% + 8px);
-  left: -1px;
-  right: -1px;
-  z-index: 50;
-  max-height: min(70vh, 480px);
-  overflow: auto;
-  padding: var(--s-2);
-  background: var(--s1);
-  border: 1px solid var(--line2);
-  border-radius: var(--r-lg);
-  box-shadow: var(--sh-card);
-}
-
-.grp {
-  padding: var(--s-3) var(--s-3) var(--s-1);
-  font: 400 11px var(--f-mono);
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: var(--tx2);
-}
-
-.grp:first-child {
-  padding-top: var(--s-1);
-}
-
-[role='option'] {
-  display: flex;
-  align-items: center;
-  gap: var(--s-3);
-  padding: 9px var(--s-3);
-  border-radius: var(--r-sm);
-  font-size: var(--t-sm);
-  color: var(--tx2);
-  cursor: pointer;
-}
-
-[role='option'] b {
-  font-weight: 500;
-  color: var(--tx);
-}
-
-[role='option'] mark {
-  background: none;
-  color: var(--ac);
-}
-
-[aria-selected='true'] {
-  background: var(--s2);
-}
-
-.nm {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.meta {
-  margin-left: auto;
-  font: 400 var(--t-xs) var(--f-mono);
-  white-space: nowrap;
-  color: var(--tx2);
-}
-
-.ent {
-  visibility: hidden;
-  font: 400 11px var(--f-mono);
-  color: var(--tx2);
-}
-
-[aria-selected='true'] .ent {
-  visibility: visible;
-}
-
-.none {
-  padding: var(--s-3);
-  font-size: var(--t-sm);
-  color: var(--tx2);
-}
-
-.ft {
-  display: flex;
-  gap: var(--s-4);
-  margin-top: var(--s-2);
-  padding: var(--s-3) var(--s-3) var(--s-1);
-  border-top: 1px solid var(--line);
-  font: 400 11px var(--f-mono);
-  color: var(--tx2);
-}
-
 /* Trên điện thoại, hộp tìm kiếm thu gọn thành biểu tượng và mở rộng phủ lên navbar khi được mở. */
 @media (max-width: 600px) {
   .srch {
@@ -763,8 +651,7 @@ onBeforeUnmount(() => {
 
   .srch input,
   .srch kbd,
-  .help,
-  .ft {
+  .help {
     display: none;
   }
 

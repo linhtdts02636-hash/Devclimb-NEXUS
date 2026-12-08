@@ -51,6 +51,12 @@ public enum ErrorCode {
 	POST_TITLE_TOO_LONG(HttpStatus.BAD_REQUEST, "Post titles can be at most 255 characters long."),
 	PERMISSION_DENIED(HttpStatus.FORBIDDEN, "You do not have permission to do that in this community."),
 	PERMISSION_UNKNOWN(HttpStatus.BAD_REQUEST, "One of the selected permissions does not exist."),
+	// Lỗi riêng của dashboard thống kê admin.
+	ADMIN_ACCESS_DENIED(HttpStatus.FORBIDDEN, "Only a platform admin can view platform statistics."),
+	INCOMPLETE_DATE_RANGE(HttpStatus.BAD_REQUEST, "Provide both from and to dates, or omit both."),
+	INVALID_DATE_FORMAT(HttpStatus.BAD_REQUEST, "Dates must use the yyyy-MM-dd format."),
+	DATE_RANGE_REVERSED(HttpStatus.BAD_REQUEST, "The from date must be on or before the to date."),
+	DATE_IN_FUTURE(HttpStatus.BAD_REQUEST, "The to date cannot be in the future."),
 	ROLE_NOT_FOUND(HttpStatus.NOT_FOUND, "This role does not exist in this community."),
 	ROLE_NAME_INVALID(HttpStatus.BAD_REQUEST, "Role names must be 1 to 50 characters and cannot be Owner or Member."),
 	ROLE_NAME_TAKEN(HttpStatus.CONFLICT, "This community already has a role with this name."),

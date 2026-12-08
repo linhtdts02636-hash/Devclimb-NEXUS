@@ -1,9 +1,9 @@
 <script setup>
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import Avatar from './Avatar.vue'
+import MentionText from '../../features/post/components/MentionText.vue'
 import PostFiles from '../../features/post/components/PostFiles.vue'
 import PostImages from '../../features/post/components/PostImages.vue'
-import MentionText from '../../features/post/components/MentionText.vue'
 import Reaction from '../../features/post/components/Reaction.vue'
 import { formatFullDate, formatRelativeTime } from '../../composables/useRelativeTime'
 
@@ -41,6 +41,20 @@ const props = defineProps({
   files: {
     type: Array,
     default: () => [],
+  },
+  // Danh sách tên tag của bài viết, hiển thị nội tuyến trong nội dung văn bản.
+  tags: {
+    type: Array,
+    default: () => [],
+  },
+  // Tên và ảnh cộng đồng nơi bài viết được đăng (hiển thị trên feed tổng hợp như trang Home).
+  communityName: {
+    type: String,
+    default: '',
+  },
+  communityImageUrl: {
+    type: String,
+    default: '',
   },
 })
 
@@ -87,6 +101,11 @@ const authorRole = computed(() => props.post.author?.role ?? null)
 
 <template>
   <article class="post">
+    <div v-if="communityName" class="post__community">
+      <span class="post__community-label">Posted in</span>
+      <Avatar type="community" :src="communityImageUrl" :name="communityName" :size="18" />
+    </div>
+
     <header class="post__header">
       <Avatar :src="avatarUrl" :name="authorName" :user-id="post.author?.userId" :size="26" type="user" :show-name="false" />
       <strong class="post__name">{{ authorName }}</strong>
@@ -115,7 +134,12 @@ const authorRole = computed(() => props.post.author?.role ?? null)
     </header>
 
     <h2 v-if="post.title" class="post__title">{{ post.title }}</h2>
-    <p v-if="post.content" class="post__content"><MentionText :content="post.content" /></p>
+    <p v-if="post.content || tags?.length" class="post__content">
+      <MentionText v-if="post.content" :content="post.content" />
+      <span v-if="tags?.length" class="post__tags">
+        <span v-for="tag in tags" :key="tag" class="post__tag">#{{ tag }}</span>
+      </span>
+    </p>
 
     <PostImages v-if="images?.length" :images="images" />
     <PostFiles :files="files" />
@@ -137,6 +161,20 @@ const authorRole = computed(() => props.post.author?.role ?? null)
   border-radius: var(--r);
   background: var(--s1);
   overflow-wrap: anywhere;
+}
+
+.post__community {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: var(--s-2);
+  font-size: var(--t-xs);
+  color: var(--tx2);
+}
+
+.post__community-label {
+  color: var(--tx2);
 }
 
 .post__header {
@@ -257,6 +295,17 @@ const authorRole = computed(() => props.post.author?.role ?? null)
   font-size: var(--t-sm);
   overflow-wrap: anywhere;
   white-space: pre-wrap;
+}
+
+.post__tags {
+  display: inline;
+  margin-left: 6px;
+}
+
+.post__tag {
+  margin-right: 6px;
+  font: 400 var(--t-xs) var(--f-mono);
+  color: var(--ac);
 }
 
 @media (max-width: 480px) {

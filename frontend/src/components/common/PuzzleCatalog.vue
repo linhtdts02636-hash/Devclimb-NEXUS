@@ -2,6 +2,7 @@
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import PuzzleCard from '../../features/puzzle/components/PuzzleCard.vue'
 import { fetchTags } from '../../features/puzzle/puzzleApi'
+import SearchSuggestionMenu from './SearchSuggestionMenu.vue'
 
 const props = defineProps({
   items: { type: Array, default: null },
@@ -41,6 +42,10 @@ const SYNTAX_OPTIONS = [
 const searchInputRef = ref(null)
 const searchHelpRef = ref(null)
 const isHelpOpen = ref(false)
+const helpMenuRef = ref(null)
+const helpIndex = ref(0)
+// Enter chỉ chèn mẫu cú pháp khi người dùng đã chọn bằng mũi tên; chưa chọn thì Enter vẫn là tìm kiếm.
+const helpNavigated = ref(false)
 const localQuery = ref(props.query)
 const localDifficulty = ref(props.difficulty)
 
@@ -53,7 +58,6 @@ const isTagDropdownOpen = ref(false)
 const activeTagToken = ref(null)
 const highlightedTagIndex = ref(0)
 const tagDropdownRef = ref(null)
-const tagMenuListRef = ref(null)
 
 // Tải danh sách tag từ server (giống cơ chế cache trong PuzzleCreatePage)
 async function loadTags() {
@@ -111,6 +115,8 @@ const filteredDropdownTags = computed(() => {
 // Bật/tắt menu hướng dẫn cú pháp khi bấm nút '?'
 function toggleHelp() {
   isHelpOpen.value = !isHelpOpen.value
+  helpIndex.value = 0
+  helpNavigated.value = false
   if (isHelpOpen.value) {
     closeTagDropdown()
   }
@@ -118,11 +124,11 @@ function toggleHelp() {
 
 // Đóng menu hướng dẫn hoặc menu tag khi bấm ra ngoài
 function closeOnOutsideClick(event) {
-  if (!searchHelpRef.value?.contains(event.target)) {
+  if (!searchHelpRef.value?.contains(event.target) && !helpMenuRef.value?.root?.contains(event.target)) {
     isHelpOpen.value = false
   }
   if (
-    !tagDropdownRef.value?.contains(event.target) &&
+    !tagDropdownRef.value?.root?.contains(event.target) &&
     !searchInputRef.value?.contains(event.target)
   ) {
     closeTagDropdown()
@@ -204,6 +210,8 @@ function detectActiveTagToken() {
 function checkTagAutocomplete() {
   const token = detectActiveTagToken()
   if (token) {
+    // Đang gõ tag thì nhường chỗ cho gợi ý tag, tránh phím Enter/Tab tác động vào menu đang bị ẩn.
+    isHelpOpen.value = false
     activeTagToken.value = token
     isTagDropdownOpen.value = true
     if (highlightedTagIndex.value >= filteredDropdownTags.value.length) {
@@ -260,26 +268,66 @@ function isTagInQuery(tagName) {
   return q.includes(`#${lowerTag}`) || q.includes(`-#${lowerTag}`)
 }
 
-// Cuộn item được chọn bằng phím mũi tên vào vùng nhìn thấy
-function scrollHighlightedItemIntoView() {
-  nextTick(() => {
-    const list = tagMenuListRef.value
-    if (!list) return
-    const items = list.querySelectorAll('.tag-menu-item')
-    const activeEl = items[highlightedTagIndex.value]
-    if (activeEl && typeof activeEl.scrollIntoView === 'function') {
-      activeEl.scrollIntoView({ block: 'nearest' })
-    }
-  })
+// Tách tên tag để tô sáng phần khớp với chữ đang gõ.
+function splitTagMatch(prefix, name, query) {
+  const text = (query || '').trim()
+  const at = text ? name.toLowerCase().indexOf(text.toLowerCase()) : -1
+  if (at < 0) return { before: `${prefix}${name}` }
+  return { before: `${prefix}${name.slice(0, at)}`, match: name.slice(at, at + text.length), after: name.slice(at + text.length) }
+}
+
+// Dữ liệu cho menu dùng chung: gợi ý tag đang gõ dở và bảng cú pháp.
+const tagSections = computed(() => {
+  const active = activeTagToken.value
+  if (!active) return []
+  return [{
+    title: `Tags (${active.prefix})`,
+    emptyText: tagsLoading.value ? '' : `No matching tags${active.query ? ` for "${active.query}"` : '.'}`,
+    items: filteredDropdownTags.value.map((tag, index) => {
+      const count = tag.puzzleCount ?? 0
+      return {
+        index,
+        tagName: tag.name,
+        ...splitTagMatch(active.prefix, tag.name, active.query),
+        used: isTagInQuery(tag.name),
+        meta: `${count} ${count === 1 ? 'puzzle' : 'puzzles'}`,
+      }
+    }),
+  }]
+})
+
+const helpSections = computed(() => [{
+  title: 'Search syntax · click to insert',
+  items: [
+    ...SYNTAX_OPTIONS.map((option, index) => ({ index, before: option.prefix, meta: option.desc, query: option.query })),
+    { index: SYNTAX_OPTIONS.length, before: 'Example', meta: 'sum -two -:java -#array', query: 'sum -two -:java -#array', replace: true },
+  ],
+}])
+
+function applySyntaxItem(item) {
+  applyQuerySnippet(item.query, { replace: Boolean(item.replace) })
 }
 
 // Xử lý các phím điều hướng khi đang mở dropdown tag
 function handleSearchKeydown(event) {
+  if (isHelpOpen.value) {
+    const count = SYNTAX_OPTIONS.length + 1
+    if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+      event.preventDefault()
+      helpNavigated.value = true
+      helpIndex.value = (helpIndex.value + (event.key === 'ArrowDown' ? 1 : -1) + count) % count
+      return
+    }
+    if (event.key === 'Enter' && helpNavigated.value) {
+      event.preventDefault()
+      applySyntaxItem(helpSections.value[0].items[helpIndex.value])
+      return
+    }
+  }
   if (isTagDropdownOpen.value && filteredDropdownTags.value.length > 0) {
     if (event.key === 'ArrowDown') {
       event.preventDefault()
       highlightedTagIndex.value = (highlightedTagIndex.value + 1) % filteredDropdownTags.value.length
-      scrollHighlightedItemIntoView()
       return
     }
     if (event.key === 'ArrowUp') {
@@ -287,7 +335,6 @@ function handleSearchKeydown(event) {
       highlightedTagIndex.value =
         (highlightedTagIndex.value - 1 + filteredDropdownTags.value.length) %
         filteredDropdownTags.value.length
-      scrollHighlightedItemIntoView()
       return
     }
     if (event.key === 'Enter' || event.key === 'Tab') {
@@ -491,88 +538,32 @@ const hasActiveFilters = computed(() => Boolean(localQuery.value.trim() || local
               >
                 ?
               </button>
-              <div
-                class="help-tooltip"
-                :class="{ 'is-open': isHelpOpen }"
-                role="tooltip"
-                @mousedown.prevent
-              >
-                <div class="help-header">
-                  <span class="help-title">Search syntax</span>
-                  <span class="help-sub">Click to insert</span>
-                </div>
-                <ul class="help-list">
-                  <li v-for="item in SYNTAX_OPTIONS" :key="item.prefix">
-                    <button
-                      type="button"
-                      class="help-item"
-                      :title="`Click to add ${item.query} to search`"
-                      @click="applyQuerySnippet(item.query)"
-                    >
-                      <span class="help-item-left">
-                        <code>{{ item.prefix }}</code>
-                        <span class="help-desc">{{ item.desc }}</span>
-                      </span>
-                      <code class="help-sample">{{ item.query }}</code>
-                    </button>
-                  </li>
-                </ul>
-                <button
-                  type="button"
-                  class="help-hint-btn"
-                  title="Click to apply example query"
-                  @click="applyQuerySnippet('sum -two -:java -#array', { replace: true })"
-                >
-                  <span class="help-hint-label">Example query:</span>
-                  <code>sum -two -:java -#array</code>
-                </button>
-              </div>
             </div>
           </div>
 
-          <!-- Menu gợi ý Tag Autocomplete khi gõ '#' hoặc '-#' -->
-          <div
-            v-if="isTagDropdownOpen && activeTagToken"
+          <!-- Cùng một giao diện gợi ý với ô tìm kiếm trên navbar. -->
+          <SearchSuggestionMenu
+            v-if="isHelpOpen"
+            id-prefix="puzzle-search-help"
+            ref="helpMenuRef"
+            label="Search syntax"
+            :sections="helpSections"
+            :active-index="helpIndex"
+            @select="applySyntaxItem"
+            @hover="(index) => (helpIndex = index)"
+          />
+          <SearchSuggestionMenu
+            v-else-if="isTagDropdownOpen && activeTagToken"
             ref="tagDropdownRef"
-            class="tag-autocomplete-menu"
-            role="listbox"
-            aria-label="Tag suggestions"
-          >
-            <div class="tag-menu-header">
-              <span class="tag-menu-title">Tags ({{ activeTagToken.prefix }})</span>
-              <span class="tag-menu-sub">↑↓ navigate · Enter to select</span>
-            </div>
-            <div ref="tagMenuListRef" class="tag-menu-list">
-              <p v-if="tagsLoading" class="menu-empty">Loading tags...</p>
-              <button
-                v-for="(tag, index) in filteredDropdownTags"
-                :key="tag.name"
-                type="button"
-                class="tag-menu-item"
-                :class="{
-                  'is-active': index === highlightedTagIndex,
-                  'is-selected': isTagInQuery(tag.name),
-                }"
-                role="option"
-                :aria-selected="index === highlightedTagIndex"
-                @mousedown.prevent="selectTag(tag.name)"
-                @mouseenter="highlightedTagIndex = index"
-              >
-                <span class="tag-hash">{{ activeTagToken.prefix }}</span>
-                <span class="tag-name">{{ tag.name }}</span>
-                <span class="tag-count">
-                  {{ tag.puzzleCount != null ? tag.puzzleCount : 0 }}
-                  {{ (tag.puzzleCount != null ? tag.puzzleCount : 0) === 1 ? 'puzzle' : 'puzzles' }}
-                </span>
-              </button>
-              <p
-                v-if="!tagsLoading && !filteredDropdownTags.length"
-                class="menu-empty"
-              >
-                No matching tags{{ activeTagToken.query ? ` for "${activeTagToken.query}"` : '.' }}
-              </p>
-            </div>
-          </div>
+            id-prefix="puzzle-tag-suggestions"
+            label="Tag suggestions"
+            :sections="tagSections"
+            :active-index="highlightedTagIndex"
+            :loading="tagsLoading"
+            :footer="['↑↓ navigate', 'Enter select', 'esc close']"
+            @select="(item) => selectTag(item.tagName)"
+            @hover="(index) => (highlightedTagIndex = index)"
+          />
         </div>
 
         <div class="toolbar-controls">
@@ -737,123 +728,6 @@ const hasActiveFilters = computed(() => Boolean(localQuery.value.trim() || local
   color: var(--tx);
 }
 
-/* Tag Autocomplete Dropdown: Menu gợi ý thẻ khi gõ '#' hoặc '-#' */
-.tag-autocomplete-menu {
-  position: absolute;
-  top: calc(100% + 6px);
-  left: 0;
-  right: 0;
-  z-index: 70;
-  padding: 6px;
-  background: var(--s1);
-  border: 1px solid var(--line2);
-  border-radius: var(--r-sm);
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
-}
-
-.tag-menu-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 4px 8px 6px;
-  border-bottom: 1px solid var(--line);
-  margin-bottom: 4px;
-}
-
-.tag-menu-title {
-  font: 500 11px var(--f-mono);
-  color: var(--tx);
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
-}
-
-.tag-menu-sub {
-  font: 400 11px var(--f-mono);
-  color: var(--tx2);
-}
-
-.tag-menu-list {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  max-height: 220px;
-  overflow-y: auto;
-  scrollbar-color: var(--line2) transparent;
-  scrollbar-width: thin;
-}
-
-.tag-menu-list::-webkit-scrollbar {
-  width: 4px;
-}
-
-.tag-menu-list::-webkit-scrollbar-thumb {
-  background: var(--line2);
-  border-radius: 999px;
-}
-
-.tag-menu-item {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  width: 100%;
-  min-height: 30px;
-  padding: 0 8px;
-  color: var(--tx);
-  background: transparent;
-  border: 1px solid transparent;
-  border-radius: 5px;
-  font: 400 12px var(--f-head);
-  text-align: left;
-  cursor: pointer;
-  transition: background 0.12s var(--ease), border-color 0.12s var(--ease);
-}
-
-.tag-menu-item:hover,
-.tag-menu-item.is-active {
-  background: var(--s2);
-  border-color: var(--line);
-}
-
-.tag-menu-item.is-selected {
-  color: var(--ac);
-  background: var(--ac-soft);
-}
-
-.tag-hash {
-  font: 500 11px var(--f-mono);
-  color: var(--ac);
-}
-
-.tag-name {
-  flex: 1;
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  font-weight: 500;
-}
-
-.tag-count {
-  flex: none;
-  margin-left: auto;
-  color: var(--tx2);
-  font: 500 11px var(--f-mono);
-  font-variant-numeric: tabular-nums;
-}
-
-.tag-menu-item.is-selected .tag-count {
-  color: var(--ac);
-  opacity: 0.85;
-}
-
-.menu-empty {
-  margin: 0;
-  padding: 12px 8px;
-  font: 400 12px var(--f-head);
-  color: var(--tx2);
-  text-align: center;
-}
-
 .search-help {
   position: relative;
   display: flex;
@@ -883,149 +757,10 @@ const hasActiveFilters = computed(() => Boolean(localQuery.value.trim() || local
   outline: none;
 }
 
-.help-tooltip {
-  position: absolute;
-  top: calc(100% + 8px);
-  right: 0;
-  z-index: 60;
-  width: 290px;
-  padding: 10px;
-  background: var(--s1);
-  border: 1px solid var(--line2);
-  border-radius: 8px;
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.2);
-  opacity: 0;
-  visibility: hidden;
-  pointer-events: none;
-  transition: opacity 0.15s var(--ease), visibility 0.15s var(--ease);
-}
-
-.help-tooltip.is-open {
-  opacity: 1;
-  visibility: visible;
-  pointer-events: auto;
-}
-
 .help-btn.is-active {
   color: var(--tx);
   border-color: var(--ac);
   background: var(--s2);
-}
-
-.help-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  margin-bottom: 6px;
-  padding: 0 4px;
-}
-
-.help-title {
-  font: 500 12px var(--f-head);
-  color: var(--tx);
-}
-
-.help-sub {
-  font: 400 10.5px var(--f-head);
-  color: var(--tx2);
-}
-
-.help-list {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-
-.help-item {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  width: 100%;
-  padding: 5px 6px;
-  background: transparent;
-  border: 1px solid transparent;
-  border-radius: 6px;
-  text-align: left;
-  cursor: pointer;
-  transition: background 0.12s var(--ease), border-color 0.12s var(--ease);
-}
-
-.help-item:hover,
-.help-item:focus-visible {
-  background: var(--s2);
-  border-color: var(--line);
-  outline: none;
-}
-
-.help-item-left {
-  display: flex;
-  align-items: baseline;
-  gap: 6px;
-  min-width: 0;
-}
-
-.help-item code,
-.help-hint-btn code {
-  padding: 1px 5px;
-  background: var(--s2);
-  border: 1px solid var(--line);
-  border-radius: 4px;
-  font: 500 11px var(--f-mono);
-  color: var(--ac);
-  white-space: nowrap;
-}
-
-.help-item:hover code,
-.help-hint-btn:hover code {
-  background: var(--s3);
-  border-color: var(--ac);
-}
-
-.help-desc {
-  font: 400 11.5px var(--f-head);
-  color: var(--tx2);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.help-sample {
-  font: 400 10.5px var(--f-mono);
-  color: var(--tx2);
-  white-space: nowrap;
-}
-
-.help-hint-btn {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 6px;
-  width: 100%;
-  margin-top: 6px;
-  padding: 6px 8px;
-  background: var(--s2);
-  border: 1px dashed var(--line2);
-  border-radius: 6px;
-  text-align: left;
-  cursor: pointer;
-  transition: background 0.12s var(--ease), border-color 0.12s var(--ease);
-}
-
-.help-hint-btn:hover,
-.help-hint-btn:focus-visible {
-  background: var(--s3);
-  border-color: var(--ac);
-  outline: none;
-}
-
-.help-hint-label {
-  font: 400 11px var(--f-head);
-  color: var(--tx2);
-  white-space: nowrap;
 }
 
 .clear-btn:hover {

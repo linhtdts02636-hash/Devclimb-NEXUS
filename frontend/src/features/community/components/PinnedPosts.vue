@@ -2,6 +2,8 @@
 import { ref, useId } from 'vue'
 import PostFiles from '../../post/components/PostFiles.vue'
 import PostImages from '../../post/components/PostImages.vue'
+import MentionText from '../../post/components/MentionText.vue'
+import { mentionsToPlainText } from '../../post/mentions'
 
 defineProps({
   posts: { type: Array, required: true },
@@ -14,7 +16,7 @@ const openPostIds = ref([])
 
 // Bài viết có thể không có tiêu đề nên lấy phần đầu nội dung thay thế.
 function headline(post) {
-  return post.title || post.content.slice(0, 80)
+  return post.title || mentionsToPlainText(post.content).slice(0, 80)
 }
 
 function toggle(postId) {
@@ -44,7 +46,7 @@ function toggle(postId) {
         <svg class="chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
       </button>
       <div v-show="openPostIds.includes(post.id)" :id="`${idPrefix}-${post.id}`" class="body">
-        <p class="text">{{ post.content }}</p>
+        <p class="text"><MentionText :content="post.content" /></p>
         <PostImages v-if="post.images?.length" :images="post.images" />
         <PostFiles :files="post.files ?? []" />
         <button v-if="canPin" type="button" class="unpin" @click="$emit('unpin', post)">Unpin</button>
