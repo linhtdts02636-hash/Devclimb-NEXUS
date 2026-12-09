@@ -97,6 +97,15 @@ public class User {
 		return createdAt;
 	}
 
+	// Khoá tài khoản: AuthenticationService từ chối mọi yêu cầu của người dùng không còn active.
+	public void ban() {
+		this.active = false;
+	}
+
+	public void unban() {
+		this.active = true;
+	}
+
 	public void setName(String name) {
 		this.name = name;
 	}

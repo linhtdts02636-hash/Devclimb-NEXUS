@@ -14,6 +14,8 @@ public interface CommunityRepository extends JpaRepository<Community, Integer> {
 
 	Optional<Community> findByNameAndActiveTrue(String name);
 
+	Optional<Community> findByName(String name);
+
 	boolean existsByName(String name);
 
 	@Query("select count(c) from Community c where c.createdAt >= :from and c.createdAt < :to")

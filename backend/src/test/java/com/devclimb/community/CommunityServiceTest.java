@@ -6,6 +6,7 @@ import static com.devclimb.support.TestData.firebaseUser;
 import static com.devclimb.support.TestData.membership;
 import static com.devclimb.support.TestData.user;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.never;
@@ -23,8 +24,10 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.test.util.ReflectionTestUtils;
 
+import com.devclimb.admin.SystemWarnRepository;
 import com.devclimb.auth.AuthenticationService;
 import com.devclimb.common.config.R2Properties;
+import com.devclimb.common.exception.ApiException;
 import com.devclimb.common.exception.ErrorCode;
 import com.devclimb.ctag.CtagService;
 import com.devclimb.role.CommunityAccessService;
@@ -53,6 +56,9 @@ class CommunityServiceTest {
 	@Mock
 	private CtagService ctagService;
 
+	@Mock
+	private SystemWarnRepository systemWarnRepository;
+
 	private CommunityService communityService;
 	private Community publicCommunity;
 
@@ -60,7 +66,7 @@ class CommunityServiceTest {
 	void setUp() {
 		R2Properties r2Properties = new R2Properties("account", "key", "secret", "bucket", "https://cdn.example.com");
 		communityService = new CommunityService(communityRepository, userCommunityRepository, authenticationService,
-				r2Properties, roleService, communityAccessService, attachmentCleanupService, ctagService);
+				r2Properties, roleService, communityAccessService, attachmentCleanupService, ctagService, systemWarnRepository);
 		publicCommunity = community(COMMUNITY_ID, COMMUNITY_NAME, true, 3);
 		when(authenticationService.findCurrentUser(any())).thenReturn(user(USER_ID));
 		// lenient vì test cộng đồng riêng tư tra một tên khác.
@@ -225,6 +231,44 @@ class CommunityServiceTest {
 		when(communityRepository.findViewableByName("secret", USER_ID)).thenReturn(Optional.of(privateView));
 
 		assertErrorCode(() -> communityService.get(firebaseUser(), "secret"), ErrorCode.COMMUNITY_NOT_FOUND);
+	}
+
+	@Test
+	void get_tellsMembersOfAFrozenCommunityWhyItIsGone() {
+		Community frozen = community(30, "frozen", false, 3);
+		frozen.ban();
+		when(communityRepository.findViewableByName("frozen", USER_ID)).thenReturn(Optional.empty());
+		when(communityRepository.findByName("frozen")).thenReturn(Optional.of(frozen));
+		when(userCommunityRepository.findById(new UserCommunityId(USER_ID, 30)))
+				.thenReturn(Optional.of(membership(USER_ID, 30, false)));
+		when(systemWarnRepository.latestActiveReasonOfCommunity(30)).thenReturn(Optional.of("Illegal content"));
+
+		assertThatThrownBy(() -> communityService.get(firebaseUser(), "frozen"))
+				.isInstanceOfSatisfying(ApiException.class, exception -> {
+					assertThat(exception.getErrorCode()).isEqualTo(ErrorCode.COMMUNITY_BANNED);
+					assertThat(exception.getMessage()).endsWith("Reason: Illegal content");
+				});
+	}
+
+	@Test
+	void get_tellsOutsidersAPublicCommunityIsFrozen() {
+		Community frozen = community(30, "frozen", true, 3);
+		frozen.ban();
+		when(communityRepository.findViewableByName("frozen", USER_ID)).thenReturn(Optional.empty());
+		when(communityRepository.findByName("frozen")).thenReturn(Optional.of(frozen));
+
+		assertErrorCode(() -> communityService.get(firebaseUser(), "frozen"), ErrorCode.COMMUNITY_BANNED);
+	}
+
+	@Test
+	void get_hidesAFrozenPrivateCommunityFromOutsiders() {
+		Community frozen = community(30, "frozen", false, 3);
+		frozen.ban();
+		when(communityRepository.findViewableByName("frozen", USER_ID)).thenReturn(Optional.empty());
+		when(communityRepository.findByName("frozen")).thenReturn(Optional.of(frozen));
+		when(userCommunityRepository.findById(new UserCommunityId(USER_ID, 30))).thenReturn(Optional.empty());
+
+		assertErrorCode(() -> communityService.get(firebaseUser(), "frozen"), ErrorCode.COMMUNITY_NOT_FOUND);
 	}
 
 	@Test
