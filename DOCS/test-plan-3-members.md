@@ -114,7 +114,7 @@
 | Mã TC | Loại | Phạm vi | Kịch bản & Kết quả kỳ vọng |
 |---|---|---|---|
 | `LI-UI-01` | Vitest (Sửa fail) | `HomePage.spec.js` | Mock `vue-router` (`useRoute`, `useRouter`) + `homeApi`; kiểm tra render feed trộn puzzle/post, xen kẽ carousel, nút `Load more`, chế độ `?debug=true` hiện `ClearGlassBreakdown` + ô nhập `Seed ID` |
-| `LI-UI-02` | Vitest (Sửa fail) | `LandingPage.spec.js` | Cập nhật assertion khớp `SAMPLE_LANDING_DATA` hiện tại (số thảo luận, FAQ, nội dung slide GSAP) để 3/3 test pass |
+| `LI-UI-02` | Vitest (Sửa fail) | `LandingPage.spec.js` | Cập nhật assertion khớp `SAMPLEUserProfilePage_LANDING_DATA` hiện tại (số thảo luận, FAQ, nội dung slide GSAP) để 3/3 test pass |
 | `LI-UI-03` | Vitest | `useHomeRecommendation.js` & `homeApi.js` | Test batch `25 -> 25 -> 50 -> 100`, giữ `seed`, chống trùng ID, xả ngay `pendingCommunities`/`pendingUsers` khi `mixedBatch.length === 0`, ẩn `Load more` khi `exhausted === true` |
 | `LI-UI-04` | Vitest | `ClearGlassBreakdown.vue`, `CommunityCarousel.vue`, `UserCarousel.vue`, `HomeRightRail.vue`, `HomeGreeting.vue` | Kiểm tra hiển thị điểm thành phần Clear-Glass, nút Join/Follow lạc quan & rollback khi lỗi, tiêu đề `"Trending puzzle/post tags this week"` |
 | `LI-UI-05` | Vitest | `userApi.js`, `UserProfilePage.vue`, `PuzzleSolvePage.vue`, `ContestsPage.vue` | Render thông tin profile, tab solved/contests, nút follow; editor nộp bài hiển thị trạng thái kết quả |
