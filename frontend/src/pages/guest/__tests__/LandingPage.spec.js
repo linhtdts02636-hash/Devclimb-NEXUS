@@ -6,12 +6,14 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 const mocks = vi.hoisted(() => ({
   unmountAnimations: vi.fn(),
   mountLandingAnimations: vi.fn(),
-  gsapFromTo: vi.fn(),
+  gsapTo: vi.fn(),
+  gsapSet: vi.fn(),
 }))
 
 vi.mock('gsap', () => ({
   gsap: {
-    fromTo: mocks.gsapFromTo,
+    to: mocks.gsapTo,
+    set: mocks.gsapSet,
   },
 }))
 
@@ -67,16 +69,15 @@ describe('LandingPage', () => {
     expect(text).toContain('Community management')
     expect(text).toContain('Community discussions')
     expect(text).toContain('Frequently asked questions')
-    expect(wrapper.findAll('#faq .qa')).toHaveLength(10)
-    expect(wrapper.findAll('#bub span')).toHaveLength(10)
+    expect(wrapper.findAll('#faq .qa')).toHaveLength(9)
 
     // Đảm bảo không có nút điều khiển carousel và có dùng PuzzleCard, ContestCard, PostCard.
     expect(wrapper.find('.carousel-bar').exists()).toBe(false)
     expect(wrapper.find('#solve .puzzle-carousel .puzzle-card-stub').exists()).toBe(true)
-    expect(wrapper.find('#compete .bento .contest-carousel-card .contest-card-stub').exists()).toBe(true)
+    expect(wrapper.find('#compete .bento .contest-carousel .contest-card-stub').exists()).toBe(true)
     expect(wrapper.find('#communities .cm-banner').exists()).toBe(true)
     expect(wrapper.find('#communities .cm-header .avatar-stub').exists()).toBe(true)
-    expect(wrapper.find('#posts .posts-carousel .post-card-stub').exists()).toBe(true)
+    expect(wrapper.find('.posts-carousel .post-card-stub').exists()).toBe(true)
 
     // Đảm bảo không còn nhãn sample data và không dùng từ "problem".
     expect(text.toLowerCase()).not.toContain('sample data')
@@ -97,20 +98,19 @@ describe('LandingPage', () => {
 
     expect(wrapper.find('#solve .puzzle-card-stub').text()).toBe('Two Sum')
     expect(wrapper.find('#compete .contest-card-stub').text()).toBe('Weekly Round 12')
-    expect(wrapper.find('#posts .post-card-stub h4').text()).toBe("What's your approach to solving graph puzzles?")
+    expect(wrapper.find('#posts .post-card-stub h4').text()).toBe(
+      "I've put together a collection of Java practice resources.",
+    )
 
-    // Sau 4 giây: chuyển sang slide thứ 2 và gọi GSAP fromTo.
+    // Sau 4 giây: advanceTrack gọi gsap.to để trượt track ngang và reset về xPercent 0 khi hết vòng.
+    mocks.gsapTo.mockImplementation((_el, opts) => opts?.onComplete?.())
     vi.advanceTimersByTime(4000)
     await flushPromises()
-    expect(wrapper.find('#solve .puzzle-card-stub').text()).toBe('Merge Intervals')
-    expect(wrapper.find('#compete .contest-card-stub').text()).toBe('SD21304 Mid-term Lab')
-    expect(wrapper.find('#posts .post-card-stub h4').text()).toBe("Has anyone figured out this week's assignment?")
-    expect(mocks.gsapFromTo).toHaveBeenCalled()
+    expect(mocks.gsapTo).toHaveBeenCalled()
 
-    // Quay về index 0 khi hết vòng (contest có 3 mục -> sau thêm 2 lần 4 giây).
-    vi.advanceTimersByTime(8000)
+    vi.advanceTimersByTime(16000)
     await flushPromises()
-    expect(wrapper.find('#compete .contest-card-stub').text()).toBe('Weekly Round 12')
+    expect(mocks.gsapSet).toHaveBeenCalledWith(expect.anything(), { xPercent: 0 })
   })
 
   it('hiển thị UserNavbar khi đã đăng nhập và dọn animation khi unmount', () => {
