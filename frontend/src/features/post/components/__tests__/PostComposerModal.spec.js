@@ -4,55 +4,57 @@ import { mount, flushPromises } from '@vue/test-utils'
 import { setActivePinia, createPinia } from 'pinia'
 import PostComposerModal from '../PostComposerModal.vue'
 
+const mocks = vi.hoisted(() => ({
+  createPost: vi.fn(),
+  createPuzzlePost: vi.fn(),
+  updatePost: vi.fn(),
+  uploadPostAttachment: vi.fn(),
+  fetchRoles: vi.fn(),
+  describeApiError: vi.fn((error) => ({ message: error?.message ?? 'Lỗi không xác định' })),
+}))
+
 // Stub BaseModal chỉ render default slot (nội dung form) để tránh phụ thuộc
 // vào <dialog> (không có trong jsdom) và các slot phức tạp (footer).
 vi.mock('../../../../components/common/BaseModal.vue', () => ({
   default: {
-    template: '<div class="stub-base-modal"><slot /></div>',
+    template: '<div class="stub-base-modal"><slot /><slot name="footer" /></div>',
     props: ['open', 'size', 'close-on-backdrop'],
     emits: ['update:open'],
   },
 }))
 
-const createPost = vi.fn()
-const createPuzzlePost = vi.fn()
-const updatePost = vi.fn()
-const uploadPostAttachment = vi.fn()
-const fetchRoles = vi.fn()
-const describeApiError = vi.fn((error) => ({ message: error?.message ?? 'Lỗi không xác định' }))
-
-const mockedCreatePost = vi.mocked(createPost)
-const mockedCreatePuzzlePost = vi.mocked(createPuzzlePost)
-const mockedUpdatePost = vi.mocked(updatePost)
-const mockedUploadPostAttachment = vi.mocked(uploadPostAttachment)
-const mockedFetchRoles = vi.mocked(fetchRoles)
+const mockedCreatePost = mocks.createPost
+const mockedCreatePuzzlePost = mocks.createPuzzlePost
+const mockedUpdatePost = mocks.updatePost
+const mockedUploadPostAttachment = mocks.uploadPostAttachment
+const mockedFetchRoles = mocks.fetchRoles
 
 // Mock module postApi: các hàm gọi API tạo/sửa post và upload đính kèm.
-vi.mock('../postApi', () => ({
-  createPost: vi.fn(),
-  createPuzzlePost: vi.fn(),
-  updatePost: vi.fn(),
-  uploadPostAttachment: vi.fn(),
+vi.mock('../../postApi', () => ({
+  createPost: mocks.createPost,
+  createPuzzlePost: mocks.createPuzzlePost,
+  updatePost: mocks.updatePost,
+  uploadPostAttachment: mocks.uploadPostAttachment,
 }))
 // Mock module communityApi: hàm lấy vai trò cộng đồng.
-vi.mock('../../community/communityApi', () => ({
-  fetchRoles: vi.fn(),
+vi.mock('../../../community/communityApi', () => ({
+  fetchRoles: mocks.fetchRoles,
 }))
 // Mock store auth: người dùng đã đăng nhập có id = 7.
-vi.mock('../../../stores/authStore', () => ({
+vi.mock('../../../../stores/authStore', () => ({
   useAuthStore: () => ({ profile: { id: 7 } }),
 }))
 // Mock module apiClient: hàm chuyển đổi lỗi API thành thông báo.
-vi.mock('../../../config/apiClient', () => ({
-  describeApiError,
+vi.mock('../../../../config/apiClient', () => ({
+  describeApiError: mocks.describeApiError,
 }))
 // Khởi tạo Pinia cho store authStore khi mount component.
 setActivePinia(createPinia())
 
 // Mock module mentions: các hàm gợi ý @mention (không dùng trong test này).
-vi.mock('../mentions', () => ({
+vi.mock('../../mentions', () => ({
   buildAutoMentions: vi.fn(() => []),
-  displayToTokens: vi.fn((text) => ({ text, mentions: [] })),
+  displayToTokens: vi.fn((text) => text),
   findMentionAtCaret: vi.fn(() => null),
   findActiveMention: vi.fn(() => null),
   formatMentionToken: vi.fn((c) => `@${c.name}`),
@@ -82,7 +84,7 @@ function mountModal(overrides = {}) {
 
 beforeEach(() => {
   vi.clearAllMocks()
-  describeApiError.mockImplementation((error) => ({
+  mocks.describeApiError.mockImplementation((error) => ({
     message: error?.message ?? 'Lỗi không xác định',
   }))
   mockedCreatePost.mockResolvedValue({ id: 100, title: 'T', content: 'C' })
@@ -172,7 +174,7 @@ describe('PostComposerModal', () => {
     await wrapper.vm.$nextTick()
 
     expect(wrapper.find('.composer__error').exists()).toBe(true)
-    expect(wrapper.text()).toContain('Lỗi không xác định')
+    expect(wrapper.text()).toContain('boom')
   })
 
   // Đính kèm file quá kích thước: hiện attachmentProblems và không gọi upload.

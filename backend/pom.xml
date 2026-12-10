@@ -157,4 +157,36 @@
 		</plugins>
 	</build>
 
+	<!--
+		Profile "e2e": chỉ dùng khi chạy kiểm thử E2E trình duyệt (Selenium + TestNG).
+		Lệnh chạy: .\mvnw.cmd -Pe2e test -Dtest="*E2ETest"
+		Khi bật profile này, Surefire ép dùng provider TestNG (thay vì JUnit Platform
+		mặc định) để các class *E2ETest viết bằng annotation @Test của TestNG chạy được.
+		Chạy "mvnw test" thường (không có -Pe2e) vẫn dùng JUnit như cũ, bỏ qua E2E.
+	-->
+	<profiles>
+		<profile>
+			<id>e2e</id>
+			<build>
+				<plugins>
+					<plugin>
+						<groupId>org.apache.maven.plugins</groupId>
+						<artifactId>maven-surefire-plugin</artifactId>
+						<configuration>
+							<skipTests>false</skipTests>
+						</configuration>
+						<dependencies>
+							<!-- Ép Surefire dùng provider TestNG cho profile e2e. -->
+							<dependency>
+								<groupId>org.apache.maven.surefire</groupId>
+								<artifactId>surefire-testng</artifactId>
+								<version>3.2.5</version>
+							</dependency>
+						</dependencies>
+					</plugin>
+				</plugins>
+			</build>
+		</profile>
+	</profiles>
+
 </project>

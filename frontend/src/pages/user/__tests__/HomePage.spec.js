@@ -1,65 +1,115 @@
 // @vitest-environment jsdom
-import { mount } from '@vue/test-utils'
+import { flushPromises, mount } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
-import { beforeEach, describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+
+const mocks = vi.hoisted(() => ({
+  fetchHomeFeed: vi.fn(),
+  fetchHomeSidebar: vi.fn(),
+  routeQuery: {},
+}))
+
+vi.mock('vue-router', () => ({
+  useRoute: () => ({ query: mocks.routeQuery }),
+}))
+
+vi.mock('../../../features/home/homeApi', () => ({
+  fetchHomeFeed: mocks.fetchHomeFeed,
+  fetchHomeSidebar: mocks.fetchHomeSidebar,
+}))
+
 import HomePage from '../HomePage.vue'
 
-describe('HomePage recommendation prototype', () => {
-  beforeEach(() => {
-    localStorage.clear()
-    setActivePinia(createPinia())
-  })
-
-  const globalStubs = {
-    stubs: {
-      UserNavbar: { template: '<nav class="user-navbar-stub" />' },
-      CommunitySidebar: { template: '<nav class="community-sidebar-stub" />' },
-      RouterLink: { template: '<a><slot /></a>' },
-      PuzzleCard: { props: ['title'], template: '<article class="puzzle-card-stub">{{ title }}</article>' },
-      PostCard: { props: ['post'], template: '<article class="post-stub">{{ post.title }}</article>' },
-      CommunityCard: { props: ['name'], template: '<article class="community-card-stub">{{ name }}</article>' },
-    },
+function createFeed(overrides = {}) {
+  return {
+    seed: 'seed-1',
+    trace: null,
+    exhausted: false,
+    posts: [
+      {
+        post: { id: 11, title: 'Post recommendation', content: 'Post content', images: [], files: [] },
+        tags: [],
+        communityName: 'DevClimb',
+        communityImageUrl: '',
+      },
+    ],
+    puzzles: [{ id: 21, title: 'Puzzle recommendation' }],
+    users: [],
+    communities: [],
+    ...overrides,
   }
+}
 
-  it('renders the recommendation batch with the existing card components', () => {
-    const wrapper = mount(HomePage, { global: globalStubs })
+const globalStubs = {
+  stubs: {
+    UserNavbar: { template: '<nav class="user-navbar-stub" />' },
+    CommunitySidebar: { template: '<nav class="community-sidebar-stub" />' },
+    HomeGreeting: { template: '<h1>Welcome</h1>' },
+    HomeRightRail: { template: '<aside class="home-right-rail-stub" />' },
+    PuzzleCard: { props: ['title'], template: '<article class="puzzle-card-stub">{{ title }}</article>' },
+    PostCard: { props: ['post'], template: '<article class="post-stub">{{ post.title }}</article>' },
+  },
+}
 
-    // Kiểm tra thanh điều hướng trái dùng CommunitySidebar thay cho HomeLeftRail.
+function mountHome() {
+  return mount(HomePage, { global: globalStubs })
+}
+
+describe('HomePage recommendation feed', () => {
+  beforeEach(() => {
+    vi.resetAllMocks()
+    setActivePinia(createPinia())
+    mocks.routeQuery = {}
+    mocks.fetchHomeFeed.mockResolvedValue(createFeed())
+    mocks.fetchHomeSidebar.mockResolvedValue({
+      upcomingContests: [],
+      trendingPuzzleTags: [],
+      trendingPostTags: [],
+    })
+  })
+
+  it('renders puzzle and post recommendations from the home feed', async () => {
+    const wrapper = mountHome()
+    await flushPromises()
+
     expect(wrapper.find('.community-sidebar-stub').exists()).toBe(true)
-    expect(wrapper.find('.side.l').exists()).toBe(false)
-    expect(wrapper.findAll('.puzzle-card-stub').length).toBe(4)
-    expect(wrapper.findAll('.post-stub').length).toBe(4)
-    expect(wrapper.findAll('.community-card-stub').length).toBe(2)
-    expect(wrapper.find('.people-card').exists()).toBe(true)
-    expect(wrapper.findAll('.ftab').map((button) => button.text())).toEqual([
-      'For you',
-      'Puzzles',
-      'Posts',
-      'Contests',
-      'People',
-    ])
+    expect(wrapper.find('[role="feed"]').exists()).toBe(true)
+    expect(wrapper.find('.puzzle-card-stub').text()).toBe('Puzzle recommendation')
+    expect(wrapper.find('.post-stub').text()).toBe('Post recommendation')
+    expect(mocks.fetchHomeFeed).toHaveBeenCalledWith(
+      expect.objectContaining({ batchSize: 25, debug: false }),
+    )
+    expect(wrapper.find('.load-more-wrap button').text()).toBe('Load more')
   })
 
-  it('filters the recommendation batch by tab', async () => {
-    const wrapper = mount(HomePage, { global: globalStubs })
-    const tabs = wrapper.findAll('.ftab')
+  it('sends displayed IDs when loading the next batch', async () => {
+    mocks.fetchHomeFeed
+      .mockResolvedValueOnce(createFeed())
+      .mockResolvedValueOnce(createFeed({ exhausted: true }))
+    const wrapper = mountHome()
+    await flushPromises()
 
-    await tabs[1].trigger('click')
+    await wrapper.find('.load-more-wrap button').trigger('click')
+    await flushPromises()
 
-    expect(tabs[1].attributes('aria-selected')).toBe('true')
-    expect(wrapper.findAll('.puzzle-card-stub').length).toBe(4)
-    expect(wrapper.findAll('.post-stub')).toHaveLength(0)
-    expect(wrapper.findAll('.community-card-stub')).toHaveLength(0)
+    expect(mocks.fetchHomeFeed).toHaveBeenCalledTimes(2)
+    expect(mocks.fetchHomeFeed.mock.calls[1][0]).toEqual(
+      expect.objectContaining({ seenPostIds: [11], seenPuzzleIds: [21] }),
+    )
   })
 
-  it('opens the clear-glass inspector', async () => {
-    const wrapper = mount(HomePage, { global: globalStubs })
-    const inspectorButton = wrapper.findAll('button').find((button) => button.text() === 'Clear glass')
+  it('enables seed controls and debug feed requests for debug routes', async () => {
+    mocks.routeQuery = { debug: 'true' }
+    const wrapper = mountHome()
+    await flushPromises()
 
-    expect(inspectorButton).toBeTruthy()
-    await inspectorButton.trigger('click')
+    expect(wrapper.find('.seed-form').exists()).toBe(true)
+    expect(mocks.fetchHomeFeed.mock.calls[0][0].debug).toBe(true)
 
-    expect(wrapper.find('.glass').exists()).toBe(true)
-    expect(wrapper.text()).toContain('Recommendation inspection')
+    await wrapper.find('.seed-input').setValue(' custom-seed ')
+    await wrapper.find('.seed-form').trigger('submit')
+    await flushPromises()
+
+    expect(mocks.fetchHomeFeed.mock.calls[1][0].seed).toBe('custom-seed')
   })
 })

@@ -92,12 +92,12 @@ describe('CommunityTagsField', () => {
     // tag-row[1] là 'spring' (thêm vào draft).
     wrapper.findAll('.tag-row')[1].trigger('click')
     await wrapper.vm.$nextTick()
-    expect(wrapper.findAll('.chip')).toHaveLength(1)
+    expect(wrapper.findAll('.picker-selected .chip')).toHaveLength(2)
 
     // Bấm lại 'spring' thì xóa đi, draft lại còn rỗng (chip chỉ còn modelValue).
     wrapper.findAll('.tag-row')[1].trigger('click')
     await wrapper.vm.$nextTick()
-    expect(wrapper.findAll('.chip')).toHaveLength(1)
+    expect(wrapper.findAll('.picker-selected .chip')).toHaveLength(1)
   })
 
   // Nhập từ khóa tìm kiếm lọc danh sách tag hiển thị.
