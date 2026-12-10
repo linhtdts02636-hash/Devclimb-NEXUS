@@ -71,6 +71,14 @@ const profile = ref(null)
 const isLoading = ref(true)
 const errorMessage = ref('')
 const editOpen = ref(false)
+
+// ?i?u h??ng sang trang chi ti?t b?i post khi b?m Comment ? profile.
+function openPostComments(post) {
+  if (!post?.id) return
+  // Phase 1: PostDTO c? th? ch?a c? communityName, n?n d?ng t?n c?ng ??ng fallback ?? route h?p l?.
+  const communityName = post.communityName || post.community?.name || 'community'
+  router.push({ name: 'community-post', params: { name: communityName, postId: String(post.id) } })
+}
 // followConfirmed: trạng thái server xác nhận gần nhất; followDesired: trạng thái hiển thị tức thì.
 const followConfirmed = ref({ following: false, followersCount: 0, followingCount: 0 })
 const followDesired = ref(false)
@@ -694,6 +702,7 @@ watch(() => route.params.id, loadProfile, { immediate: true })
           :error="postsError"
           :current-user-id="authStore.profile?.id ?? null"
           @retry="loadUserPosts"
+          @comment="openPostComments"
         />
         <div v-if="postsNextCursor !== null && !postsLoading" ref="postsEnd" class="feed-end" aria-hidden="true"></div>
       </div>

@@ -36,7 +36,7 @@ defineProps({
   },
 })
 
-defineEmits(['retry', 'edit', 'delete', 'pin', 'warn'])
+defineEmits(['retry', 'edit', 'delete', 'pin', 'warn', 'comment'])
 </script>
 
 <template>
@@ -78,10 +78,12 @@ defineEmits(['retry', 'edit', 'delete', 'pin', 'warn'])
         :can-remove-others="canRemoveOthers"
         :can-pin="canPin"
         :can-warn="canWarn"
+        :comment-count="Number(post.commentCount || 0)"
         @edit="$emit('edit', $event)"
         @delete="$emit('delete', $event)"
         @pin="$emit('pin', $event)"
         @warn="$emit('warn', $event)"
+        @comment="$emit('comment', $event)"
       />
     </template>
   </div>

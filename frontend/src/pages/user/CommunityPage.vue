@@ -1,6 +1,6 @@
 <script setup>
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
-import { useRoute } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import Avatar from '../../components/common/Avatar.vue'
 import BaseModal from '../../components/common/BaseModal.vue'
 import PostComposerModal from '../../features/post/components/PostComposerModal.vue'
@@ -23,6 +23,7 @@ import { toPuzzleCard } from '../../features/puzzle/puzzleMapper'
 import { useAuthStore } from '../../stores/authStore'
 
 const route = useRoute()
+const router = useRouter()
 const authStore = useAuthStore()
 const dateFormat = new Intl.DateTimeFormat('en', { year: 'numeric', month: 'short', day: 'numeric' })
 
@@ -307,6 +308,15 @@ function showToast(message) {
   }, 5000)
 }
 
+// ?i?u h??ng sang trang chi ti?t b?i post khi b?m n?t Comment.
+function openPostComments(post) {
+  if (!post?.id || !community.value?.name) return
+  router.push({
+    name: 'community-post',
+    params: { name: community.value.name, postId: String(post.id) },
+  })
+}
+
 watch(
   () => route.params.name,
   () => {
@@ -411,6 +421,7 @@ onBeforeUnmount(() => {
                 @delete="requestDelete"
                 @pin="togglePin"
                 @warn="warnTargetPost = $event"
+                @comment="openPostComments"
               />
               <div v-if="nextCursor !== null && !postsLoading && !postsError" ref="feedEnd" class="feed-end" aria-hidden="true"></div>
               <p v-if="loadingMore" class="feed-status" role="status">Loading more posts…</p>

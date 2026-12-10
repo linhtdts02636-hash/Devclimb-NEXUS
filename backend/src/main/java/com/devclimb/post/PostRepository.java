@@ -11,8 +11,8 @@ import org.springframework.data.repository.query.Param;
 
 public interface PostRepository extends JpaRepository<Post, Integer> {
 
-	// Phân trang theo id giảm dần: id tăng theo thời gian tạo nên thứ tự này trùng với "mới nhất trước",
-	// và con trỏ chỉ cần là id bài cuối cùng đã tải.
+	// Phan trang theo id giam dan: id tang theo thoi gian tao nen thuc te nay tuong ung voi "moi nhat truoc",
+	// va con tro chi can la id bai cuoi cung da tai.
 	@Query("""
 			select new com.devclimb.post.PostDTO(p.id, p.community.id, p.author.id, p.author.name, p.author.imageUrl,
 				p.title, p.content, p.createdAt, p.updatedAt, p.pinned)
@@ -32,13 +32,13 @@ public interface PostRepository extends JpaRepository<Post, Integer> {
 			""")
 	List<PostDTO> findPinned(@Param("communityId") Integer communityId);
 
-	// Xoá hết bài và bình luận của một người trong một cộng đồng; bình luận con, file đính kèm và reaction bị xoá theo bằng ON DELETE CASCADE.
-	// Bài thảo luận puzzle có comm_id null nên không bị ảnh hưởng.
+	// Xoa het bai va binh luan cua mot nguoi trong mot cong dong; binh luan con, file dinh kem va reaction bi xoa theo ON DELETE CASCADE.
+	// Bai thao luan puzzle co comm_id null nen khong bi anh huong.
 	@Modifying
 	@Query("delete from Post p where p.author.id = :userId and p.community.id = :communityId")
 	int deleteByAuthorInCommunity(@Param("userId") Integer userId, @Param("communityId") Integer communityId);
 
-	// Phân trang cuộn vô hạn cho thảo luận puzzle theo con trỏ beforeId giảm dần.
+	// Phan trang cuon vo han cho thao luan puzzle theo con tro beforeId giam dan.
 	@Query("""
 			select new com.devclimb.post.PostDTO(p.id, c.id, p.author.id, p.author.name, p.author.imageUrl,
 				p.title, p.content, p.createdAt, p.updatedAt, p.pinned)
@@ -50,7 +50,7 @@ public interface PostRepository extends JpaRepository<Post, Integer> {
 	List<PostDTO> findPuzzleDiscussions(@Param("puzzleId") Integer puzzleId, @Param("beforeId") Integer beforeId,
 			Pageable pageable);
 
-	// Phân trang cuộn vô hạn cho bài viết của một người dùng trên trang hồ sơ.
+	// Phan trang cuon vo han cho bai viet cua mot nguoi dung tren trang ho so.
 	@Query("""
 			select new com.devclimb.post.PostDTO(p.id, c.id, p.author.id, p.author.name, p.author.imageUrl,
 				p.title, p.content, p.createdAt, p.updatedAt, p.pinned)
@@ -62,11 +62,11 @@ public interface PostRepository extends JpaRepository<Post, Integer> {
 	List<PostDTO> findUserPosts(@Param("userId") Integer userId, @Param("beforeId") Integer beforeId,
 			Pageable pageable);
 
-	// Chỉ bài top-level trong community; comment (parent != null) và thảo luận puzzle (community = null) không tính.
+	// Chi bai top-level trong community; comment (parent != null) va thao luan puzzle (community = null) khong tinh.
 	@Query("select count(p) from Post p where p.community is not null and p.parent is null")
 	long countCommunityPosts();
 
-	// newInRange dùng cùng điều kiện top-level community post nhưng giới hạn theo thời gian tạo.
+	// newInRange dung cung dieu kien top-level community post nhung gioi han theo thoi gian tao.
 	@Query("""
 			select count(p) from Post p
 			where p.community is not null and p.parent is null
@@ -74,7 +74,7 @@ public interface PostRepository extends JpaRepository<Post, Integer> {
 			""")
 	long countCommunityPostsCreatedBetween(@Param("from") Instant from, @Param("to") Instant to);
 
-	// Chuỗi ngày cho sparkline/chart; giữ đúng điều kiện top-level community post như count phía trên.
+	// Chuoi ngay cho sparkline/chart; giu dung dieu kien top-level community post nhu count phia tren.
 	@Query(value = """
 			SELECT to_char((p.post_createdat AT TIME ZONE 'Asia/Ho_Chi_Minh')::date, 'YYYY-MM-DD') AS day,
 			       COUNT(*) AS cnt
@@ -90,7 +90,7 @@ public interface PostRepository extends JpaRepository<Post, Integer> {
 			@Param("fromDate") String fromDate,
 			@Param("toDateExclusive") String toDateExclusive);
 
-	// Nạp hàng loạt bài viết công khai/cộng đồng theo danh sách id đã xếp hạng cho Home feed.
+	// Nap hang loat bai viet cong khai/cong dong theo danh sach id de xep hang cho Home feed.
 	@Query("""
 			select new com.devclimb.post.PostDTO(p.id, c.id, p.author.id, p.author.name, p.author.imageUrl,
 				p.title, p.content, p.createdAt, p.updatedAt, p.pinned)
@@ -100,7 +100,7 @@ public interface PostRepository extends JpaRepository<Post, Integer> {
 			""")
 	List<PostDTO> findFeedPostsByIds(@Param("ids") List<Integer> ids);
 
-	// Đếm số bài thảo luận/bình luận gắn với từng puzzle để tính điểm đề xuất.
+	// Dem so bai thao luan/binh luan gan voi tung puzzle de tinh diem de xuat.
 	@Query("""
 			select p.puzzle.id, count(p)
 			from Post p
@@ -109,7 +109,7 @@ public interface PostRepository extends JpaRepository<Post, Integer> {
 			""")
 	List<Object[]> countPuzzlePostsByPuzzleIds(@Param("puzzleIds") List<Integer> puzzleIds);
 
-	// Lấy số lượng bài thảo luận lớn nhất trên một puzzle toàn hệ thống để chuẩn hóa logNorm.
+	// Lay so luong bai thao luan lon nhat tren mot puzzle toan he thong de chuan hoa logNorm.
 	@Query(value = """
 			SELECT COALESCE(MAX(cnt), 1)
 			FROM (
@@ -120,4 +120,124 @@ public interface PostRepository extends JpaRepository<Post, Integer> {
 			) sub
 			""", nativeQuery = true)
 	long findMaxPuzzlePostCount();
+
+	// Dem tong so comment + reply cua tung post goc cong dong (bao gom moi cap trong cay comment).
+	// Dung batch de gan commentCount vao PostDTO ma khong gay N+1.
+	@Query(value = """
+			WITH RECURSIVE comment_tree AS (
+				SELECT c.post_id AS comment_id, c.post_parentid AS root_post_id
+				FROM post c
+				JOIN post root ON root.post_id = c.post_parentid
+				WHERE c.post_parentid IN (:postIds)
+				  AND root.post_parentid IS NULL
+				  AND root.comm_id IS NOT NULL
+				  AND c.comm_id = root.comm_id
+				  AND c.puzz_id IS NULL
+				UNION ALL
+				SELECT child.post_id AS comment_id, tree.root_post_id
+				FROM post child
+				JOIN comment_tree tree ON child.post_parentid = tree.comment_id
+				WHERE child.comm_id = (SELECT p.comm_id FROM post p WHERE p.post_id = tree.root_post_id)
+				  AND child.puzz_id IS NULL
+			)
+			SELECT root_post_id, COUNT(*) AS comment_count
+			FROM comment_tree
+			GROUP BY root_post_id
+			""", nativeQuery = true)
+	List<Object[]> countCommentsByRootPostIds(@Param("postIds") List<Integer> postIds);
+
+	// Lay comment cap 1 cua post goc cong dong (moi -> cu), cursor theo id giam dan.
+	// Service da kiem tra root post hop le truoc khi goi query nay.
+	@Query("""
+			select p.id, p.parent.id,
+				p.author.id, p.author.name, p.author.imageUrl,
+				p.content, p.createdAt, p.updatedAt,
+				parent.author.id, parent.author.name
+			from Post p
+			join p.parent parent
+			where p.parent.id = :postId
+			  and p.community is not null
+			  and p.puzzle is null
+			  and p.id < :beforeId
+			order by p.id desc
+			""")
+	List<Object[]> findTopLevelCommentRows(@Param("postId") Integer postId, @Param("beforeId") Integer beforeId,
+			Pageable pageable);
+
+	// Lay toan bo reply trong thread cua 1 comment goc (flattened, cu -> moi).
+	// Dung cho UI 2 lop: lop 1 la comment goc, lop 2 la tat ca reply con/chau trong nhanh do.
+	@Query(value = """
+			WITH RECURSIVE subtree AS (
+				SELECT p.post_id, p.post_parentid, p.comm_id
+				FROM post p
+				WHERE p.post_id = :rootCommentId
+				  AND p.post_parentid IS NOT NULL
+				  AND p.comm_id IS NOT NULL
+				  AND p.puzz_id IS NULL
+				UNION ALL
+				SELECT child.post_id, child.post_parentid, child.comm_id
+				FROM post child
+				JOIN subtree s ON child.post_parentid = s.post_id
+				WHERE child.comm_id = s.comm_id
+				  AND child.puzz_id IS NULL
+			)
+			SELECT p.post_id, p.post_parentid,
+			       u.user_id, u.user_name, u.user_image,
+			       p.post_content, p.post_createdat, p.post_updatedat,
+			       pa.user_id AS reply_to_user_id, pa.user_name AS reply_to_name
+			FROM post p
+			JOIN subtree s ON s.post_id = p.post_id
+			JOIN users u ON u.user_id = p.user_id
+			JOIN post parent ON parent.post_id = p.post_parentid
+			JOIN users pa ON pa.user_id = parent.user_id
+			WHERE p.post_id <> :rootCommentId
+			  AND (:afterId IS NULL OR p.post_id > :afterId)
+			ORDER BY p.post_id ASC
+			""", nativeQuery = true)
+	List<Object[]> findThreadReplyRows(@Param("rootCommentId") Integer rootCommentId,
+			@Param("afterId") Integer afterId, Pageable pageable);
+
+	// Dem tong so reply (moi cap con/chau) trong thread cua tung comment goc.
+	@Query(value = """
+			WITH RECURSIVE subtree AS (
+				SELECT p.post_id, p.post_parentid, p.comm_id, p.post_id AS root_id
+				FROM post p
+				WHERE p.post_id IN (:rootCommentIds)
+				  AND p.post_parentid IS NOT NULL
+				  AND p.comm_id IS NOT NULL
+				  AND p.puzz_id IS NULL
+				UNION ALL
+				SELECT child.post_id, child.post_parentid, child.comm_id, s.root_id
+				FROM post child
+				JOIN subtree s ON child.post_parentid = s.post_id
+				WHERE child.comm_id = s.comm_id
+				  AND child.puzz_id IS NULL
+			)
+			SELECT root_id, COUNT(*)
+			FROM subtree
+			WHERE post_id <> root_id
+			GROUP BY root_id
+			""", nativeQuery = true)
+	List<Object[]> countThreadRepliesByRootCommentIds(@Param("rootCommentIds") List<Integer> rootCommentIds);
+
+	// Lay toan bo id trong subtree cua mot comment (bao gom chinh comment do) de xoa cascade.
+	// Chi lay node co parent != null de tranh xoa nham post goc.
+	@Query(value = """
+			WITH RECURSIVE subtree AS (
+				SELECT p.post_id, p.post_parentid, p.comm_id
+				FROM post p
+				WHERE p.post_id = :commentId
+				  AND p.post_parentid IS NOT NULL
+				  AND p.comm_id IS NOT NULL
+				  AND p.puzz_id IS NULL
+				UNION ALL
+				SELECT child.post_id, child.post_parentid, child.comm_id
+				FROM post child
+				JOIN subtree s ON child.post_parentid = s.post_id
+				WHERE child.comm_id = s.comm_id
+				  AND child.puzz_id IS NULL
+			)
+			SELECT post_id FROM subtree
+			""", nativeQuery = true)
+	List<Integer> findCommentSubtreeIds(@Param("commentId") Integer commentId);
 }

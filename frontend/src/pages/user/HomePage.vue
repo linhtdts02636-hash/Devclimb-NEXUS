@@ -1,6 +1,6 @@
 <script setup>
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
-import { useRoute } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import PostCard from '../../components/common/PostCard.vue'
 import UserNavbar from '../../components/layouts/user/UserNavbar.vue'
 import CommunitySidebar from '../../features/community/components/CommunitySidebar.vue'
@@ -16,6 +16,7 @@ import { toPuzzleCard } from '../../features/puzzle/puzzleMapper'
 import { useAuthStore } from '../../stores/authStore'
 
 const route = useRoute()
+const router = useRouter()
 const authStore = useAuthStore()
 const displayName = computed(() => authStore.profile?.name || 'Khoa')
 
@@ -71,6 +72,14 @@ async function loadSidebar() {
   } finally {
     sidebarLoading.value = false
   }
+}
+
+
+// ?i?u h??ng sang trang chi ti?t b?i post khi b?m n?t Comment t? Home feed.
+function openPostComments(post) {
+  if (!post?.id) return
+  const communityName = post.communityName || post.community?.name || 'community'
+  router.push({ name: 'community-post', params: { name: communityName, postId: String(post.id) } })
 }
 
 const loadMoreSentinel = ref(null)
@@ -171,6 +180,8 @@ onBeforeUnmount(() => {
                   :community-name="block.item.communityName || ''"
                   :community-image-url="block.item.communityImageUrl || ''"
                   :current-user-id="authStore.profile?.id ?? null"
+                  :comment-count="Number(block.item.post.commentCount || block.item.commentCount || 0)"
+                  @comment="openPostComments({ ...block.item.post, communityName: block.item.communityName || '' })"
                 />
                 <ClearGlassBreakdown
                   v-if="isDebugMode"
