@@ -20,6 +20,7 @@ import java.util.Optional;
 import java.util.stream.IntStream;
 
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
@@ -52,6 +53,7 @@ import com.devclimb.upload.PostAttachmentUploadService;
 
 // Phủ phần CRUD còn thiếu của PostService: xem/sửa/ghim/xoá bài, phân trang feed,
 // bài ghim, bài theo người dùng. Các test mention/attachment nằm trong PostServiceTest.
+@Tag("unit")
 @ExtendWith(MockitoExtension.class)
 class PostServiceCrudTest {
 

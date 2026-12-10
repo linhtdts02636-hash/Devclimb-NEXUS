@@ -14,6 +14,7 @@ import java.util.List;
 import java.util.Map;
 
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
@@ -47,6 +48,7 @@ import com.google.firebase.auth.FirebaseToken;
  * Lưu ý: Spring Boot 4.1.2 dùng @MockitoBean. Filter xác thực Firebase được
  * gán luôn chạy trong MockMvc (ApiAuthenticationFilter).
  */
+@Tag("controller")
 @WebMvcTest(AdminStatisticsController.class)
 class AdminStatisticsControllerTest {
 

@@ -15,6 +15,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import java.util.Map;
 
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
@@ -40,6 +41,7 @@ import com.google.firebase.auth.FirebaseToken;
  * Filter xác thực Firebase được gán luôn chạy trong MockMvc (ApiAuthenticationFilter)
  * để kiểm tra được 401 MISSING_TOKEN.
  */
+@Tag("controller")
 @WebMvcTest(ReactionController.class)
 class ReactionControllerTest {
 

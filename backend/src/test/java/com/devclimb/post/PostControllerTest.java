@@ -19,6 +19,7 @@ import java.util.List;
 import java.util.Map;
 
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -46,6 +47,7 @@ import com.google.firebase.auth.FirebaseToken;
  * Filter xác thực Firebase được đăng ký trên /api/* nên mọi request /api/**
  * đều cần Bearer token, nếu thiếu sẽ nhận 401 MISSING_TOKEN trước khi đến controller.
  */
+@Tag("controller")
 @WebMvcTest(PostController.class)
 class PostControllerTest {
 

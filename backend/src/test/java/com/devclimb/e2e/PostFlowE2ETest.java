@@ -33,7 +33,7 @@ import com.devclimb.e2e.support.E2ESupport;
  * Lưu ý gap so với test plan: phần "bình luận" chưa test được vì backend chưa có
  * API tạo reply cho post thường (CreatePostRequest không có trường parentId).
  */
-@Test
+@Test(groups = { "e2e" })
 public class PostFlowE2ETest extends E2ESupport {
 
 	// Dữ liệu dùng xuyên suốt luồng test (tiêu đề kèm timestamp để tìm đúng bài trong feed).

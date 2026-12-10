@@ -34,7 +34,7 @@ import com.devclimb.e2e.support.E2ESupport;
  * Lưu ý gap so với test plan: trang chi tiết cộng đồng chưa hiển thị danh sách tag,
  * nên phần "tag hiển thị ở Community" được xác nhận thông qua trang cài đặt + Explore.
  */
-@Test
+@Test(groups = { "e2e" })
 public class CommunityTagAdminE2ETest extends E2ESupport {
 
 	// Tên tag mới dùng cho kịch bản A (kèm timestamp để tránh trùng với tag cũ trên server).

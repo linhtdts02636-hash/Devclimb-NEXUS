@@ -16,6 +16,7 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.Optional;
 
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
@@ -33,6 +34,7 @@ import com.devclimb.community.UserCommunityId;
 import com.devclimb.community.UserCommunityRepository;
 import com.devclimb.user.User;
 
+@Tag("unit")
 @ExtendWith(MockitoExtension.class)
 class CtagServiceTest {
 
