@@ -96,7 +96,7 @@ class AivenPostgresConnectionTest {
 	}
 
 	@Test
-	void uniqueConstraintsOnUsersAreEnforcedAndTestRowIsRolledBack() throws SQLException {
+	void insertedUserIsVisibleInsideTheTransactionAndGoneAfterRollback() throws SQLException {
 		String marker = "rc-" + UUID.randomUUID().toString().substring(0, 8);
 		String insert = "insert into users (user_email, user_name, user_firebaseuid, user_isadmin, user_isactive) "
 				+ "values (?, ?, ?, false, true)";

@@ -24,6 +24,8 @@ import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.auth.FirebaseAuthException;
 
 // KH-RC-05. FirebaseAuth thật khởi tạo từ service account; chỉ gửi token sai / hết hạn nên không tạo hay đổi dữ liệu nào.
+// Lưu ý: SDK có thể từ chối token hỏng ngay trên máy (đọc JWT) mà không gọi Google; các test này chứng minh service
+// account nạp được và token xấu bị từ chối đúng kiểu lỗi, không chứng minh được mạng tới Google.
 @Tag("real-connection")
 class FirebaseTokenVerificationTest {
 
@@ -35,8 +37,7 @@ class FirebaseTokenVerificationTest {
 
 	@BeforeEach
 	void initializeFirebase() throws IOException {
-		org.junit.jupiter.api.Assumptions.assumeTrue(Files.exists(SERVICE_ACCOUNT),
-				"Skipped: firebase-service-account.json is not present");
+		RealConnectionSettings.assumeOrFail(Files.exists(SERVICE_ACCOUNT), "firebase-service-account.json is not present");
 		try (InputStream stream = Files.newInputStream(SERVICE_ACCOUNT)) {
 			app = FirebaseApp.initializeApp(
 					FirebaseOptions.builder().setCredentials(GoogleCredentials.fromStream(stream)).build(), APP_NAME);
@@ -92,8 +93,18 @@ class FirebaseTokenVerificationTest {
 	}
 
 	@Test
-	void firebaseAppIsBoundToTheServiceAccountProject() throws IOException {
+	void serviceAccountFileIsAUsableKeyForTheNamedProject() throws IOException {
+		String projectIdInFile = new tools.jackson.databind.ObjectMapper().readTree(Files.readString(SERVICE_ACCOUNT))
+				.path("project_id").asString();
+
+		try (InputStream stream = Files.newInputStream(SERVICE_ACCOUNT)) {
+			com.google.auth.oauth2.ServiceAccountCredentials credentials = com.google.auth.oauth2.ServiceAccountCredentials
+					.fromStream(stream);
+
+			assertThat(projectIdInFile).isNotBlank();
+			assertThat(credentials.getProjectId()).isEqualTo(projectIdInFile);
+			assertThat(credentials.getPrivateKey()).isNotNull();
+		}
 		assertThat(app.getName()).isEqualTo(APP_NAME);
-		assertThat(Files.readString(SERVICE_ACCOUNT)).contains("\"project_id\"");
 	}
 }

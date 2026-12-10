@@ -57,8 +57,11 @@ class CloudflareR2ConnectionTest {
 	@AfterEach
 	void deleteTestObject() {
 		if (client != null) {
-			client.deleteObject(request -> request.bucket(bucket).key(objectKey));
-			client.close();
+			try {
+				client.deleteObject(request -> request.bucket(bucket).key(objectKey));
+			} finally {
+				client.close();
+			}
 		}
 	}
 

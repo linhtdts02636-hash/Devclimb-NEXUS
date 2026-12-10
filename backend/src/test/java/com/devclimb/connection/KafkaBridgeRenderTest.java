@@ -48,7 +48,7 @@ class KafkaBridgeRenderTest {
 
 	@BeforeEach
 	void copyBridgeToATemporaryFolder() throws IOException {
-		Assumptions.assumeTrue(Files.exists(BRIDGE.resolve(".env")), "Skipped: kafka-bridge/.env is not present");
+		RealConnectionSettings.assumeOrFail(Files.exists(BRIDGE.resolve(".env")), "kafka-bridge/.env is not present");
 		workingCopy = Files.createTempDirectory("kafka-bridge-render");
 		Files.copy(BRIDGE.resolve("render-connector-configs.mjs"), workingCopy.resolve("render-connector-configs.mjs"));
 		Files.copy(BRIDGE.resolve(".env"), workingCopy.resolve(".env"));
@@ -142,7 +142,7 @@ class KafkaBridgeRenderTest {
 				userIds.add(rows.getInt(1));
 			}
 		}
-		Assumptions.assumeFalse(userIds.isEmpty(), "Skipped: no users to compare");
+		assertThat(userIds).as("Postgres users to compare").isNotEmpty();
 
 		String database = RealConnectionSettings.valueOf("spring.data.neo4j.database");
 		try (Driver driver = GraphDatabase.driver(neo4jUri,
@@ -153,11 +153,13 @@ class KafkaBridgeRenderTest {
 			List<Record> nodes = session.run("MATCH (user:User) WHERE user.id IN $ids RETURN user.id AS id",
 					Map.of("ids", userIds)).list();
 
-			Assumptions.assumeFalse(nodes.isEmpty(), "Skipped: none of the sampled users has been synced to Neo4j yet");
+			List<Integer> syncedIds = new ArrayList<>();
 			for (Record node : nodes) {
 				assertThat(node.get("id").type().name()).isEqualTo("INTEGER");
-				assertThat(userIds).contains(node.get("id").asInt());
+				syncedIds.add(node.get("id").asInt());
 			}
+			assertThat(syncedIds).as("Postgres user ids missing from Neo4j (sync broken?)")
+					.containsExactlyInAnyOrderElementsOf(userIds);
 		}
 	}
 
@@ -176,6 +178,7 @@ class KafkaBridgeRenderTest {
 			session.run("MATCH (n:`" + label + "`) RETURN valueType(n.id) AS idType, count(*) AS total").list()
 					.forEach(row -> countByIdType.put(row.get("idType").asString(), row.get("total").asLong()));
 
+			allLabels.assertThat(countByIdType).as(":" + label + " has synced nodes").isNotEmpty();
 			allLabels.assertThat(countByIdType.keySet())
 					.as(":" + label + " id types (type -> node count): " + countByIdType).isSubsetOf("INTEGER NOT NULL");
 		}

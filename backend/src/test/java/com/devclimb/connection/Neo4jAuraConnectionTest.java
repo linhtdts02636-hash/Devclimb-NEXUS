@@ -54,19 +54,13 @@ class Neo4jAuraConnectionTest {
 	}
 
 	@Test
-	void everyCoreLabelCanBeQueriedWithoutTypeOrTimeoutErrors() {
-		for (String label : List.of("User", "Community", "Post", "Puzzle", "Tag")) {
+	void everyCoreLabelHasSyncedNodes() {
+		for (String label : List.of("User", "Community", "Post", "Puzzle")) {
 			Record row = session.run("MATCH (n:`" + label + "`) RETURN count(n) AS total").single();
 
-			assertThat(row.get("total").asLong()).as("count of :" + label).isGreaterThanOrEqualTo(0);
+			assertThat(row.get("total").asLong()).as("count of :" + label).isPositive();
 		}
-	}
-
-	@Test
-	void constraintsListingRuns() {
-		List<Record> constraints = session.run("SHOW CONSTRAINTS").list();
-
-		assertThat(constraints).isNotNull();
+		assertThat(session.run("MATCH (n:Tag) RETURN count(n) AS total").single().get("total").asLong()).isNotNegative();
 	}
 
 	@Test

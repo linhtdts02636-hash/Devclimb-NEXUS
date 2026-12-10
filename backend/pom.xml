@@ -171,6 +171,9 @@
 						<configuration>
 							<excludedGroups>none</excludedGroups>
 							<groups>real-connection</groups>
+							<systemPropertyVariables>
+								<real-connection.required>true</real-connection.required>
+							</systemPropertyVariables>
 						</configuration>
 					</plugin>
 				</plugins>
