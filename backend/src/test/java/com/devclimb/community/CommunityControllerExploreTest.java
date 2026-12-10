@@ -5,12 +5,14 @@ import static org.mockito.Mockito.verify;
 
 import java.util.List;
 
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.springframework.mock.web.MockHttpServletRequest;
 
 import com.devclimb.common.security.AuthenticatedFirebaseUser;
 import com.devclimb.puzzle.PuzzleService;
 
+@Tag("unit")
 class CommunityControllerExploreTest {
 
 	private final CommunityExploreService communityExploreService = mock(CommunityExploreService.class);

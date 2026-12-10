@@ -10,6 +10,7 @@ import static org.mockito.Mockito.when;
 
 import java.util.Optional;
 
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
@@ -37,6 +38,7 @@ import com.devclimb.user.UserRepository;
 
 // KH-CS-03. AuthenticationService thật đồng bộ tài khoản vào bảng users (UserRepository giả), và PostService thật dùng
 // chính nó làm cổng chặn: tài khoản user_isactive = false không thể thực hiện thao tác ghi.
+@Tag("integration")
 class FirstLoginAndDeactivatedUserFlowTest {
 
 	private static final int COMMUNITY_ID = 10;

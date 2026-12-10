@@ -13,6 +13,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
@@ -36,6 +37,7 @@ import com.google.firebase.auth.FirebaseAuth;
 // việc từ chối file quá lớn hoặc sai loại do service quyết định và được controller chuyển thành HTTP 400.
 @WebMvcTest(controllers = UploadController.class)
 @Import(WebMvcSupport.FirebaseFilterConfiguration.class)
+@Tag("controller")
 class UploadControllerTest {
 
 	private static final String IMAGE_BODY = "{\"purpose\":\"IMAGE\",\"contentType\":\"image/png\",\"size\":1024}";

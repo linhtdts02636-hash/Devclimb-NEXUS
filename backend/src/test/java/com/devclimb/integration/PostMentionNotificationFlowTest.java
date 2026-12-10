@@ -22,6 +22,7 @@ import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -66,6 +67,7 @@ import com.devclimb.user.UserRepository;
 
 // KH-CS-01. PostService, NotificationPublisher, NotificationDispatcher, NotificationWriter và NotificationStreamRegistry
 // là các lớp thật nối với nhau trong một ApplicationContext có giao dịch; chỉ phần truy cập database và R2 là giả.
+@Tag("integration")
 class PostMentionNotificationFlowTest {
 
 	private static final int AUTHOR_ID = 1;

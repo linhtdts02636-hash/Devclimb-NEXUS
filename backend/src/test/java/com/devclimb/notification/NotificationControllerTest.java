@@ -20,6 +20,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import java.time.Instant;
 import java.util.List;
 
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -39,6 +40,7 @@ import com.google.firebase.auth.FirebaseAuth;
 // KH-I-01. Đi qua FirebaseAuthenticationFilter thật nên 401 là kết quả của chính filter, 403/404 do GlobalExceptionHandler.
 @WebMvcTest(controllers = { NotificationController.class, NotificationSubscriptionController.class })
 @Import(WebMvcSupport.FirebaseFilterConfiguration.class)
+@Tag("controller")
 class NotificationControllerTest {
 
 	@Autowired

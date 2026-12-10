@@ -14,6 +14,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.function.BiFunction;
 
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.neo4j.driver.Record;
@@ -34,6 +35,7 @@ import com.devclimb.language.PuzzleLanguageRepository;
 import com.devclimb.puzzle.PuzzleRepository;
 
 // Kiểm thử truy vấn Cypher & ánh xạ bản ghi Neo4jRecommendationRepository cùng hợp đồng JOIN FETCH JPA (LI-I-02).
+@Tag("unit")
 class Neo4jRecommendationRepositoryTest {
 
 	@Test

@@ -16,6 +16,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -39,6 +40,7 @@ import com.devclimb.user.UserRepository;
 
 // KH-U-02. Phần AFTER_COMMIT chạy trên một ApplicationContext thật với bộ quản lý giao dịch giả, để thấy đúng
 // hành vi commit / rollback của @TransactionalEventListener mà không cần database.
+@Tag("unit")
 class NotificationPublishingTest {
 
 	private static final int ACTOR_ID = 1;

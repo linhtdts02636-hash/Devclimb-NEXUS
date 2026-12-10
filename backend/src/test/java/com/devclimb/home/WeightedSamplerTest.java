@@ -4,12 +4,14 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import java.util.List;
 
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 import com.devclimb.home.RecommendationModels.ScoredCandidate;
 import com.devclimb.home.WeightedSampler.SampleResult;
 
 // Kiểm thử đơn vị bộ lấy mẫu ngẫu nhiên có trọng số WeightedSampler (LI-U-02).
+@Tag("unit")
 class WeightedSamplerTest {
 
 	private final WeightedSampler sampler = new WeightedSampler();

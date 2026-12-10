@@ -20,6 +20,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import java.util.List;
 
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
@@ -46,6 +47,7 @@ import com.google.firebase.auth.FirebaseAuth;
 // KH-I-03, phần cộng đồng và vai trò (warn / ban / maxWarns thuộc ModerationController nên để lại sau).
 @WebMvcTest(controllers = { CommunityController.class, RoleController.class })
 @Import(WebMvcSupport.FirebaseFilterConfiguration.class)
+@Tag("controller")
 class CommunityRoleControllerTest {
 
 	private static final String CREATE_BODY = "{\"name\":\"algorithms\",\"shoutout\":\"Hello\",\"isPublic\":true,"

@@ -17,6 +17,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
@@ -38,6 +39,7 @@ import com.google.firebase.auth.FirebaseAuth;
 // còn thiếu header thì filter từ chối trước khi vào controller.
 @WebMvcTest(controllers = AuthenticationController.class)
 @Import(WebMvcSupport.FirebaseFilterConfiguration.class)
+@Tag("controller")
 class AuthenticationControllerTest {
 
 	private static final String VALID_TOKEN_WITHOUT_PREFIX = WebMvcSupport.VALID_TOKEN;

@@ -179,6 +179,80 @@
 				</plugins>
 			</build>
 		</profile>
+		<!-- Nhóm test: mỗi class JUnit mang đúng một @Tag (unit | controller | integration | real-connection).
+		     ./mvnw test -Punit | -Pcontroller | -Pintegration | -Preal-connection | -Pe2e; không bật profile nào thì chạy
+		     unit + controller + integration (real-connection và e2e không chạy mặc định). -->
+		<!-- ./mvnw test -Punit: test đơn vị, dùng mock, không chạm mạng. -->
+		<profile>
+			<id>unit</id>
+			<build>
+				<plugins>
+					<plugin>
+						<groupId>org.apache.maven.plugins</groupId>
+						<artifactId>maven-surefire-plugin</artifactId>
+						<configuration>
+							<groups>unit</groups>
+						</configuration>
+					</plugin>
+				</plugins>
+			</build>
+		</profile>
+		<!-- ./mvnw test -Pcontroller: @WebMvcTest, đi qua filter / exception handler thật, service là mock. -->
+		<profile>
+			<id>controller</id>
+			<build>
+				<plugins>
+					<plugin>
+						<groupId>org.apache.maven.plugins</groupId>
+						<artifactId>maven-surefire-plugin</artifactId>
+						<configuration>
+							<groups>controller</groups>
+						</configuration>
+					</plugin>
+				</plugins>
+			</build>
+		</profile>
+		<!-- ./mvnw test -Pintegration: luồng liên service (service thật nối nhau, repository giả). -->
+		<profile>
+			<id>integration</id>
+			<build>
+				<plugins>
+					<plugin>
+						<groupId>org.apache.maven.plugins</groupId>
+						<artifactId>maven-surefire-plugin</artifactId>
+						<configuration>
+							<groups>integration</groups>
+						</configuration>
+					</plugin>
+				</plugins>
+			</build>
+		</profile>
+		<!-- ./mvnw test -Pe2e: Selenium + TestNG qua Chrome headless; cần frontend chạy ở -De2e.baseUrl (mặc định http://localhost:5173), không có thì các test tự bỏ qua. -->
+		<profile>
+			<id>e2e</id>
+			<build>
+				<plugins>
+					<plugin>
+						<groupId>org.apache.maven.plugins</groupId>
+						<artifactId>maven-surefire-plugin</artifactId>
+						<configuration>
+							<includes>
+								<include>**/e2e/*E2ETest.java</include>
+							</includes>
+							<excludedGroups>none</excludedGroups>
+							<groups>e2e</groups>
+						</configuration>
+						<dependencies>
+							<dependency>
+								<groupId>org.apache.maven.surefire</groupId>
+								<artifactId>surefire-testng</artifactId>
+								<version>${maven-surefire-plugin.version}</version>
+							</dependency>
+						</dependencies>
+					</plugin>
+				</plugins>
+			</build>
+		</profile>
 	</profiles>
 
 </project>

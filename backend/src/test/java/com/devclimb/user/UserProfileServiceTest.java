@@ -15,6 +15,7 @@ import java.time.ZoneOffset;
 import java.util.List;
 import java.util.Optional;
 
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
@@ -42,6 +43,7 @@ import com.devclimb.support.TestData;
 import com.devclimb.upload.ImageUploadService;
 
 @ExtendWith(MockitoExtension.class)
+@Tag("unit")
 class UserProfileServiceTest {
 
 	@Mock

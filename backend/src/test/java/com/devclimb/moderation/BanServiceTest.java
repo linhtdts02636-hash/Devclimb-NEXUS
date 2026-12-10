@@ -17,6 +17,7 @@ import static org.mockito.Mockito.when;
 import java.util.List;
 import java.util.Optional;
 
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -40,6 +41,7 @@ import com.devclimb.role.RoleService;
 import com.devclimb.upload.AttachmentCleanupService;
 
 @ExtendWith(MockitoExtension.class)
+@Tag("unit")
 class BanServiceTest {
 
 	private static final int ACTOR_ID = 1;

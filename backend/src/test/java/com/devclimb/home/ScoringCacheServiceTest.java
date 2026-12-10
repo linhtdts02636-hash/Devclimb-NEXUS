@@ -9,6 +9,7 @@ import static org.mockito.Mockito.when;
 import java.time.Instant;
 import java.util.Optional;
 
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -21,6 +22,7 @@ import com.devclimb.post.PostRepository;
 
 // Kiểm thử đơn vị dịch vụ cache ngưỡng chuẩn hóa ScoringCacheService (LI-U-03).
 @ExtendWith(MockitoExtension.class)
+@Tag("unit")
 class ScoringCacheServiceTest {
 
 	@Mock

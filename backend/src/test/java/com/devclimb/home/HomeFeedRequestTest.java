@@ -4,9 +4,11 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import java.util.List;
 
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 // Kiểm thử đơn vị chuẩn hóa tham số đầu vào HomeFeedRequest (LI-U-05).
+@Tag("unit")
 class HomeFeedRequestTest {
 
 	@Test

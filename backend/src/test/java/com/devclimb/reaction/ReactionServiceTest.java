@@ -13,6 +13,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -27,6 +28,7 @@ import com.devclimb.post.PostRepository;
 import com.devclimb.user.User;
 
 @ExtendWith(MockitoExtension.class)
+@Tag("unit")
 class ReactionServiceTest {
 
 	@Mock

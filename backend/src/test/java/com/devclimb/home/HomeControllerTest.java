@@ -10,6 +10,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import java.util.List;
 
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -28,6 +29,7 @@ import com.devclimb.support.TestData;
 
 // Kiểm thử tích hợp HTTP cho HomeController (LI-I-01).
 @ExtendWith(MockitoExtension.class)
+@Tag("controller")
 class HomeControllerTest {
 
 	@Mock

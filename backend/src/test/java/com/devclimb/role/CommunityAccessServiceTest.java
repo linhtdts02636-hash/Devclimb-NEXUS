@@ -11,6 +11,7 @@ import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
@@ -23,6 +24,7 @@ import com.devclimb.community.UserCommunityId;
 import com.devclimb.community.UserCommunityRepository;
 
 @ExtendWith(MockitoExtension.class)
+@Tag("unit")
 class CommunityAccessServiceTest {
 
 	private static final int COMMUNITY_ID = 10;

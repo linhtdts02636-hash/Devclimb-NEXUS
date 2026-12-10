@@ -17,6 +17,7 @@ import java.util.Optional;
 import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -45,6 +46,7 @@ import com.devclimb.upload.PostAttachmentUploadService;
 // KH-U-03. Các cạnh của luật mention: ngưỡng 20 người, quyền @everyone / vai trò và lọc người không phải thành viên.
 // Phần phân tích thẻ nằm ở Mentions; phần cưỡng chế nằm ở PostService.create nên được kiểm tra qua đó.
 @ExtendWith(MockitoExtension.class)
+@Tag("unit")
 class MentionRulesTest {
 
 	private static final int AUTHOR_ID = 1;

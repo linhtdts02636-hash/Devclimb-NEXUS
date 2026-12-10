@@ -11,6 +11,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import java.time.Instant;
 import java.util.List;
 
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -28,6 +29,7 @@ import com.devclimb.support.TestData;
 
 // Kiểm thử HTTP cho UserController — Profile, Search & Follow (LI-I-03).
 @ExtendWith(MockitoExtension.class)
+@Tag("controller")
 class UserControllerTest {
 
 	@Mock

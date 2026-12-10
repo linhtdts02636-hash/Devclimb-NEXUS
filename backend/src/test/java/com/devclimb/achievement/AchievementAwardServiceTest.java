@@ -10,6 +10,7 @@ import static org.mockito.Mockito.when;
 import java.util.List;
 import java.util.Optional;
 
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -21,6 +22,7 @@ import com.devclimb.contest.PuzzleContestRepository;
 import com.devclimb.contest.UserContestRepository;
 
 @ExtendWith(MockitoExtension.class)
+@Tag("unit")
 class AchievementAwardServiceTest {
 
 	@Mock

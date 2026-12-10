@@ -14,6 +14,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -57,6 +58,7 @@ import com.devclimb.user.UserRepository;
 
 // Kiểm thử đơn vị điều phối đề xuất HomeService (LI-U-04).
 @ExtendWith(MockitoExtension.class)
+@Tag("unit")
 class HomeServiceTest {
 
 	@Mock

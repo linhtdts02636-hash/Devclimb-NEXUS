@@ -19,6 +19,7 @@ import java.util.List;
 import java.util.Optional;
 import java.util.function.Consumer;
 
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -55,6 +56,7 @@ import software.amazon.awssdk.services.s3.model.DeleteObjectRequest;
 
 // KH-CS-04. PostService và AttachmentCleanupService là lớp thật; S3Client (R2) và repository là giả. Kiểm tra file trên
 // R2 chỉ bị xoá sau khi giao dịch xoá bài commit, và chỉ với file nằm trong thư mục đính kèm của hệ thống.
+@Tag("integration")
 class PostAttachmentCleanupFlowTest {
 
 	private static final int AUTHOR_ID = 1;

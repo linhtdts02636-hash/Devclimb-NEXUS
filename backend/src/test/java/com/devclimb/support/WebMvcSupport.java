@@ -1,5 +1,6 @@
 package com.devclimb.support;
 
+import org.junit.jupiter.api.Tag;
 import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
@@ -31,6 +32,7 @@ import jakarta.servlet.http.HttpServletResponse;
 
 // Dùng chung cho các @WebMvcTest: đăng ký đúng FirebaseAuthenticationFilter của ứng dụng (lát cắt WebMvc không nạp
 // FirebaseConfiguration) trên một FirebaseAuth giả, để kiểm tra luôn đường 401 của filter chứ không bỏ qua nó.
+@Tag("controller")
 public final class WebMvcSupport {
 
 	public static final String VALID_TOKEN = "valid-token";

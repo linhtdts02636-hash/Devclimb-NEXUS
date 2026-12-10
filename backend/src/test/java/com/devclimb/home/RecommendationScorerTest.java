@@ -6,6 +6,7 @@ import static org.assertj.core.api.Assertions.within;
 import java.util.List;
 import java.util.Set;
 
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 import com.devclimb.home.RecommendationModels.CommunityCandidate;
@@ -18,6 +19,7 @@ import com.devclimb.home.RecommendationModels.ViewerProfile;
 import com.devclimb.home.RecommendationTraceDTO.FeatureScoreDTO;
 
 // Kiểm thử đơn vị bộ tính điểm có trọng số RecommendationScorer (LI-U-01).
+@Tag("unit")
 class RecommendationScorerTest {
 
 	private static final long NOW_MS = 1_700_000_000_000L;

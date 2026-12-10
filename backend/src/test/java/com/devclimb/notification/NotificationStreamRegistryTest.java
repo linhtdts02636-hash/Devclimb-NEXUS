@@ -10,6 +10,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Consumer;
 
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.test.util.ReflectionTestUtils;
@@ -17,6 +18,7 @@ import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 
 // KH-U-01. Handler của ResponseBodyEmitter là giao diện nội bộ của Spring, nên được giả lập bằng Proxy để ghi lại
 // những gì được gửi và để tự gọi các callback onCompletion / onTimeout / onError như container servlet sẽ làm.
+@Tag("unit")
 class NotificationStreamRegistryTest {
 
 	private static final int USER_ID = 1;

@@ -14,6 +14,7 @@ import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.List;
 
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -36,6 +37,7 @@ import com.devclimb.user.UserRepository;
 // Kiểm tra service với repository được mock để không phụ thuộc dữ liệu thật:
 // quyền admin, range mặc định, validate ngày và cách tính successRate.
 @ExtendWith(MockitoExtension.class)
+@Tag("unit")
 class AdminStatisticsServiceTest {
 
 	private static final ZoneId STATISTICS_ZONE = ZoneId.of("Asia/Ho_Chi_Minh");
