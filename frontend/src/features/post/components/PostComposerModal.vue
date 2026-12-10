@@ -251,6 +251,7 @@ watch(
 
     resetForm()
   },
+  { immediate: true },
 )
 
 async function submit() {

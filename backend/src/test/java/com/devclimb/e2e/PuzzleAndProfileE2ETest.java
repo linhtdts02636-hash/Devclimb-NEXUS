@@ -29,7 +29,10 @@ public class PuzzleAndProfileE2ETest {
 			throw new SkipException("Bỏ qua E2E vì dev server chưa chạy tại " + baseUrl);
 		}
 		ChromeOptions options = new ChromeOptions();
-		options.addArguments("--headless=new", "--no-sandbox", "--disable-dev-shm-usage");
+		if (Boolean.parseBoolean(System.getProperty("e2e.headless", "false"))) {
+			options.addArguments("--headless=new");
+		}
+		options.addArguments("--no-sandbox", "--disable-dev-shm-usage");
 		driver = new ChromeDriver(options);
 	}
 
@@ -54,10 +57,21 @@ public class PuzzleAndProfileE2ETest {
 	}
 
 	private static boolean isServerReachable(String rawUrl) {
+		if (probeHttp(rawUrl)) {
+			return true;
+		}
+		URI uri = URI.create(rawUrl);
+		if ("localhost".equalsIgnoreCase(uri.getHost())) {
+			return probeHttp(rawUrl.replaceFirst("://localhost(?=[/:]|$)", "://[::1]"));
+		}
+		return false;
+	}
+
+	private static boolean probeHttp(String rawUrl) {
 		try {
 			HttpURLConnection conn = (HttpURLConnection) URI.create(rawUrl).toURL().openConnection();
-			conn.setConnectTimeout(1500);
-			conn.setReadTimeout(1500);
+			conn.setConnectTimeout(3000);
+			conn.setReadTimeout(3000);
 			conn.setRequestMethod("GET");
 			return conn.getResponseCode() < 500;
 		} catch (Exception ex) {
