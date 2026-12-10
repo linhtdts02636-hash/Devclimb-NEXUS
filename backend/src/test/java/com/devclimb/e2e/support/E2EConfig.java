@@ -33,6 +33,12 @@ public final class E2EConfig {
 	public static final String ADMIN_EMAIL = env("E2E_ADMIN_EMAIL", null);
 	public static final String ADMIN_PASSWORD = env("E2E_ADMIN_PASSWORD", null);
 
+	// Hai tài khoản cho luồng cần hai người cùng lúc (KH-E2E-01, KH-E2E-02): A tạo cộng đồng, B tham gia.
+	public static final String A_EMAIL = env("E2E_A_EMAIL", null);
+	public static final String A_PASSWORD = env("E2E_A_PASSWORD", null);
+	public static final String B_EMAIL = env("E2E_B_EMAIL", null);
+	public static final String B_PASSWORD = env("E2E_B_PASSWORD", null);
+
 	// Chống khởi tạo thể hiện của class tiện ích.
 	private E2EConfig() {
 	}
