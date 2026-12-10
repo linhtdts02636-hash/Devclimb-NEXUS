@@ -5,6 +5,7 @@ import static com.devclimb.support.TestData.firebaseUser;
 import static com.devclimb.support.TestData.user;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
@@ -69,7 +70,8 @@ class AdminStatisticsServiceTest {
 		firebaseUser = firebaseUser();
 		admin = user(6);
 		ReflectionTestUtils.setField(admin, "admin", true);
-		when(authenticationService.findCurrentUser(firebaseUser)).thenReturn(admin);
+		// lenient vì test thiếu token không đi tới bước tra user.
+		lenient().when(authenticationService.findCurrentUser(firebaseUser)).thenReturn(admin);
 	}
 
 	@Test
@@ -278,26 +280,74 @@ class AdminStatisticsServiceTest {
 				ErrorCode.DATE_RANGE_REVERSED);
 	}
 
+	@Test
+	void rejectsMissingFirebaseUserBeforeAnyQuery() {
+		assertErrorCode(() -> service.getStatistics(null, null, null), ErrorCode.MISSING_TOKEN);
+
+		verifyNoInteractions(userRepository, communityRepository, postRepository, puzzleRepository, submissionRepository);
+	}
+
+	@Test
+	void ignoresUnknownDifficultyLabelsAndDaysOutsideTheRange() {
+		stubEmptyStatistics();
+		when(puzzleRepository.countByDifficulty()).thenReturn(List.of(
+				new Object[] { "EASY", 2L },
+				new Object[] { "EXPERT", 9L }));
+		when(userRepository.countDailyCreatedBetween(any(), any())).thenReturn(List.of(
+				new Object[] { "2026-11-05", 7L },
+				new Object[] { "2026-11-02", 3L }));
+
+		AdminStatisticsDTO result = service.getStatistics(firebaseUser, "2026-11-01", "2026-11-03");
+
+		// Nhãn lạ bị bỏ qua, các nhãn chuẩn vẫn giữ đủ và bằng 0 khi không có dữ liệu.
+		assertThat(result.puzzles().byDifficulty()).containsExactly(
+				new BreakdownItemDTO("EASY", 2L),
+				new BreakdownItemDTO("MEDIUM", 0L),
+				new BreakdownItemDTO("HARD", 0L));
+		// Ngày 2026-11-05 nằm ngoài range nên không được đưa vào trend.
+		assertThat(result.users().trend().points()).containsExactly(
+				new TrendPointDTO("2026-11-01", 0L),
+				new TrendPointDTO("2026-11-02", 3L),
+				new TrendPointDTO("2026-11-03", 0L));
+	}
+
+	@Test
+	void reportsNegativeChangeRateAndRoundsSuccessRate() {
+		stubEmptyStatistics();
+		Instant start = LocalDate.of(2026, 11, 1).atStartOfDay(STATISTICS_ZONE).toInstant();
+		Instant endExclusive = LocalDate.of(2026, 11, 3).atStartOfDay(STATISTICS_ZONE).toInstant();
+		Instant previousStart = LocalDate.of(2026, 10, 30).atStartOfDay(STATISTICS_ZONE).toInstant();
+		when(userRepository.countCreatedBetween(start, endExclusive)).thenReturn(1L);
+		when(userRepository.countCreatedBetween(previousStart, start)).thenReturn(4L);
+		when(submissionRepository.countAllSubmissions()).thenReturn(3L);
+		when(submissionRepository.countSuccessfulSubmissions()).thenReturn(1L);
+
+		AdminStatisticsDTO result = service.getStatistics(firebaseUser, "2026-11-01", "2026-11-02");
+
+		assertThat(result.users().trend().changeRate()).isEqualTo(-0.75);
+		assertThat(result.puzzles().submissions().successRate()).isEqualTo(0.3333);
+	}
+
 	private void stubEmptyStatistics() {
-		when(userRepository.count()).thenReturn(0L);
-		when(userRepository.countCreatedBetween(any(), any())).thenReturn(0L);
-		when(userRepository.countActive()).thenReturn(0L);
-		when(userRepository.countLocked()).thenReturn(0L);
-		when(communityRepository.count()).thenReturn(0L);
-		when(communityRepository.countCreatedBetween(any(), any())).thenReturn(0L);
-		when(communityRepository.countPublic()).thenReturn(0L);
-		when(communityRepository.countPrivate()).thenReturn(0L);
-		when(postRepository.countCommunityPosts()).thenReturn(0L);
-		when(postRepository.countCommunityPostsCreatedBetween(any(), any())).thenReturn(0L);
-		when(puzzleRepository.count()).thenReturn(0L);
-		when(puzzleRepository.countCreatedBetween(any(), any())).thenReturn(0L);
-		when(puzzleRepository.countByDifficulty()).thenReturn(List.of());
-		when(submissionRepository.countAllSubmissions()).thenReturn(0L);
-		when(submissionRepository.countSuccessfulSubmissions()).thenReturn(0L);
-		when(submissionRepository.countSubmissionsBetween(any(), any())).thenReturn(0L);
-		when(userRepository.countDailyCreatedBetween(any(), any())).thenReturn(List.of());
-		when(communityRepository.countDailyCreatedBetween(any(), any())).thenReturn(List.of());
-		when(postRepository.countDailyCommunityPostsCreatedBetween(any(), any())).thenReturn(List.of());
-		when(submissionRepository.countDailySubmissionsBetween(any(), any())).thenReturn(List.of());
+		lenient().when(userRepository.count()).thenReturn(0L);
+		lenient().when(userRepository.countCreatedBetween(any(), any())).thenReturn(0L);
+		lenient().when(userRepository.countActive()).thenReturn(0L);
+		lenient().when(userRepository.countLocked()).thenReturn(0L);
+		lenient().when(communityRepository.count()).thenReturn(0L);
+		lenient().when(communityRepository.countCreatedBetween(any(), any())).thenReturn(0L);
+		lenient().when(communityRepository.countPublic()).thenReturn(0L);
+		lenient().when(communityRepository.countPrivate()).thenReturn(0L);
+		lenient().when(postRepository.countCommunityPosts()).thenReturn(0L);
+		lenient().when(postRepository.countCommunityPostsCreatedBetween(any(), any())).thenReturn(0L);
+		lenient().when(puzzleRepository.count()).thenReturn(0L);
+		lenient().when(puzzleRepository.countCreatedBetween(any(), any())).thenReturn(0L);
+		lenient().when(puzzleRepository.countByDifficulty()).thenReturn(List.of());
+		lenient().when(submissionRepository.countAllSubmissions()).thenReturn(0L);
+		lenient().when(submissionRepository.countSuccessfulSubmissions()).thenReturn(0L);
+		lenient().when(submissionRepository.countSubmissionsBetween(any(), any())).thenReturn(0L);
+		lenient().when(userRepository.countDailyCreatedBetween(any(), any())).thenReturn(List.of());
+		lenient().when(communityRepository.countDailyCreatedBetween(any(), any())).thenReturn(List.of());
+		lenient().when(postRepository.countDailyCommunityPostsCreatedBetween(any(), any())).thenReturn(List.of());
+		lenient().when(submissionRepository.countDailySubmissionsBetween(any(), any())).thenReturn(List.of());
 	}
 }

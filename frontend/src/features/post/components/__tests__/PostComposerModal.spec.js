@@ -1,0 +1,209 @@
+// @vitest-environment jsdom
+import { describe, expect, it, vi, beforeEach, afterEach } from 'vitest'
+import { mount, flushPromises } from '@vue/test-utils'
+import { setActivePinia, createPinia } from 'pinia'
+import PostComposerModal from '../PostComposerModal.vue'
+
+// Stub BaseModal chỉ render default slot (nội dung form) để tránh phụ thuộc
+// vào <dialog> (không có trong jsdom) và các slot phức tạp (footer).
+vi.mock('../../../../components/common/BaseModal.vue', () => ({
+  default: {
+    template: '<div class="stub-base-modal"><slot /></div>',
+    props: ['open', 'size', 'close-on-backdrop'],
+    emits: ['update:open'],
+  },
+}))
+
+const createPost = vi.fn()
+const createPuzzlePost = vi.fn()
+const updatePost = vi.fn()
+const uploadPostAttachment = vi.fn()
+const fetchRoles = vi.fn()
+const describeApiError = vi.fn((error) => ({ message: error?.message ?? 'Lỗi không xác định' }))
+
+const mockedCreatePost = vi.mocked(createPost)
+const mockedCreatePuzzlePost = vi.mocked(createPuzzlePost)
+const mockedUpdatePost = vi.mocked(updatePost)
+const mockedUploadPostAttachment = vi.mocked(uploadPostAttachment)
+const mockedFetchRoles = vi.mocked(fetchRoles)
+
+// Mock module postApi: các hàm gọi API tạo/sửa post và upload đính kèm.
+vi.mock('../postApi', () => ({
+  createPost: vi.fn(),
+  createPuzzlePost: vi.fn(),
+  updatePost: vi.fn(),
+  uploadPostAttachment: vi.fn(),
+}))
+// Mock module communityApi: hàm lấy vai trò cộng đồng.
+vi.mock('../../community/communityApi', () => ({
+  fetchRoles: vi.fn(),
+}))
+// Mock store auth: người dùng đã đăng nhập có id = 7.
+vi.mock('../../../stores/authStore', () => ({
+  useAuthStore: () => ({ profile: { id: 7 } }),
+}))
+// Mock module apiClient: hàm chuyển đổi lỗi API thành thông báo.
+vi.mock('../../../config/apiClient', () => ({
+  describeApiError,
+}))
+// Khởi tạo Pinia cho store authStore khi mount component.
+setActivePinia(createPinia())
+
+// Mock module mentions: các hàm gợi ý @mention (không dùng trong test này).
+vi.mock('../mentions', () => ({
+  buildAutoMentions: vi.fn(() => []),
+  displayToTokens: vi.fn((text) => ({ text, mentions: [] })),
+  findMentionAtCaret: vi.fn(() => null),
+  findActiveMention: vi.fn(() => null),
+  formatMentionToken: vi.fn((c) => `@${c.name}`),
+  mentionDisplayOf: vi.fn((c) => c.name),
+  suggestMentions: vi.fn(() => []),
+  tokensToDisplay: vi.fn((text) => ({ text, mentions: [] })),
+}))
+
+// Props mặc định cho component PostComposerModal trong các test.
+const baseProps = {
+  open: true,
+  communityId: 10,
+  post: null,
+  canAttachFiles: false,
+  members: [],
+  communityName: 'devclimb',
+  canMentionEveryone: false,
+}
+
+// Helper mount component PostComposerModal với props tùy chọn.
+function mountModal(overrides = {}) {
+  return mount(PostComposerModal, {
+    props: { ...baseProps, ...overrides },
+    attachTo: document.body,
+  })
+}
+
+beforeEach(() => {
+  vi.clearAllMocks()
+  describeApiError.mockImplementation((error) => ({
+    message: error?.message ?? 'Lỗi không xác định',
+  }))
+  mockedCreatePost.mockResolvedValue({ id: 100, title: 'T', content: 'C' })
+  mockedCreatePuzzlePost.mockResolvedValue({ id: 200, title: 'T', content: 'C' })
+  mockedUpdatePost.mockResolvedValue({ id: 1, title: 'T', content: 'C' })
+  mockedUploadPostAttachment.mockResolvedValue({ id: 1, url: 'u.png' })
+  mockedFetchRoles.mockResolvedValue([])
+})
+
+afterEach(() => {
+  vi.restoreAllMocks()
+})
+
+describe('PostComposerModal', () => {
+  // Tạo bài trong cộng đồng: gọi createPost với communityId, tiêu đề, nội dung, attachments.
+  it('tạo bài trong cộng đồng: gọi createPost và phát sinh created', async () => {
+    const wrapper = mountModal()
+    await wrapper.find('#post-title').setValue('Tiêu đề')
+    await wrapper.find('#post-content').setValue('Nội dung bài')
+
+    wrapper.find('form').trigger('submit')
+    await flushPromises()
+
+    expect(mockedCreatePost).toHaveBeenCalledWith(10, {
+      title: 'Tiêu đề',
+      content: 'Nội dung bài',
+      attachments: [],
+    })
+    expect(wrapper.emitted('created')).toBeTruthy()
+  })
+
+  // Tạo bài puzzle: gọi createPuzzlePost, không gọi uploadPostAttachment (puzzle không upload file qua composer này).
+  it('tạo bài puzzle: gọi createPuzzlePost, không gọi uploadPostAttachment', async () => {
+    const wrapper = mountModal({ communityId: null, puzzleId: 5 })
+    await wrapper.find('#post-title').setValue('Puzzle')
+    await wrapper.find('#post-content').setValue('Giải')
+
+    wrapper.find('form').trigger('submit')
+    await flushPromises()
+
+    expect(mockedCreatePuzzlePost).toHaveBeenCalledWith(5, {
+      title: 'Puzzle',
+      content: 'Giải',
+    })
+    expect(mockedUploadPostAttachment).not.toHaveBeenCalled()
+    expect(wrapper.emitted('created')).toBeTruthy()
+  })
+
+  // Chỉnh sửa bài: gọi updatePost với postId và dữ liệu mới, phát sinh updated.
+  it('chỉnh sửa bài: gọi updatePost và phát sinh updated', async () => {
+    const wrapper = mountModal({
+      post: { id: 3, title: 'Cũ', content: 'Cũ content' },
+    })
+    await wrapper.find('#post-title').setValue('Mới')
+    await wrapper.find('#post-content').setValue('Mới content')
+
+    wrapper.find('form').trigger('submit')
+    await flushPromises()
+
+    expect(mockedUpdatePost).toHaveBeenCalledWith(3, {
+      title: 'Mới',
+      content: 'Mới content',
+    })
+    expect(wrapper.emitted('updated')).toBeTruthy()
+  })
+
+  // Nội dung trống: hiện thông báo lỗi và không gọi API.
+  it('nội dung trống hiện lỗi và không gọi API', async () => {
+    const wrapper = mountModal()
+    await wrapper.find('#post-content').setValue('')
+    wrapper.find('form').trigger('submit')
+    await flushPromises()
+
+    expect(mockedCreatePost).not.toHaveBeenCalled()
+    expect(wrapper.find('.composer__error').exists()).toBe(true)
+    expect(wrapper.text()).toContain('Post content cannot be empty.')
+  })
+
+  // Lỗi API: hiện thông báo lỗi trong composer__error.
+  it('lỗi API hiển thị composer__error', async () => {
+    mockedCreatePost.mockRejectedValue(new Error('boom'))
+    const wrapper = mountModal()
+    await wrapper.find('#post-title').setValue('T')
+    await wrapper.find('#post-content').setValue('C')
+    wrapper.find('form').trigger('submit')
+    await flushPromises()
+    await wrapper.vm.$nextTick()
+
+    expect(wrapper.find('.composer__error').exists()).toBe(true)
+    expect(wrapper.text()).toContain('Lỗi không xác định')
+  })
+
+  // Đính kèm file quá kích thước: hiện attachmentProblems và không gọi upload.
+  it('đính kèm file quá kích thước hiện attachmentProblems và không upload', async () => {
+    const wrapper = mountModal()
+    const big = new ArrayBuffer(6 * 1024 * 1024)
+    const file = new File([big], 'big.png', { type: 'image/png' })
+    const input = wrapper.find('input[type="file"]').element
+    Object.defineProperty(input, 'files', { value: [file], configurable: true })
+    wrapper.find('input[type="file"]').trigger('change')
+    await flushPromises()
+
+    expect(wrapper.find('.composer__problems').exists()).toBe(true)
+    expect(mockedUploadPostAttachment).not.toHaveBeenCalled()
+  })
+
+  // Mở modal ở chế độ edit: điền form từ dữ liệu post cũ.
+  it('mở modal ở chế độ edit điền form từ post', async () => {
+    const wrapper = mountModal({
+      post: { id: 9, title: 'Old title', content: 'Old content' },
+    })
+    await flushPromises()
+    await wrapper.vm.$nextTick()
+    expect(wrapper.find('#post-title').element.value).toBe('Old title')
+    expect(wrapper.find('#post-content').element.value).toBe('Old content')
+    expect(wrapper.find('.composer__context').text()).toContain('Edit')
+  })
+
+  // Nút Post bị disable khi chưa có nội dung (canSubmit = false).
+  it('nút Post bị disable khi chưa có nội dung', () => {
+    const wrapper = mountModal()
+    expect(wrapper.find('button.btn--primary').attributes('disabled')).toBeDefined()
+  })
+})
