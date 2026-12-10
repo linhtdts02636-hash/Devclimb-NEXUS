@@ -129,6 +129,8 @@
 				<artifactId>maven-surefire-plugin</artifactId>
 				<configuration>
 					<skipTests>false</skipTests>
+					<!-- Test kết nối thật (Aiven, Neo4j, R2, Firebase) chỉ chạy khi bật profile real-connection. -->
+					<excludedGroups>real-connection</excludedGroups>
 				</configuration>
 			</plugin>
 			<plugin>
@@ -156,5 +158,27 @@
 			</plugin>
 		</plugins>
 	</build>
+
+	<profiles>
+		<!-- ./mvnw test -Preal-connection: chỉ chạy các test gắn @Tag("real-connection") với dịch vụ thật. -->
+		<profile>
+			<id>real-connection</id>
+			<build>
+				<plugins>
+					<plugin>
+						<groupId>org.apache.maven.plugins</groupId>
+						<artifactId>maven-surefire-plugin</artifactId>
+						<configuration>
+							<excludedGroups>none</excludedGroups>
+							<groups>real-connection</groups>
+							<systemPropertyVariables>
+								<real-connection.required>true</real-connection.required>
+							</systemPropertyVariables>
+						</configuration>
+					</plugin>
+				</plugins>
+			</build>
+		</profile>
+	</profiles>
 
 </project>
