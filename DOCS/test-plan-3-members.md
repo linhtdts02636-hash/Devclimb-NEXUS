@@ -163,18 +163,35 @@
 
 ### 7.2. Lệnh chạy chuẩn hóa
 
+Mỗi class test JUnit mang đúng một `@Tag`: `unit`, `controller`, `integration` hoặc `real-connection`. Selenium + TestNG dùng nhóm TestNG `e2e`.
+
 ```powershell
-# 1. Backend Unit + Integration (sau khi đặt <skipTests>false</skipTests> trong backend/pom.xml)
 cd backend
+
+# 1. Backend mặc định = unit + controller + integration (real-connection và e2e không chạy)
 .\mvnw.cmd test jacoco:report
 
-# 2. Backend Real Connection Tests (chỉ chạy khi có đủ biến môi trường DB/Neo4j/R2/Judge0)
-.\mvnw.cmd test -Dgroups="real-connection"
+# 2. Chạy riêng từng nhóm
+.\mvnw.cmd test -Punit          # đơn vị, mock, không chạm mạng
+.\mvnw.cmd test -Pcontroller    # @WebMvcTest, filter và exception handler thật
+.\mvnw.cmd test -Pintegration   # luồng liên service (repository giả)
 
-# 3. Frontend UI Tests + Coverage
-cd frontend
-npm run test:coverage
+# 3. Real connection (Aiven, Neo4j Aura, R2, Firebase, kafka-bridge, Judge0); thiếu thông tin đăng nhập thì lỗi, không bỏ qua
+.\mvnw.cmd test -Preal-connection
 
-# 4. E2E Selenium + TestNG (sau khi thêm module/suite e2e)
-.\mvnw.cmd test -Dtest="*E2ETest"
+# 4. E2E Selenium + TestNG (cần frontend chạy ở http://localhost:5173, đổi bằng -De2e.baseUrl; không có thì test tự bỏ qua)
+.\mvnw.cmd test -Pe2e
+
+# 5. Một class hoặc một package
+.\mvnw.cmd test -Dtest=UploadControllerTest
+.\mvnw.cmd test "-Dtest=com.devclimb.integration.*Test"
+
+cd ../frontend
+
+# 6. Frontend Vitest
+npm test                  # tất cả
+npm run test:coverage     # kèm coverage
+npm run test:unit         # api, store, composable, util
+npm run test:components   # component .vue
+npm run test:pages        # trang
 ```

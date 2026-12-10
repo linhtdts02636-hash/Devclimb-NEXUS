@@ -129,6 +129,8 @@
 				<artifactId>maven-surefire-plugin</artifactId>
 				<configuration>
 					<skipTests>false</skipTests>
+					<!-- Test kết nối thật (Aiven, Neo4j, R2, Firebase) chỉ chạy khi bật profile real-connection. -->
+					<excludedGroups>real-connection</excludedGroups>
 				</configuration>
 			</plugin>
 			<plugin>
@@ -157,14 +159,75 @@
 		</plugins>
 	</build>
 
-	<!--
-		Profile "e2e": chỉ dùng khi chạy kiểm thử E2E trình duyệt (Selenium + TestNG).
-		Lệnh chạy: .\mvnw.cmd -Pe2e test -Dtest="*E2ETest"
-		Khi bật profile này, Surefire ép dùng provider TestNG (thay vì JUnit Platform
-		mặc định) để các class *E2ETest viết bằng annotation @Test của TestNG chạy được.
-		Chạy "mvnw test" thường (không có -Pe2e) vẫn dùng JUnit như cũ, bỏ qua E2E.
-	-->
 	<profiles>
+		<!-- ./mvnw test -Preal-connection: chỉ chạy các test gắn @Tag("real-connection") với dịch vụ thật. -->
+		<profile>
+			<id>real-connection</id>
+			<build>
+				<plugins>
+					<plugin>
+						<groupId>org.apache.maven.plugins</groupId>
+						<artifactId>maven-surefire-plugin</artifactId>
+						<configuration>
+							<excludedGroups>none</excludedGroups>
+							<groups>real-connection</groups>
+							<systemPropertyVariables>
+								<real-connection.required>true</real-connection.required>
+							</systemPropertyVariables>
+						</configuration>
+					</plugin>
+				</plugins>
+			</build>
+		</profile>
+		<!-- Nhóm test: mỗi class JUnit mang đúng một @Tag (unit | controller | integration | real-connection).
+		     ./mvnw test -Punit | -Pcontroller | -Pintegration | -Preal-connection | -Pe2e; không bật profile nào thì chạy
+		     unit + controller + integration (real-connection và e2e không chạy mặc định). -->
+		<!-- ./mvnw test -Punit: test đơn vị, dùng mock, không chạm mạng. -->
+		<profile>
+			<id>unit</id>
+			<build>
+				<plugins>
+					<plugin>
+						<groupId>org.apache.maven.plugins</groupId>
+						<artifactId>maven-surefire-plugin</artifactId>
+						<configuration>
+							<groups>unit</groups>
+						</configuration>
+					</plugin>
+				</plugins>
+			</build>
+		</profile>
+		<!-- ./mvnw test -Pcontroller: @WebMvcTest, đi qua filter / exception handler thật, service là mock. -->
+		<profile>
+			<id>controller</id>
+			<build>
+				<plugins>
+					<plugin>
+						<groupId>org.apache.maven.plugins</groupId>
+						<artifactId>maven-surefire-plugin</artifactId>
+						<configuration>
+							<groups>controller</groups>
+						</configuration>
+					</plugin>
+				</plugins>
+			</build>
+		</profile>
+		<!-- ./mvnw test -Pintegration: luồng liên service (service thật nối nhau, repository giả). -->
+		<profile>
+			<id>integration</id>
+			<build>
+				<plugins>
+					<plugin>
+						<groupId>org.apache.maven.plugins</groupId>
+						<artifactId>maven-surefire-plugin</artifactId>
+						<configuration>
+							<groups>integration</groups>
+						</configuration>
+					</plugin>
+				</plugins>
+			</build>
+		</profile>
+		<!-- ./mvnw test -Pe2e: Selenium + TestNG qua Chrome headless; cần frontend chạy ở -De2e.baseUrl (mặc định http://localhost:5173), không có thì các test tự bỏ qua. -->
 		<profile>
 			<id>e2e</id>
 			<build>
@@ -173,14 +236,17 @@
 						<groupId>org.apache.maven.plugins</groupId>
 						<artifactId>maven-surefire-plugin</artifactId>
 						<configuration>
-							<skipTests>false</skipTests>
+							<includes>
+								<include>**/e2e/*E2ETest.java</include>
+							</includes>
+							<excludedGroups>none</excludedGroups>
+							<groups>e2e</groups>
 						</configuration>
 						<dependencies>
-							<!-- Ép Surefire dùng provider TestNG cho profile e2e. -->
 							<dependency>
 								<groupId>org.apache.maven.surefire</groupId>
 								<artifactId>surefire-testng</artifactId>
-								<version>3.2.5</version>
+								<version>${maven-surefire-plugin.version}</version>
 							</dependency>
 						</dependencies>
 					</plugin>

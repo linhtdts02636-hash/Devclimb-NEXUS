@@ -11,6 +11,7 @@ import static org.mockito.Mockito.when;
 
 import java.util.Optional;
 
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
@@ -25,6 +26,7 @@ import com.devclimb.user.User;
 import com.devclimb.user.UserRepository;
 
 @ExtendWith(MockitoExtension.class)
+@Tag("unit")
 class AuthenticationServiceTest {
 
 	@Mock

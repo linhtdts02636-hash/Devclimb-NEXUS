@@ -15,6 +15,7 @@ import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
 
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -49,6 +50,7 @@ import com.devclimb.user.User;
 import jakarta.persistence.EntityManager;
 
 @ExtendWith(MockitoExtension.class)
+@Tag("unit")
 class PuzzleServiceTest {
 
 	@Mock

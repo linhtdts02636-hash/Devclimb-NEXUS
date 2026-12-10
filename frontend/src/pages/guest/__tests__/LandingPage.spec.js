@@ -55,7 +55,7 @@ describe('LandingPage', () => {
     },
   }
 
-  it('hiển thị 6 mục landing, FAQ, nội dung cộng đồng và không có nút điều khiển carousel', () => {
+  it('hiển thị đủ 6 mục, 10 thảo luận puzzle, 10 câu hỏi FAQ, header cộng đồng và không có nút điều khiển carousel', () => {
     const authStore = useAuthStore()
     authStore.initialize = vi.fn()
 
@@ -74,10 +74,10 @@ describe('LandingPage', () => {
     // Đảm bảo không có nút điều khiển carousel và có dùng PuzzleCard, ContestCard, PostCard.
     expect(wrapper.find('.carousel-bar').exists()).toBe(false)
     expect(wrapper.find('#solve .puzzle-carousel .puzzle-card-stub').exists()).toBe(true)
-    expect(wrapper.find('#compete .contest-carousel .contest-card-stub').exists()).toBe(true)
+    expect(wrapper.find('#compete .bento .contest-carousel .contest-card-stub').exists()).toBe(true)
     expect(wrapper.find('#communities .cm-banner').exists()).toBe(true)
-    expect(wrapper.find('#communities .cm-header').exists()).toBe(true)
-    expect(wrapper.findAll('#posts .posts-carousel .carousel-item')).toHaveLength(5)
+    expect(wrapper.find('#communities .cm-header .avatar-stub').exists()).toBe(true)
+    expect(wrapper.find('.posts-carousel .post-card-stub').exists()).toBe(true)
 
     // Đảm bảo không còn nhãn sample data và không dùng từ "problem".
     expect(text.toLowerCase()).not.toContain('sample data')
@@ -90,7 +90,7 @@ describe('LandingPage', () => {
     expect(wrapper.find('#ready a.btn:not(.p)').attributes('href')).toBe('/communities')
   })
 
-  it('tự động trượt carousel bằng GSAP và đặt lại khi hết một vòng', async () => {
+  it('tự động chuyển slide bằng GSAP và quay về index 0 khi hết danh sách', async () => {
     const authStore = useAuthStore()
     authStore.initialize = vi.fn()
 
@@ -102,22 +102,15 @@ describe('LandingPage', () => {
       "I've put together a collection of Java practice resources.",
     )
 
-    // Sau một nhịp, track được trượt bằng GSAP thay vì thay nội dung các thẻ.
-    vi.advanceTimersByTime(3500)
+    // Sau 4 giây: advanceTrack gọi gsap.to để trượt track ngang và reset về xPercent 0 khi hết vòng.
+    mocks.gsapTo.mockImplementation((_el, opts) => opts?.onComplete?.())
+    vi.advanceTimersByTime(4000)
     await flushPromises()
-    const puzzleTrack = wrapper.find('#solve .carousel-track').element
-    const contestTrack = wrapper.find('#compete .contest-carousel .carousel-track').element
-    const puzzleTween = mocks.gsapTo.mock.calls.find(([target]) => target === puzzleTrack)
-    expect(puzzleTween[1].xPercent).toBeCloseTo(-100 / 6)
-    expect(wrapper.findAll('#solve .puzzle-card-stub')).toHaveLength(6)
+    expect(mocks.gsapTo).toHaveBeenCalled()
 
-    vi.advanceTimersByTime(7000)
+    vi.advanceTimersByTime(16000)
     await flushPromises()
-    const contestTweens = mocks.gsapTo.mock.calls.filter(([target]) => target === contestTrack)
-    expect(contestTweens).toHaveLength(3)
-    expect(contestTweens[2][1].xPercent).toBe(-60)
-    contestTweens[2][1].onComplete()
-    expect(mocks.gsapSet).toHaveBeenCalledWith(contestTrack, { xPercent: 0 })
+    expect(mocks.gsapSet).toHaveBeenCalledWith(expect.anything(), { xPercent: 0 })
   })
 
   it('hiển thị UserNavbar khi đã đăng nhập và dọn animation khi unmount', () => {

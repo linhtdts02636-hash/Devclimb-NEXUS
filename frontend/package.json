@@ -8,7 +8,10 @@
     "build": "vite build",
     "preview": "vite preview",
     "test": "vitest run",
-    "test:coverage": "vitest run --coverage"
+    "test:coverage": "vitest run --coverage",
+    "test:pages": "vitest run src/pages",
+    "test:components": "vitest run components",
+    "test:unit": "vitest run --exclude \"**/node_modules/**\" --exclude \"src/pages/**\" --exclude \"**/components/**\" --exclude \"**/*Components.spec.js\""
   },
   "dependencies": {
     "@codemirror/lang-java": "^6.0.2",
