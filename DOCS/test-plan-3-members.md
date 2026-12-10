@@ -186,7 +186,7 @@ cd backend
 .\mvnw.cmd test -Dtest=UploadControllerTest
 .\mvnw.cmd test "-Dtest=com.devclimb.integration.*Test"
 
-cd ..rontend
+cd ../frontend
 
 # 6. Frontend Vitest
 npm test                  # tất cả
