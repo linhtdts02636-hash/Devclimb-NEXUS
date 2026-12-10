@@ -24,6 +24,7 @@ import software.amazon.awssdk.services.s3.presigner.model.PresignedPutObjectRequ
 import software.amazon.awssdk.services.s3.presigner.model.PutObjectPresignRequest;
 
 @ExtendWith(MockitoExtension.class)
+// Lớp này kiểm thử các kịch bản của ảnh tải lên dịch vụ bằng JUnit 5 và Mockito.
 class ImageUploadServiceTest {
 
 	@Mock
@@ -45,6 +46,7 @@ class ImageUploadServiceTest {
 		when(presigner.presignPutObject(any(PutObjectPresignRequest.class))).thenReturn(presigned);
 	}
 
+	// Tình huống: tạo ảnh tải lên routes each mục đích đến its thư mục. Thiết lập: sử dụng mock, dữ liệu giả và stubbing phù hợp. Hành động: thực hiện kịch bản tương ứng trong test. Kỳ vọng: xác minh giá trị, trạng thái hoặc dữ liệu trả về.
 	@Test
 	void createImageUpload_routesEachPurposeToItsFolder() throws Exception {
 		stubPresignedUrl("https://r2.example.com/signed");
@@ -67,6 +69,7 @@ class ImageUploadServiceTest {
 		assertThat(userBanner.publicUrl()).startsWith("https://cdn.example.com/users/banners/12/").endsWith(".png");
 	}
 
+	// Tình huống: tạo ảnh tải lên từ chối không hợp lệ mục đích loại nội dung và kích thước. Thiết lập: sử dụng mock, dữ liệu giả và stubbing phù hợp. Hành động: thực hiện kịch bản tương ứng trong test. Kỳ vọng: xác minh ngoại lệ hoặc mã lỗi mong đợi.
 	@Test
 	void createImageUpload_rejectsInvalidPurposeContentTypeAndSize() {
 		assertErrorCode(() -> imageUploadService.createImageUpload(uploader,
@@ -90,6 +93,7 @@ class ImageUploadServiceTest {
 				ErrorCode.UPLOAD_REJECTED);
 	}
 
+	// Tình huống: require thuộc sở hữu URL xác thực prefix và allows rỗng. Thiết lập: sử dụng mock, dữ liệu giả và stubbing phù hợp. Hành động: thực hiện kịch bản tương ứng trong test. Kỳ vọng: xác minh ngoại lệ hoặc mã lỗi mong đợi, giá trị, trạng thái hoặc dữ liệu trả về.
 	@Test
 	void requireOwnedUrl_validatesPrefixAndAllowsBlank() {
 		assertThat(imageUploadService.requireOwnedUrl(null, ImageUploadService.userAvatarFolder(12))).isNull();

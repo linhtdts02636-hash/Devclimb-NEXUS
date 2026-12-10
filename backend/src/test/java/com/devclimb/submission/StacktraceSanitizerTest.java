@@ -4,8 +4,10 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import org.junit.jupiter.api.Test;
 
+// Lớp này kiểm thử các kịch bản của ngăn xếp sanitizer bằng JUnit 5 và Mockito.
 class StacktraceSanitizerTest {
 
+	// Tình huống: sanitize drops python wrapper frame và keeps người dùng frame. Thiết lập: sử dụng mock, dữ liệu giả và stubbing phù hợp. Hành động: thực hiện kịch bản tương ứng trong test. Kỳ vọng: xác minh giá trị, trạng thái hoặc dữ liệu trả về.
 	@Test
 	void sanitize_dropsPythonWrapperFrameAndKeepsUserFrame() {
 		String raw = """
@@ -26,6 +28,7 @@ class StacktraceSanitizerTest {
 		assertThat(cleaned).contains("ZeroDivisionError: division by zero");
 	}
 
+	// Tình huống: sanitize drops java script wrapper và clamps eof compile lines. Thiết lập: sử dụng mock, dữ liệu giả và stubbing phù hợp. Hành động: thực hiện kịch bản tương ứng trong test. Kỳ vọng: xác minh giá trị, trạng thái hoặc dữ liệu trả về.
 	@Test
 	void sanitize_dropsJavaScriptWrapperAndClampsEofCompileLines() {
 		String jsRaw = """

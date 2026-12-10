@@ -30,6 +30,7 @@ import com.devclimb.post.PostRepository;
 import com.devclimb.user.User;
 
 @ExtendWith(MockitoExtension.class)
+// Lớp này kiểm thử các kịch bản của reaction dịch vụ bằng JUnit 5 và Mockito.
 class ReactionServiceTest {
 
 	@Mock
@@ -49,6 +50,7 @@ class ReactionServiceTest {
 		viewer = user(5);
 	}
 
+	// Tình huống: thiết lập reaction từ chối null loại và không gốc bài viết. Thiết lập: thiết lập mock, dữ liệu đầu vào và trạng thái ban đầu trước khi gọi luồng cần kiểm thử. Hành động: thực hiện kịch bản tương ứng trong test. Kỳ vọng: xác minh ngoại lệ hoặc mã lỗi mong đợi.
 	@Test
 	void setReaction_rejectsNullTypeAndNonRootPosts() {
 		when(authenticationService.findCurrentUser(any())).thenReturn(viewer);
@@ -70,6 +72,7 @@ class ReactionServiceTest {
 				ErrorCode.POST_NOT_FOUND);
 	}
 
+	// Tình huống: thiết lập reaction và xoá reaction cập nhật và trả về tổng hợp. Thiết lập: thiết lập mock, dữ liệu đầu vào và trạng thái ban đầu trước khi gọi luồng cần kiểm thử. Hành động: thực hiện kịch bản tương ứng trong test. Kỳ vọng: xác minh tương tác Mockito, giá trị, trạng thái hoặc dữ liệu trả về.
 	@Test
 	void setReaction_andRemoveReaction_updateAndReturnSummary() {
 		when(authenticationService.findCurrentUser(any())).thenReturn(viewer);
@@ -98,6 +101,7 @@ class ReactionServiceTest {
 		assertThat(removed.myReaction()).isNull();
 	}
 
+	// Tình huống: summaries cho xử lý dữ liệu đầu vào rỗng và người xem vô danh. Thiết lập: thiết lập mock, dữ liệu đầu vào và trạng thái ban đầu trước khi gọi luồng cần kiểm thử. Hành động: thực hiện kịch bản tương ứng trong test. Kỳ vọng: xác minh giá trị, trạng thái hoặc dữ liệu trả về.
 	@Test
 	void summariesFor_handlesEmptyInputAndAnonymousViewer() {
 		assertThat(reactionService.summariesFor(List.of(), 5)).isEmpty();
@@ -110,6 +114,7 @@ class ReactionServiceTest {
 		assertThat(result.get(2)).isEqualTo(ReactionSummaryDTO.empty());
 	}
 
+	// Tình huống: thiết lập reaction chuyển like sang dislike cập nhật the cùng bản ghi loại. Thiết lập: thiết lập mock, dữ liệu đầu vào và trạng thái ban đầu trước khi gọi luồng cần kiểm thử. Hành động: thực hiện kịch bản tương ứng trong test. Kỳ vọng: xác minh tương tác Mockito, giá trị, trạng thái hoặc dữ liệu trả về.
 	@Test
 	void setReaction_switchingLikeToDislike_updatesTheSameRowType() {
 		when(authenticationService.findCurrentUser(any())).thenReturn(viewer);
@@ -138,6 +143,7 @@ class ReactionServiceTest {
 		order.verify(reactionRepository).upsert(10, 5, "DISLIKE");
 	}
 
+	// Tình huống: xoá reaction không có existing reaction là lặp lại không đổi. Thiết lập: thiết lập mock, dữ liệu đầu vào và trạng thái ban đầu trước khi gọi luồng cần kiểm thử. Hành động: thực hiện kịch bản tương ứng trong test. Kỳ vọng: xác minh tương tác Mockito, giá trị, trạng thái hoặc dữ liệu trả về.
 	@Test
 	void removeReaction_withoutExistingReactionIsIdempotent() {
 		when(authenticationService.findCurrentUser(any())).thenReturn(viewer);
@@ -152,6 +158,7 @@ class ReactionServiceTest {
 		assertThat(summary).isEqualTo(ReactionSummaryDTO.empty());
 	}
 
+	// Tình huống: xoá reaction từ chối phản hồi bài viết. Thiết lập: thiết lập mock, dữ liệu đầu vào và trạng thái ban đầu trước khi gọi luồng cần kiểm thử. Hành động: thực hiện kịch bản tương ứng trong test. Kỳ vọng: xác minh ngoại lệ hoặc mã lỗi mong đợi, tương tác Mockito.
 	@Test
 	void removeReaction_rejectsReplyPosts() {
 		when(authenticationService.findCurrentUser(any())).thenReturn(viewer);
@@ -163,6 +170,7 @@ class ReactionServiceTest {
 		verify(reactionRepository, never()).deleteByPostAndUser(any(), any());
 	}
 
+	// Tình huống: summaries cho maps null counters đến không và deduplicates ids. Thiết lập: thiết lập mock, dữ liệu đầu vào và trạng thái ban đầu trước khi gọi luồng cần kiểm thử. Hành động: thực hiện kịch bản tương ứng trong test. Kỳ vọng: xác minh giá trị, trạng thái hoặc dữ liệu trả về.
 	@Test
 	void summariesFor_mapsNullCountersToZeroAndDeduplicatesIds() {
 		when(reactionRepository.countByPostIds(List.of(1, 1, 2)))
@@ -177,6 +185,7 @@ class ReactionServiceTest {
 		assertThat(result.get(2)).isEqualTo(ReactionSummaryDTO.empty());
 	}
 
+	// Tình huống: summaries cho người xem vô danh never loads my reactions. Thiết lập: thiết lập mock, dữ liệu đầu vào và trạng thái ban đầu trước khi gọi luồng cần kiểm thử. Hành động: thực hiện kịch bản tương ứng trong test. Kỳ vọng: xác minh tương tác Mockito, giá trị, trạng thái hoặc dữ liệu trả về.
 	@Test
 	void summariesFor_anonymousViewerNeverLoadsMyReactions() {
 		when(reactionRepository.countByPostIds(List.of(3))).thenReturn(List.of());
@@ -187,6 +196,7 @@ class ReactionServiceTest {
 		verify(reactionRepository, never()).findByUserIdAndPostIds(any(), any());
 	}
 
+	// Tình huống: tổng hợp cho single bài viết defaults đến rỗng khi không số lượng bản ghi. Thiết lập: thiết lập mock, dữ liệu đầu vào và trạng thái ban đầu trước khi gọi luồng cần kiểm thử. Hành động: thực hiện kịch bản tương ứng trong test. Kỳ vọng: xác minh giá trị, trạng thái hoặc dữ liệu trả về.
 	@Test
 	void summaryFor_singlePostDefaultsToEmptyWhenNoCountRow() {
 		when(reactionRepository.countByPostIds(List.of(7))).thenReturn(List.of());

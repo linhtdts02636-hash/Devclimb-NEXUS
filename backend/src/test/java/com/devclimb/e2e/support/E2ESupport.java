@@ -59,12 +59,20 @@ public abstract class E2ESupport {
 		}
 	}
 
-	// Mở đường dẫn tương đối trên frontend (VD: "/login").
+	/**
+	 * Tiền đề: ChromeDriver đã khởi tạo; BASE_URL trỏ đến frontend đang chạy.
+	 * Thao tác: điều hướng trình duyệt đến BASE_URL cộng với đường dẫn tương đối.
+	 * Kết quả: trang Vue tương ứng được tải trong cùng tab/driver dùng chung.
+	 */
 	protected void open(String path) {
 		driver.get(E2EConfig.BASE_URL + path);
 	}
 
-	// Đăng nhập qua UI trang /login bằng form email + password.
+	/**
+	 * Tiền đề: frontend đang chạy và form đăng nhập đã render.
+	 * Thao tác: mở /login, xóa/nhập email và password rồi click nút submit.
+	 * Kết quả: request đăng nhập được gửi; test gọi lớp con tiếp tục chờ điều hướng.
+	 */
 	protected void loginWithUi(String email, String password) {
 		open("/login");
 		WebElement emailInput = waitFor(By.cssSelector("input[type='email']"));
@@ -80,29 +88,49 @@ public abstract class E2ESupport {
 		submit.click();
 	}
 
-	// Chờ phần tử xuất hiện trong DOM rồi trả về để thao tác.
+	/**
+	 * Tiền đề: locator Selenium mô tả phần tử do Vue có thể render sau.
+	 * Thao tác: dùng WebDriverWait chờ DOM chứa locator trong TIMEOUT.
+	 * Kết quả: trả về WebElement hoặc ném timeout nếu phần tử không xuất hiện.
+	 */
 	protected WebElement waitFor(By locator) {
 		return wait.until(ExpectedConditions.presenceOfElementLocated(locator));
 	}
 
-	// Chờ phần tử hiện thị được (không ẩn) trước khi click/gõ.
+	/**
+	 * Tiền đề: locator có thể đã có trong DOM nhưng chưa visible.
+	 * Thao tác: chờ phần tử được ExpectedConditions xác nhận hiển thị.
+	 * Kết quả: trả về WebElement đã visible để helper click/gõ/text thao tác an toàn.
+	 */
 	protected WebElement waitForVisible(By locator) {
 		return wait.until(ExpectedConditions.visibilityOfElementLocated(locator));
 	}
 
-	// Gõ văn bản vào phần tử (xóa nội dung cũ trước khi gõ).
+	/**
+	 * Tiền đề: ô input đã render và cho phép chỉnh sửa.
+	 * Thao tác: chờ visible, xóa nội dung cũ rồi gửi chuỗi text.
+	 * Kết quả: ô input chứa text mong muốn cho test tiếp theo đọc hoặc gửi form.
+	 */
 	protected void type(By locator, String text) {
 		WebElement element = waitForVisible(locator);
 		element.clear();
 		element.sendKeys(text);
 	}
 
-	// Chờ rồi click phần tử.
+	/**
+	 * Tiền đề: phần tử click nằm trên DOM động và cần visible.
+	 * Thao tác: chờ bằng waitForVisible rồi gọi click trên phần tử.
+	 * Kết quả: trình duyệt phát hành hành động click cho bước test tiếp theo chờ trạng thái.
+	 */
 	protected void click(By locator) {
 		waitForVisible(locator).click();
 	}
 
-	// Lấy text hiện tại của phần tử sau khi phần tử đã render.
+	/**
+	 * Tiền đề: phần tử có text và đã được Vue render.
+	 * Thao tác: chờ visible rồi đọc getText.
+	 * Kết quả: trả về chuỗi hiển thị để test xây Assert hoặc so sánh trạng thái.
+	 */
 	protected String textOf(By locator) {
 		return waitForVisible(locator).getText();
 	}

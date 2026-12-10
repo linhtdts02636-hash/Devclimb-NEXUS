@@ -29,6 +29,7 @@ import software.amazon.awssdk.services.s3.model.DeleteObjectRequest;
 import software.amazon.awssdk.services.s3.model.S3Exception;
 
 @ExtendWith(MockitoExtension.class)
+// Lớp này kiểm thử các kịch bản của dọn dẹp tệp đính kèm dịch vụ bằng JUnit 5 và Mockito.
 class AttachmentCleanupServiceTest {
 
 	private static final String PUBLIC_BASE_URL = "https://cdn.example.com";
@@ -65,6 +66,7 @@ class AttachmentCleanupServiceTest {
 		}).toList();
 	}
 
+	// Tình huống: các tệp của apost là đã xoá từ the bucket bằng their keys. Thiết lập: thiết lập mock, dữ liệu đầu vào và trạng thái ban đầu trước khi gọi luồng cần kiểm thử. Hành động: thực hiện kịch bản tương ứng trong test. Kỳ vọng: xác minh giá trị, trạng thái hoặc dữ liệu trả về.
 	@Test
 	void filesOfAPostAreDeletedFromTheBucketByTheirKeys() {
 		when(attachmentRepository.findUrlsByPostId(5))
@@ -75,6 +77,7 @@ class AttachmentCleanupServiceTest {
 		assertThat(deletedKeys(2)).containsExactly("posts/1/a.png", "posts/1/b.pdf");
 	}
 
+	// Tình huống: các tệp của an tác giả trong acommunity là đã xoá. Thiết lập: thiết lập mock, dữ liệu đầu vào và trạng thái ban đầu trước khi gọi luồng cần kiểm thử. Hành động: thực hiện kịch bản tương ứng trong test. Kỳ vọng: xác minh giá trị, trạng thái hoặc dữ liệu trả về.
 	@Test
 	void filesOfAnAuthorInACommunityAreDeleted() {
 		when(attachmentRepository.findUrlsByAuthorInCommunity(1, 10))
@@ -85,6 +88,7 @@ class AttachmentCleanupServiceTest {
 		assertThat(deletedKeys(1)).containsExactly("posts/1/a.png");
 	}
 
+	// Tình huống: các tệp của awhole cộng đồng là đã xoá. Thiết lập: thiết lập mock, dữ liệu đầu vào và trạng thái ban đầu trước khi gọi luồng cần kiểm thử. Hành động: thực hiện kịch bản tương ứng trong test. Kỳ vọng: xác minh giá trị, trạng thái hoặc dữ liệu trả về.
 	@Test
 	void filesOfAWholeCommunityAreDeleted() {
 		when(attachmentRepository.findUrlsByCommunityId(10))
@@ -95,6 +99,7 @@ class AttachmentCleanupServiceTest {
 		assertThat(deletedKeys(2)).containsExactly("posts/1/a.png", "posts/2/b.pdf");
 	}
 
+	// Tình huống: bài viết không có các tệp không thực hiện touch the bucket. Thiết lập: thiết lập mock, dữ liệu đầu vào và trạng thái ban đầu trước khi gọi luồng cần kiểm thử. Hành động: thực hiện kịch bản tương ứng trong test. Kỳ vọng: xác minh tương tác Mockito.
 	@Test
 	void postWithoutFilesDoesNotTouchTheBucket() {
 		when(attachmentRepository.findUrlsByPostId(5)).thenReturn(List.of());
@@ -104,6 +109,7 @@ class AttachmentCleanupServiceTest {
 		verifyNoInteractions(s3Client);
 	}
 
+	// Tình huống: các URL bên ngoài the bài viết thư mục là never đã xoá. Thiết lập: thiết lập mock, dữ liệu đầu vào và trạng thái ban đầu trước khi gọi luồng cần kiểm thử. Hành động: thực hiện kịch bản tương ứng trong test. Kỳ vọng: xác minh giá trị, trạng thái hoặc dữ liệu trả về.
 	@Test
 	void urlsOutsideThePostFolderAreNeverDeleted() {
 		when(attachmentRepository.findUrlsByPostId(5)).thenReturn(List.of(
@@ -116,6 +122,7 @@ class AttachmentCleanupServiceTest {
 		assertThat(deletedKeys(1)).containsExactly("posts/1/ok.png");
 	}
 
+	// Tình huống: các tệp là chỉ đã xoá sau the giao dịch commit. Thiết lập: thiết lập mock, dữ liệu đầu vào và trạng thái ban đầu trước khi gọi luồng cần kiểm thử. Hành động: thực hiện kịch bản tương ứng trong test. Kỳ vọng: xác minh tương tác Mockito, giá trị, trạng thái hoặc dữ liệu trả về.
 	@Test
 	void filesAreOnlyDeletedAfterTheTransactionCommits() {
 		TransactionSynchronizationManager.initSynchronization();
@@ -130,6 +137,7 @@ class AttachmentCleanupServiceTest {
 		assertThat(deletedKeys(1)).containsExactly("posts/1/a.png");
 	}
 
+	// Tình huống: thất bại trên một tệp không thực hiện dừng the các tệp còn lại hoặc ném. Thiết lập: thiết lập mock, dữ liệu đầu vào và trạng thái ban đầu trước khi gọi luồng cần kiểm thử. Hành động: thực hiện kịch bản tương ứng trong test. Kỳ vọng: xác minh tương tác Mockito.
 	@Test
 	void failureOnOneFileDoesNotStopTheOthersOrThrow() {
 		when(attachmentRepository.findUrlsByPostId(5))

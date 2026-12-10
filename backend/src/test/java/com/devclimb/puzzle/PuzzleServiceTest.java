@@ -49,6 +49,7 @@ import com.devclimb.user.User;
 import jakarta.persistence.EntityManager;
 
 @ExtendWith(MockitoExtension.class)
+// Lớp này kiểm thử các kịch bản của bài puzzle dịch vụ bằng JUnit 5 và Mockito.
 class PuzzleServiceTest {
 
 	@Mock
@@ -109,6 +110,7 @@ class PuzzleServiceTest {
 		community = community(10, "algo", true, 3);
 	}
 
+	// Tình huống: tìm puzzles parses tìm kiếm tokens và từ chối không hợp lệ phân trang hoặc difficulty. Thiết lập: thiết lập mock, dữ liệu đầu vào và trạng thái ban đầu trước khi gọi luồng cần kiểm thử. Hành động: thực hiện kịch bản tương ứng trong test. Kỳ vọng: xác minh ngoại lệ hoặc mã lỗi mong đợi, giá trị, trạng thái hoặc dữ liệu trả về.
 	@Test
 	void findPuzzles_parsesSearchTokensAndRejectsInvalidPaginationOrDifficulty() {
 		assertErrorCode(() -> puzzleService.findPuzzles(null, null, -1, 10), ErrorCode.INVALID_REQUEST);
@@ -145,6 +147,7 @@ class PuzzleServiceTest {
 		assertThat(found.get(0).tags()).containsExactly("array");
 	}
 
+	// Tình huống: tìm bằng cộng đồng tên enforces privacy cho riêng tư communities. Thiết lập: thiết lập mock, dữ liệu đầu vào và trạng thái ban đầu trước khi gọi luồng cần kiểm thử. Hành động: thực hiện kịch bản tương ứng trong test. Kỳ vọng: xác minh ngoại lệ hoặc mã lỗi mong đợi.
 	@Test
 	void findByCommunityName_enforcesPrivacyForPrivateCommunities() {
 		when(authenticationService.findCurrentUser(any())).thenReturn(author);
@@ -156,6 +159,7 @@ class PuzzleServiceTest {
 				ErrorCode.COMMUNITY_NOT_FOUND);
 	}
 
+	// Tình huống: tìm bài puzzle trả về DTO hoặc ném không found. Thiết lập: thiết lập mock, dữ liệu đầu vào và trạng thái ban đầu trước khi gọi luồng cần kiểm thử. Hành động: thực hiện kịch bản tương ứng trong test. Kỳ vọng: xác minh ngoại lệ hoặc mã lỗi mong đợi, giá trị, trạng thái hoặc dữ liệu trả về.
 	@Test
 	void findPuzzle_returnsDtoOrThrowsNotFound() {
 		when(puzzleRepository.findById(99)).thenReturn(Optional.empty());
@@ -170,6 +174,7 @@ class PuzzleServiceTest {
 		assertThat(puzzleService.findPuzzle(9).title()).isEqualTo("Climb");
 	}
 
+	// Tình huống: tạo bài puzzle xác thực cuộc thi language duplicates và lưu. Thiết lập: thiết lập mock, dữ liệu đầu vào và trạng thái ban đầu trước khi gọi luồng cần kiểm thử. Hành động: thực hiện kịch bản tương ứng trong test. Kỳ vọng: xác minh ngoại lệ hoặc mã lỗi mong đợi, tương tác Mockito, giá trị, trạng thái hoặc dữ liệu trả về.
 	@Test
 	void createPuzzle_validatesContestLanguageDuplicatesAndPersists() {
 		when(authenticationService.findCurrentUser(any())).thenReturn(author);

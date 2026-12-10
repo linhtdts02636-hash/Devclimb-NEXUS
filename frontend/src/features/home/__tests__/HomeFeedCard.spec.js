@@ -5,6 +5,7 @@ import HomeFeedCard from '../components/HomeFeedCard.vue'
 
 const globalStubs = { stubs: { RouterLink: { template: '<a><slot /></a>' } } }
 
+// Nhóm kiểm thử chung: chuẩn bị fixture/mocks cần thiết, thực thi từng kịch bản và đối chiếu kết quả bằng assertion.
 describe('HomeFeedCard', () => {
   const puzzleItem = {
     id: 'p1',
@@ -18,6 +19,7 @@ describe('HomeFeedCard', () => {
     fcount: 2,
   }
 
+  // Thiết lập: chuẩn bị dữ liệu, props và mock phù hợp kịch bản. Hành động: thực thi luồng được mô tả trong body test. Kỳ vọng: các assertion xác nhận kết quả và trạng thái mong đợi.
   it('hiển thị puzzle bằng PuzzleCard thật', () => {
     const wrapper = mount(HomeFeedCard, {
       props: { item: puzzleItem },
@@ -31,6 +33,7 @@ describe('HomeFeedCard', () => {
     expect(wrapper.text()).toContain('2 people you follow solved this')
   })
 
+  // Thiết lập: chuẩn bị dữ liệu, props và mock phù hợp kịch bản. Hành động: thực thi luồng được mô tả trong body test. Kỳ vọng: các assertion xác nhận kết quả và trạng thái mong đợi.
   it('hiển thị bài viết bằng PostCard thật', () => {
     const wrapper = mount(HomeFeedCard, {
       props: {
@@ -57,6 +60,7 @@ describe('HomeFeedCard', () => {
     expect(wrapper.text()).toContain('42')
   })
 
+  // Thiết lập: chuẩn bị dữ liệu, props và mock phù hợp kịch bản. Hành động: thực thi luồng được mô tả trong body test. Kỳ vọng: các assertion xác nhận kết quả và trạng thái mong đợi.
   it('phát sự kiện theo dõi cho thẻ gợi ý người dùng', async () => {
     const wrapper = mount(HomeFeedCard, {
       props: {

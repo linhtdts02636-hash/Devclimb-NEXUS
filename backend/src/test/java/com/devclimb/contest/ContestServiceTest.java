@@ -41,6 +41,7 @@ import com.devclimb.upload.ImageUploadService;
 import com.devclimb.user.User;
 
 @ExtendWith(MockitoExtension.class)
+// Lớp này kiểm thử các kịch bản của cuộc thi dịch vụ bằng JUnit 5 và Mockito.
 class ContestServiceTest {
 
 	@Mock
@@ -82,6 +83,7 @@ class ContestServiceTest {
 		community = community(10, "algo", true, 3);
 	}
 
+	// Tình huống: lấy cuộc thi trả về DTO hoặc ném không found. Thiết lập: thiết lập mock, dữ liệu đầu vào và trạng thái ban đầu trước khi gọi luồng cần kiểm thử. Hành động: thực hiện kịch bản tương ứng trong test. Kỳ vọng: xác minh ngoại lệ hoặc mã lỗi mong đợi, giá trị, trạng thái hoặc dữ liệu trả về.
 	@Test
 	void getContest_returnsDtoOrThrowsNotFound() {
 		when(contestRepository.findByIdWithCommunity(99)).thenReturn(Optional.empty());
@@ -100,6 +102,7 @@ class ContestServiceTest {
 		assertThat(dto.puzzleCount()).isEqualTo(4L);
 	}
 
+	// Tình huống: tạo và cập nhật cuộc thi xác thực permissions và schedule. Thiết lập: thiết lập mock, dữ liệu đầu vào và trạng thái ban đầu trước khi gọi luồng cần kiểm thử. Hành động: thực hiện kịch bản tương ứng trong test. Kỳ vọng: xác minh ngoại lệ hoặc mã lỗi mong đợi, tương tác Mockito, giá trị, trạng thái hoặc dữ liệu trả về.
 	@Test
 	void createAndUpdateContest_validatePermissionsAndSchedule() {
 		when(authenticationService.findCurrentUser(any())).thenReturn(actor);
@@ -143,6 +146,7 @@ class ContestServiceTest {
 		assertThat(updated.registeredCount()).isEqualTo(2L);
 	}
 
+	// Tình huống: join cuộc thi từ chối ended cuộc thi và là lặp lại không đổi cho existing contestant. Thiết lập: thiết lập mock, dữ liệu đầu vào và trạng thái ban đầu trước khi gọi luồng cần kiểm thử. Hành động: thực hiện kịch bản tương ứng trong test. Kỳ vọng: xác minh ngoại lệ hoặc mã lỗi mong đợi, tương tác Mockito, giá trị, trạng thái hoặc dữ liệu trả về.
 	@Test
 	void joinContest_rejectsEndedContestAndIsIdempotentForExistingContestant() {
 		when(authenticationService.findCurrentUser(any())).thenReturn(actor);
@@ -164,6 +168,7 @@ class ContestServiceTest {
 		assertThat(contestant.points()).isEqualTo(150L);
 	}
 
+	// Tình huống: danh sách contestants và puzzles map views và solved state. Thiết lập: thiết lập mock, dữ liệu đầu vào và trạng thái ban đầu trước khi gọi luồng cần kiểm thử. Hành động: thực hiện kịch bản tương ứng trong test. Kỳ vọng: xác minh giá trị, trạng thái hoặc dữ liệu trả về.
 	@Test
 	void listContestantsAndPuzzles_mapViewsAndSolvedState() {
 		ContestantView row = mock(ContestantView.class);

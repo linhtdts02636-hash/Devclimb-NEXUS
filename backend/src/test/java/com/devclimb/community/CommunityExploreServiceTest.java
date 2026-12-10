@@ -30,6 +30,7 @@ import com.devclimb.common.exception.ErrorCode;
 import com.devclimb.ctag.CtagCommunityRepository;
 
 @ExtendWith(MockitoExtension.class)
+// Lớp này kiểm thử các kịch bản của khám phá cộng đồng dịch vụ bằng JUnit 5 và Mockito.
 class CommunityExploreServiceTest {
 
 	private static final int USER_ID = 5;
@@ -55,6 +56,7 @@ class CommunityExploreServiceTest {
 				Instant.parse("2026-01-01T00:00:00Z"), false, 3);
 	}
 
+	// Tình huống: keeps the order của the được sắp xếp ids và attaches tags. Thiết lập: thiết lập mock, dữ liệu đầu vào và trạng thái ban đầu trước khi gọi luồng cần kiểm thử. Hành động: thực hiện kịch bản tương ứng trong test. Kỳ vọng: xác minh giá trị, trạng thái hoặc dữ liệu trả về.
 	@Test
 	void keepsTheOrderOfTheSortedIdsAndAttachesTags() {
 		when(communityRepository.countExplore(eq(USER_ID), anyString(), anyList(), anyLong())).thenReturn(2L);
@@ -75,6 +77,7 @@ class CommunityExploreServiceTest {
 		assertThat(result.hasMore()).isFalse();
 	}
 
+	// Tình huống: reports có nhiều hơn và drops the extra bản ghi. Thiết lập: thiết lập mock, dữ liệu đầu vào và trạng thái ban đầu trước khi gọi luồng cần kiểm thử. Hành động: thực hiện kịch bản tương ứng trong test. Kỳ vọng: xác minh giá trị, trạng thái hoặc dữ liệu trả về.
 	@Test
 	void reportsHasMoreAndDropsTheExtraRow() {
 		when(communityRepository.countExplore(any(), anyString(), anyList(), anyLong())).thenReturn(30L);
@@ -92,6 +95,7 @@ class CommunityExploreServiceTest {
 		assertThat(result.page()).isEqualTo(2);
 	}
 
+	// Tình huống: escape like ký tự đại diện và requires every tag. Thiết lập: thiết lập mock, dữ liệu đầu vào và trạng thái ban đầu trước khi gọi luồng cần kiểm thử. Hành động: thực hiện kịch bản tương ứng trong test. Kỳ vọng: xác minh tương tác Mockito, giá trị, trạng thái hoặc dữ liệu trả về.
 	@Test
 	void escapesLikeWildcardsAndRequiresEveryTag() {
 		when(communityRepository.countExplore(any(), anyString(), anyList(), anyLong())).thenReturn(0L);
@@ -113,6 +117,7 @@ class CommunityExploreServiceTest {
 		verify(communityRepository, never()).findViewableByIds(any(), any());
 	}
 
+	// Tình huống: dùng aplaceholder tag khi không tag bộ lọc là given. Thiết lập: thiết lập mock, dữ liệu đầu vào và trạng thái ban đầu trước khi gọi luồng cần kiểm thử. Hành động: thực hiện kịch bản tương ứng trong test. Kỳ vọng: xác minh tương tác Mockito.
 	@Test
 	void usesAPlaceholderTagWhenNoTagFilterIsGiven() {
 		when(communityRepository.countExplore(any(), anyString(), anyList(), anyLong())).thenReturn(0L);
@@ -124,6 +129,7 @@ class CommunityExploreServiceTest {
 		verify(communityRepository).findExploreIds(eq(USER_ID), eq("%%"), eq(List.of("")), eq(0L), eq("name"), eq(13), eq(0));
 	}
 
+	// Tình huống: từ chối bad sắp xếp trang kích thước và too many tags. Thiết lập: sử dụng mock, dữ liệu giả và stubbing phù hợp. Hành động: thực hiện kịch bản tương ứng trong test. Kỳ vọng: xác minh ngoại lệ hoặc mã lỗi mong đợi.
 	@Test
 	void rejectsBadSortPageSizeAndTooManyTags() {
 		assertErrorCode(() -> communityExploreService.explore(firebaseUser(), null, null, "random", 0, 12),

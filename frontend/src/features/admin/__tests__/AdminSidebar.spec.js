@@ -37,7 +37,9 @@ async function mountSidebar(path = '/admin') {
   })
 }
 
+// Nhóm kiểm thử chung: chuẩn bị fixture/mocks cần thiết, thực thi từng kịch bản và đối chiếu kết quả bằng assertion.
 describe('AdminSidebar', () => {
+  // Thiết lập: chuẩn bị dữ liệu, props và mock phù hợp kịch bản. Hành động: thực thi luồng được mô tả trong body test. Kỳ vọng: các assertion xác nhận kết quả và trạng thái mong đợi.
   it('links every section instead of disabling the ones without a page', async () => {
     const wrapper = await mountSidebar()
 
@@ -48,6 +50,7 @@ describe('AdminSidebar', () => {
     expect(wrapper.findAll('a').map((link) => link.attributes('href'))).toEqual(SECTION_PATHS)
   })
 
+  // Thiết lập: chuẩn bị dữ liệu, props và mock phù hợp kịch bản. Hành động: thực thi luồng được mô tả trong body test. Kỳ vọng: các assertion xác nhận kết quả và trạng thái mong đợi.
   it('marks Overview as the current page on the statistics route', async () => {
     const wrapper = await mountSidebar()
 
@@ -55,6 +58,7 @@ describe('AdminSidebar', () => {
     expect(wrapper.findAll('[aria-current="page"]')).toHaveLength(1)
   })
 
+  // Thiết lập: chuẩn bị dữ liệu, props và mock phù hợp kịch bản. Hành động: thực thi luồng được mô tả trong body test. Kỳ vọng: các assertion xác nhận kết quả và trạng thái mong đợi.
   it('marks the matching section for each management route', async () => {
     const wrapper = await mountSidebar('/admin/puzzles')
 
@@ -63,6 +67,7 @@ describe('AdminSidebar', () => {
     expect(current[0].text()).toContain('Puzzles')
   })
 
+  // Thiết lập: chuẩn bị dữ liệu, props và mock phù hợp kịch bản. Hành động: thực thi luồng được mô tả trong body test. Kỳ vọng: các assertion xác nhận kết quả và trạng thái mong đợi.
   it('shows real counts for every section', async () => {
     const wrapper = await mountSidebar()
 
@@ -78,6 +83,7 @@ describe('AdminSidebar', () => {
     expect(wrapper.text()).toContain('66')
   })
 
+  // Thiết lập: chuẩn bị dữ liệu, props và mock phù hợp kịch bản. Hành động: thực thi luồng được mô tả trong body test. Kỳ vọng: các assertion xác nhận kết quả và trạng thái mong đợi.
   it('falls back to zero when counts are not loaded yet', async () => {
     const EmptyPage = { template: '<div />' }
     const router = createRouter({

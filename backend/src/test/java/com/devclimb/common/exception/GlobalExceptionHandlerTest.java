@@ -9,10 +9,12 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.server.ResponseStatusException;
 
+// Lớp này kiểm thử các kịch bản của global ngoại lệ handler bằng JUnit 5 và Mockito.
 class GlobalExceptionHandlerTest {
 
 	private final GlobalExceptionHandler handler = new GlobalExceptionHandler();
 
+	// Tình huống: maps API data integrity bad yêu cầu và unexpected exceptions. Thiết lập: sử dụng mock, dữ liệu giả và stubbing phù hợp. Hành động: thực hiện kịch bản tương ứng trong test. Kỳ vọng: xác minh giá trị, trạng thái hoặc dữ liệu trả về.
 	@Test
 	void mapsApiDataIntegrityBadRequestAndUnexpectedExceptions() {
 		ResponseEntity<ApiErrorResponse> api = handler.handleApiException(new ApiException(ErrorCode.PUZZLE_NOT_FOUND));

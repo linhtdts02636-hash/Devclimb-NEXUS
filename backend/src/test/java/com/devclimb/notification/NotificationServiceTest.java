@@ -29,6 +29,7 @@ import com.devclimb.auth.AuthenticationService;
 import com.devclimb.common.exception.ErrorCode;
 
 @ExtendWith(MockitoExtension.class)
+// Lớp này kiểm thử các kịch bản của thông báo dịch vụ bằng JUnit 5 và Mockito.
 class NotificationServiceTest {
 
 	private static final int USER_ID = 7;
@@ -53,6 +54,7 @@ class NotificationServiceTest {
 		return new NotificationDTO(id, "text", false, false, NOW, null, null, null, null, null, null, null, null);
 	}
 
+	// Tình huống: danh mục becomes its phrase danh sách và chưa đọc flag là forwarded. Thiết lập: thiết lập mock, dữ liệu đầu vào và trạng thái ban đầu trước khi gọi luồng cần kiểm thử. Hành động: thực hiện kịch bản tương ứng trong test. Kỳ vọng: xác minh tương tác Mockito, giá trị, trạng thái hoặc dữ liệu trả về.
 	@Test
 	void categoryBecomesItsPhraseListAndUnreadFlagIsForwarded() {
 		when(notificationRepository.findPage(eq(USER_ID), anyInt(), any(), anyBoolean(), any(), any()))
@@ -66,6 +68,7 @@ class NotificationServiceTest {
 		assertThat(phrases.getValue()).isEqualTo(NotificationCategory.MODERATION.phrases());
 	}
 
+	// Tình huống: thiếu danh mục means không loại bộ lọc. Thiết lập: thiết lập mock, dữ liệu đầu vào và trạng thái ban đầu trước khi gọi luồng cần kiểm thử. Hành động: thực hiện kịch bản tương ứng trong test. Kỳ vọng: xác minh tương tác Mockito.
 	@Test
 	void missingCategoryMeansNoTypeFilter() {
 		when(notificationRepository.findPage(eq(USER_ID), anyInt(), any(), anyBoolean(), any(), any()))
@@ -76,6 +79,7 @@ class NotificationServiceTest {
 		verify(notificationRepository).findPage(eq(USER_ID), anyInt(), eq(List.of()), eq(false), any(), any());
 	}
 
+	// Tình huống: không xác định danh mục bị từ chối. Thiết lập: sử dụng mock, dữ liệu giả và stubbing phù hợp. Hành động: thực hiện kịch bản tương ứng trong test. Kỳ vọng: xác minh ngoại lệ hoặc mã lỗi mong đợi, tương tác Mockito.
 	@Test
 	void unknownCategoryIsRejected() {
 		assertErrorCode(() -> service.list(firebaseUser(), null, "nonsense", false, null),
@@ -83,6 +87,7 @@ class NotificationServiceTest {
 		verify(notificationRepository, never()).findPage(any(), anyInt(), any(), anyBoolean(), any(), any());
 	}
 
+	// Tình huống: extra bản ghi means khác trang exists và becomes the cursor. Thiết lập: thiết lập mock, dữ liệu đầu vào và trạng thái ban đầu trước khi gọi luồng cần kiểm thử. Hành động: thực hiện kịch bản tương ứng trong test. Kỳ vọng: xác minh giá trị, trạng thái hoặc dữ liệu trả về.
 	@Test
 	void extraRowMeansAnotherPageExistsAndBecomesTheCursor() {
 		List<NotificationDTO> rows = IntStream.rangeClosed(1, 21).map(index -> 100 - index).mapToObj(
@@ -96,6 +101,7 @@ class NotificationServiceTest {
 		assertThat(page.nextCursor()).isEqualTo(80);
 	}
 
+	// Tình huống: marking someone elses thông báo thất bại. Thiết lập: thiết lập mock, dữ liệu đầu vào và trạng thái ban đầu trước khi gọi luồng cần kiểm thử. Hành động: thực hiện kịch bản tương ứng trong test. Kỳ vọng: xác minh ngoại lệ hoặc mã lỗi mong đợi.
 	@Test
 	void markingSomeoneElsesNotificationFails() {
 		when(notificationRepository.markRead(55, USER_ID)).thenReturn(0);

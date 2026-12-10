@@ -47,6 +47,7 @@ import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
 
 @ExtendWith(MockitoExtension.class)
+// Lớp này kiểm thử các kịch bản của bài nộp dịch vụ bằng JUnit 5 và Mockito.
 class SubmissionServiceTest {
 
 	private static final ObjectMapper JSON = new ObjectMapper();
@@ -141,6 +142,7 @@ class SubmissionServiceTest {
 		});
 	}
 
+	// Tình huống: nộp ném khi bài puzzle language hoặc testcases thiếu. Thiết lập: thiết lập mock, dữ liệu đầu vào và trạng thái ban đầu trước khi gọi luồng cần kiểm thử. Hành động: thực hiện kịch bản tương ứng trong test. Kỳ vọng: xác minh ngoại lệ hoặc mã lỗi mong đợi.
 	@Test
 	void submit_throwsWhenPuzzleLanguageOrTestcasesMissing() {
 		when(puzzleLanguageRepository.findById(new PuzzleLanguageId(7, 1))).thenReturn(Optional.empty());
@@ -154,6 +156,7 @@ class SubmissionServiceTest {
 				ErrorCode.TESTCASES_NOT_FOUND);
 	}
 
+	// Tình huống: nộp grades được chấp nhận và computes max time và memory. Thiết lập: thiết lập mock, dữ liệu đầu vào và trạng thái ban đầu trước khi gọi luồng cần kiểm thử. Hành động: thực hiện kịch bản tương ứng trong test. Kỳ vọng: xác minh giá trị, trạng thái hoặc dữ liệu trả về.
 	@Test
 	void submit_gradesAcceptedAndComputesMaxTimeAndMemory() throws Exception {
 		givenPuzzleLanguageAndTestcases(sampleTestcases());
@@ -177,6 +180,7 @@ class SubmissionServiceTest {
 		assertThat(result.memory()).isEqualTo(2048L);
 	}
 
+	// Tình huống: nộp grades sai answer có failed testcase details. Thiết lập: thiết lập mock, dữ liệu đầu vào và trạng thái ban đầu trước khi gọi luồng cần kiểm thử. Hành động: thực hiện kịch bản tương ứng trong test. Kỳ vọng: xác minh giá trị, trạng thái hoặc dữ liệu trả về.
 	@Test
 	void submit_gradesWrongAnswerWithFailedTestcaseDetails() throws Exception {
 		givenPuzzleLanguageAndTestcases(sampleTestcases());
@@ -196,6 +200,7 @@ class SubmissionServiceTest {
 		assertThat(result.failed().get(0).got()).isEqualTo("99");
 	}
 
+	// Tình huống: nộp prioritizes compile lỗi trên runtime lỗi và time giới hạn. Thiết lập: thiết lập mock, dữ liệu đầu vào và trạng thái ban đầu trước khi gọi luồng cần kiểm thử. Hành động: thực hiện kịch bản tương ứng trong test. Kỳ vọng: xác minh giá trị, trạng thái hoặc dữ liệu trả về.
 	@Test
 	void submit_prioritizesCompileErrorOverRuntimeErrorAndTimeLimit() throws Exception {
 		givenPuzzleLanguageAndTestcases(sampleTestcases());
@@ -213,6 +218,7 @@ class SubmissionServiceTest {
 		assertThat(result.compileOutput()).isEqualTo("syntax error");
 	}
 
+	// Tình huống: nộp grades time giới hạn và runtime lỗi. Thiết lập: thiết lập mock, dữ liệu đầu vào và trạng thái ban đầu trước khi gọi luồng cần kiểm thử. Hành động: thực hiện kịch bản tương ứng trong test. Kỳ vọng: xác minh giá trị, trạng thái hoặc dữ liệu trả về.
 	@Test
 	void submit_gradesTimeLimitAndRuntimeError() throws Exception {
 		givenPuzzleLanguageAndTestcases(sampleTestcases());
@@ -236,6 +242,7 @@ class SubmissionServiceTest {
 		assertThat(rte.stderr()).isEqualTo("ZeroDivisionError");
 	}
 
+	// Tình huống: nộp maps Judge0 timeout và ngoại lệ không có saving. Thiết lập: thiết lập mock, dữ liệu đầu vào và trạng thái ban đầu trước khi gọi luồng cần kiểm thử. Hành động: thực hiện kịch bản tương ứng trong test. Kỳ vọng: xác minh ngoại lệ hoặc mã lỗi mong đợi, tương tác Mockito.
 	@Test
 	void submit_mapsJudge0TimeoutAndExceptionWithoutSaving() {
 		givenPuzzleLanguageAndTestcases(sampleTestcases());

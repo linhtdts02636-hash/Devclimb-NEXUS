@@ -56,6 +56,11 @@ public class PostFlowE2ETest extends E2ESupport {
 	}
 
 	// Bước 1 + 2: đăng nhập và vào trang cộng đồng.
+	/**
+	 * Tiền đề: cấu hình tài khoản thành viên/cộng đồng đã hợp lệ; trình duyệt đã mở.
+	 * Thao tác: đăng nhập qua UI, chờ chuyển sang /home rồi mở trang cộng đồng.
+	 * Kết quả mong đợi: nút "Create post" xuất hiện sau khi cộng đồng và membership tải xong.
+	 */
 	public void loginThenOpenCommunity() {
 		loginWithUi(E2EConfig.EMAIL, E2EConfig.PASSWORD);
 		// Guard auth sẽ chuyển tới /home sau khi đăng nhập thành công.
@@ -67,6 +72,11 @@ public class PostFlowE2ETest extends E2ESupport {
 	}
 
 	// Bước 3 + 4: tạo bài có ảnh và #e2etag, kiểm tra hiển thị trong feed.
+	/**
+	 * Tiền đề: đã đăng nhập và đang ở cộng đồng có nút "Create post".
+	 * Thao tác: nhập tiêu đề/nội dung, upload file PNG đã tạo trong BeforeClass, đăng bài và reload feed.
+	 * Kết quả mong đợi: card bài có đúng tiêu đề, nội dung #e2etag và ít nhất một ảnh trong feed.
+	 */
 	public void createPostWithImageAndTag() {
 		click(By.xpath("//button[contains(normalize-space(), 'Create post')]"));
 		waitForVisible(By.id("post-title"));
@@ -94,6 +104,11 @@ public class PostFlowE2ETest extends E2ESupport {
 	}
 
 	// Bước 5: mở trang chi tiết bài, xác nhận ảnh + tiêu đề hiển thị đúng.
+	/**
+	 * Tiền đề: bài vừa tạo đã xuất hiện trong feed và có ảnh upload trong card.
+	 * Thao tác: trích postId từ URL /uploads/posts/{postId}/..., mở trang chi tiết bài.
+	 * Kết quả mong đợi: trang chi tiết có đúng tiêu đề và hiển thị ảnh đính kèm.
+	 */
 	public void openDetailAndCheckImage() {
 		// Lấy postId từ URL ảnh upload (dạng /uploads/posts/{postId}/{uuid}.png).
 		WebElement feedImage = waitForVisible(By.cssSelector("img.post-images__image"));
@@ -110,6 +125,11 @@ public class PostFlowE2ETest extends E2ESupport {
 	}
 
 	// Bước 6: bấm Like rồi Dislike, theo dõi số đếm thay đổi đúng.
+	/**
+	 * Tiền đề: đang ở trang chi tiết của bài TITLE và hai nút reaction đã render.
+	 * Thao tác: ghi đếm ban đầu, bấm Like rồi bấm Dislike để thay thế reaction.
+	 * Kết quả mong đợi: Like tăng 1 rồi quay lại, Dislike tăng 1 sau thao tác cuối.
+	 */
 	public void likeThenDislike() {
 		By upButton = By.cssSelector(".reaction__button--up");
 		By downButton = By.cssSelector(".reaction__button--down");
@@ -126,6 +146,11 @@ public class PostFlowE2ETest extends E2ESupport {
 	}
 
 	// Bước 7: tải lại trang, trạng thái reaction phải được server lưu giữ nguyên.
+	/**
+	 * Tiền đề: Like/Dislike vừa hoàn tất và số đếm hiện tại đã được ghi nhận.
+	 * Thao tác: reload trang chi tiết và chờ card bài TITLE render lại.
+	 * Kết quả mong đợi: số đếm Like và Dislike trước/sau reload không thay đổi.
+	 */
 	public void reloadKeepsReactionState() {
 		int beforeUp = countOf(By.cssSelector(".reaction__button--up"));
 		int beforeDown = countOf(By.cssSelector(".reaction__button--down"));
@@ -141,17 +166,32 @@ public class PostFlowE2ETest extends E2ESupport {
 
 	// ===== Các hàm tiện ích nội bộ =====
 
+	/**
+	 * Tiền đề: tiêu đề bài được render trong thẻ h2 của một article.
+	 * Thao tác: ghép tiêu đề thành locator XPath chính xác.
+	 * Kết quả: trả về article card chứa bài có tiêu đề title để kiểm tra feed/chi tiết.
+	 */
 	// Định vị card bài viết theo tiêu đề (thẻ <article> chứa <h2> tiêu đề).
 	private By cardByTitle(String title) {
 		return By.xpath("//article[.//h2[normalize-space()='" + title + "']]");
 	}
 
+	/**
+	 * Tiền đề: locator card đã trỏ đúng đến article của bài cần kiểm tra.
+	 * Thao tác: tìm phần tử ảnh post trong phạm vi card thay vì toàn trang.
+	 * Kết quả: danh sách ảnh dùng để xác nhận bài có đính kèm file hay không.
+	 */
 	// Danh sách ảnh bên trong một card cụ thể (phân biệt với ảnh ở card khác).
 	private List<WebElement> imagesInside(By cardLocator) {
 		WebElement card = driver.findElement(cardLocator);
 		return card.findElements(By.cssSelector("img.post-images__image"));
 	}
 
+	/**
+	 * Tiền đề: nút reaction đã render, có thể có hoặc chưa có phần tử count.
+	 * Thao tác: đọc text của span .reaction__count; nếu nút chưa xuất hiện thì dùng 0.
+	 * Kết quả: trả về số đếm số nguyên để test so sánh trước và sau thao tác.
+	 */
 	// Đọc số đếm của một nút reaction; chưa render thì coi như 0.
 	private int countOf(By button) {
 		List<WebElement> buttons = driver.findElements(button);

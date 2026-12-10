@@ -25,6 +25,7 @@ import com.devclimb.user.User;
 import com.devclimb.user.UserRepository;
 
 @ExtendWith(MockitoExtension.class)
+// Lớp này kiểm thử các kịch bản của xác thực dịch vụ bằng JUnit 5 và Mockito.
 class AuthenticationServiceTest {
 
 	@Mock
@@ -38,6 +39,7 @@ class AuthenticationServiceTest {
 		return new AuthenticatedFirebaseUser("uid-1", email, displayName, pictureUrl, emailVerified, provider);
 	}
 
+	// Tình huống: sign trong trả về existing đang hoạt động người dùng không có registering. Thiết lập: thiết lập mock, dữ liệu đầu vào và trạng thái ban đầu trước khi gọi luồng cần kiểm thử. Hành động: thực hiện kịch bản tương ứng trong test. Kỳ vọng: xác minh tương tác Mockito, giá trị, trạng thái hoặc dữ liệu trả về.
 	@Test
 	void signIn_returnsExistingActiveUserWithoutRegistering() {
 		User existing = user(7);
@@ -49,6 +51,7 @@ class AuthenticationServiceTest {
 		verify(userRepository, never()).save(any());
 	}
 
+	// Tình huống: sign trong từ chối unverified mật khẩu account. Thiết lập: sử dụng mock, dữ liệu giả và stubbing phù hợp. Hành động: thực hiện kịch bản tương ứng trong test. Kỳ vọng: xác minh ngoại lệ hoặc mã lỗi mong đợi.
 	@Test
 	void signIn_rejectsUnverifiedPasswordAccount() {
 		assertErrorCode(
@@ -56,6 +59,7 @@ class AuthenticationServiceTest {
 				ErrorCode.EMAIL_NOT_VERIFIED);
 	}
 
+	// Tình huống: sign trong allows unverified oauth account. Thiết lập: thiết lập mock, dữ liệu đầu vào và trạng thái ban đầu trước khi gọi luồng cần kiểm thử. Hành động: thực hiện kịch bản tương ứng trong test. Kỳ vọng: xác minh giá trị, trạng thái hoặc dữ liệu trả về.
 	@Test
 	void signIn_allowsUnverifiedOAuthAccount() {
 		User existing = user(7);
@@ -66,6 +70,7 @@ class AuthenticationServiceTest {
 		assertThat(result).isSameAs(existing);
 	}
 
+	// Tình huống: sign trong từ chối disabled người dùng. Thiết lập: thiết lập mock, dữ liệu đầu vào và trạng thái ban đầu trước khi gọi luồng cần kiểm thử. Hành động: thực hiện kịch bản tương ứng trong test. Kỳ vọng: xác minh ngoại lệ hoặc mã lỗi mong đợi.
 	@Test
 	void signIn_rejectsDisabledUser() {
 		User disabled = user(7);
@@ -77,6 +82,7 @@ class AuthenticationServiceTest {
 				ErrorCode.ACCOUNT_DISABLED);
 	}
 
+	// Tình huống: sign trong registers new người dùng có normalized email và https picture. Thiết lập: thiết lập mock, dữ liệu đầu vào và trạng thái ban đầu trước khi gọi luồng cần kiểm thử. Hành động: thực hiện kịch bản tương ứng trong test. Kỳ vọng: xác minh giá trị, trạng thái hoặc dữ liệu trả về.
 	@Test
 	void signIn_registersNewUserWithNormalizedEmailAndHttpsPicture() {
 		when(userRepository.findByFirebaseUid("uid-1")).thenReturn(Optional.empty());
@@ -92,6 +98,7 @@ class AuthenticationServiceTest {
 		assertThat(created.getImageUrl()).isEqualTo("https://cdn.example.com/a.png");
 	}
 
+	// Tình huống: sign trong drops không https picture URL và falls back đến email local part. Thiết lập: thiết lập mock, dữ liệu đầu vào và trạng thái ban đầu trước khi gọi luồng cần kiểm thử. Hành động: thực hiện kịch bản tương ứng trong test. Kỳ vọng: xác minh giá trị, trạng thái hoặc dữ liệu trả về.
 	@Test
 	void signIn_dropsNonHttpsPictureUrlAndFallsBackToEmailLocalPart() {
 		when(userRepository.findByFirebaseUid("uid-1")).thenReturn(Optional.empty());
@@ -105,6 +112,7 @@ class AuthenticationServiceTest {
 		assertThat(created.getImageUrl()).isNull();
 	}
 
+	// Tình huống: sign trong từ chối thiếu hoặc too long email trên registration. Thiết lập: thiết lập mock, dữ liệu đầu vào và trạng thái ban đầu trước khi gọi luồng cần kiểm thử. Hành động: thực hiện kịch bản tương ứng trong test. Kỳ vọng: xác minh ngoại lệ hoặc mã lỗi mong đợi.
 	@Test
 	void signIn_rejectsMissingOrTooLongEmailOnRegistration() {
 		when(userRepository.findByFirebaseUid("uid-1")).thenReturn(Optional.empty());
@@ -119,6 +127,7 @@ class AuthenticationServiceTest {
 				ErrorCode.EMAIL_TOO_LONG);
 	}
 
+	// Tình huống: sign trong appends suffix khi tên là reserved hoặc taken. Thiết lập: thiết lập mock, dữ liệu đầu vào và trạng thái ban đầu trước khi gọi luồng cần kiểm thử. Hành động: thực hiện kịch bản tương ứng trong test. Kỳ vọng: xác minh tương tác Mockito, giá trị, trạng thái hoặc dữ liệu trả về.
 	@Test
 	void signIn_appendsSuffixWhenNameIsReservedOrTaken() {
 		when(userRepository.findByFirebaseUid("uid-1")).thenReturn(Optional.empty());
@@ -136,6 +145,7 @@ class AuthenticationServiceTest {
 		assertThat(captor.getValue().getName()).matches("^admin-\\d{4}$");
 	}
 
+	// Tình huống: sign trong ném account conflict khi tất cả suffix attempts là taken. Thiết lập: thiết lập mock, dữ liệu đầu vào và trạng thái ban đầu trước khi gọi luồng cần kiểm thử. Hành động: thực hiện kịch bản tương ứng trong test. Kỳ vọng: xác minh ngoại lệ hoặc mã lỗi mong đợi.
 	@Test
 	void signIn_throwsAccountConflictWhenAllSuffixAttemptsAreTaken() {
 		when(userRepository.findByFirebaseUid("uid-1")).thenReturn(Optional.empty());
@@ -146,6 +156,7 @@ class AuthenticationServiceTest {
 				ErrorCode.ACCOUNT_CONFLICT);
 	}
 
+	// Tình huống: tìm hiện tại người dùng trả về đang hoạt động người dùng hoặc ném mong đợi errors. Thiết lập: thiết lập mock, dữ liệu đầu vào và trạng thái ban đầu trước khi gọi luồng cần kiểm thử. Hành động: thực hiện kịch bản tương ứng trong test. Kỳ vọng: xác minh ngoại lệ hoặc mã lỗi mong đợi, giá trị, trạng thái hoặc dữ liệu trả về.
 	@Test
 	void findCurrentUser_returnsActiveUserOrThrowsExpectedErrors() {
 		User active = user(3);

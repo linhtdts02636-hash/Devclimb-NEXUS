@@ -24,6 +24,7 @@ import com.google.firebase.auth.FirebaseAuthException;
 import com.google.firebase.auth.FirebaseToken;
 
 @ExtendWith(MockitoExtension.class)
+// Lớp này kiểm thử các kịch bản của bộ lọc xác thực Firebase bằng JUnit 5 và Mockito.
 class FirebaseAuthenticationFilterTest {
 
 	@Mock
@@ -42,6 +43,7 @@ class FirebaseAuthenticationFilterTest {
 		return request;
 	}
 
+	// Tình huống: kiểm tra điều kiện bỏ qua OPTIONS yêu cầu và kiểm tra API yêu cầu. Thiết lập: sử dụng mock, dữ liệu giả và stubbing phù hợp. Hành động: thực hiện kịch bản tương ứng trong test. Kỳ vọng: xác minh giá trị, trạng thái hoặc dữ liệu trả về.
 	@Test
 	void shouldNotFilter_skipsOptionsRequestsAndChecksApiRequests() {
 		MockHttpServletRequest options = apiRequest("OPTIONS", "/api/puzzles");
@@ -51,6 +53,7 @@ class FirebaseAuthenticationFilterTest {
 		assertThat(filter.shouldNotFilter(get)).isFalse();
 	}
 
+	// Tình huống: bộ lọc nội bộ xử lý từ chối thiếu hoặc không Bearer phân quyền header. Thiết lập: sử dụng mock, dữ liệu giả và stubbing phù hợp. Hành động: thực hiện kịch bản tương ứng trong test. Kỳ vọng: xác minh tương tác Mockito, giá trị, trạng thái hoặc dữ liệu trả về.
 	@Test
 	void doFilterInternal_rejectsMissingOrNonBearerAuthorizationHeader() throws Exception {
 		MockHttpServletRequest missingHeader = apiRequest("GET", "/api/auth/me");
@@ -75,6 +78,7 @@ class FirebaseAuthenticationFilterTest {
 		verifyNoInteractions(firebaseAuth);
 	}
 
+	// Tình huống: bộ lọc nội bộ xử lý từ chối không hợp lệ hoặc revoked Firebase token. Thiết lập: thiết lập mock, dữ liệu đầu vào và trạng thái ban đầu trước khi gọi luồng cần kiểm thử. Hành động: thực hiện kịch bản tương ứng trong test. Kỳ vọng: xác minh giá trị, trạng thái hoặc dữ liệu trả về.
 	@Test
 	void doFilterInternal_rejectsInvalidOrRevokedFirebaseToken() throws Exception {
 		FirebaseAuthException authException = mock(FirebaseAuthException.class);
@@ -92,6 +96,7 @@ class FirebaseAuthenticationFilterTest {
 		assertThat(chain.getRequest()).isNull();
 	}
 
+	// Tình huống: bộ lọc nội bộ xử lý từ chối bất hợp lệ tham số token. Thiết lập: thiết lập mock, dữ liệu đầu vào và trạng thái ban đầu trước khi gọi luồng cần kiểm thử. Hành động: thực hiện kịch bản tương ứng trong test. Kỳ vọng: xác minh giá trị, trạng thái hoặc dữ liệu trả về.
 	@Test
 	void doFilterInternal_rejectsIllegalArgumentToken() throws Exception {
 		when(firebaseAuth.verifyIdToken("", true)).thenThrow(new IllegalArgumentException("empty token"));
@@ -107,6 +112,7 @@ class FirebaseAuthenticationFilterTest {
 		assertThat(response.getContentAsString()).contains(ErrorCode.INVALID_TOKEN.name());
 	}
 
+	// Tình huống: bộ lọc nội bộ xử lý attaches authenticated người dùng và continues bộ lọc chain. Thiết lập: thiết lập mock, dữ liệu đầu vào và trạng thái ban đầu trước khi gọi luồng cần kiểm thử. Hành động: thực hiện kịch bản tương ứng trong test. Kỳ vọng: xác minh tương tác Mockito, giá trị, trạng thái hoặc dữ liệu trả về.
 	@Test
 	void doFilterInternal_attachesAuthenticatedUserAndContinuesFilterChain() throws Exception {
 		FirebaseToken token = mock(FirebaseToken.class);

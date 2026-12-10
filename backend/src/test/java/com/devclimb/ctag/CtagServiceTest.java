@@ -34,6 +34,7 @@ import com.devclimb.community.UserCommunityRepository;
 import com.devclimb.user.User;
 
 @ExtendWith(MockitoExtension.class)
+// Lớp này kiểm thử các kịch bản của ctag dịch vụ bằng JUnit 5 và Mockito.
 class CtagServiceTest {
 
 	private static final int USER_ID = 5;
@@ -76,6 +77,7 @@ class CtagServiceTest {
 
 	// ---------- listTags ----------
 
+	// Tình huống: danh sách tags normalizes tìm kiếm và maps aggregate rows. Thiết lập: thiết lập mock, dữ liệu đầu vào và trạng thái ban đầu trước khi gọi luồng cần kiểm thử. Hành động: thực hiện kịch bản tương ứng trong test. Kỳ vọng: xác minh giá trị, trạng thái hoặc dữ liệu trả về.
 	@Test
 	void listTags_normalizesSearchAndMapsAggregateRows() {
 		when(ctagRepository.findTagUsage("%java%")).thenReturn(usageRows());
@@ -87,6 +89,7 @@ class CtagServiceTest {
 		assertThat(result).extracting(CtagDTO::communityCount).containsExactly(4L, 2L);
 	}
 
+	// Tình huống: danh sách tags null tìm kiếm queries every tag. Thiết lập: thiết lập mock, dữ liệu đầu vào và trạng thái ban đầu trước khi gọi luồng cần kiểm thử. Hành động: thực hiện kịch bản tương ứng trong test. Kỳ vọng: xác minh tương tác Mockito, giá trị, trạng thái hoặc dữ liệu trả về.
 	@Test
 	void listTags_nullSearchQueriesEveryTag() {
 		when(ctagRepository.findTagUsage("%%")).thenReturn(List.of());
@@ -95,6 +98,7 @@ class CtagServiceTest {
 		verify(ctagRepository).findTagUsage("%%");
 	}
 
+	// Tình huống: danh sách tags collapses whitespace và hyphens trong tìm kiếm. Thiết lập: thiết lập mock, dữ liệu đầu vào và trạng thái ban đầu trước khi gọi luồng cần kiểm thử. Hành động: thực hiện kịch bản tương ứng trong test. Kỳ vọng: xác minh tương tác Mockito.
 	@Test
 	void listTags_collapsesWhitespaceAndHyphensInSearch() {
 		when(ctagRepository.findTagUsage("%spring-boot%")).thenReturn(List.of());
@@ -104,6 +108,7 @@ class CtagServiceTest {
 		verify(ctagRepository).findTagUsage("%spring-boot%");
 	}
 
+	// Tình huống: danh sách tags rỗng tìm kiếm dùng wildcard chỉ. Thiết lập: thiết lập mock, dữ liệu đầu vào và trạng thái ban đầu trước khi gọi luồng cần kiểm thử. Hành động: thực hiện kịch bản tương ứng trong test. Kỳ vọng: xác minh tương tác Mockito.
 	@Test
 	void listTags_blankSearchUsesWildcardOnly() {
 		when(ctagRepository.findTagUsage("%%")).thenReturn(List.of());
@@ -115,6 +120,7 @@ class CtagServiceTest {
 
 	// ---------- listCommunityTags ----------
 
+	// Tình huống: danh sách cộng đồng tags công khai cộng đồng trả về tags. Thiết lập: thiết lập mock, dữ liệu đầu vào và trạng thái ban đầu trước khi gọi luồng cần kiểm thử. Hành động: thực hiện kịch bản tương ứng trong test. Kỳ vọng: xác minh tương tác Mockito, giá trị, trạng thái hoặc dữ liệu trả về.
 	@Test
 	void listCommunityTags_publicCommunityReturnsTags() {
 		givenCurrentUser();
@@ -129,6 +135,7 @@ class CtagServiceTest {
 		verify(userCommunityRepository, never()).findById(any());
 	}
 
+	// Tình huống: danh sách cộng đồng tags thiếu cộng đồng ném không found. Thiết lập: thiết lập mock, dữ liệu đầu vào và trạng thái ban đầu trước khi gọi luồng cần kiểm thử. Hành động: thực hiện kịch bản tương ứng trong test. Kỳ vọng: xác minh ngoại lệ hoặc mã lỗi mong đợi.
 	@Test
 	void listCommunityTags_missingCommunityThrowsNotFound() {
 		givenCurrentUser();
@@ -138,6 +145,7 @@ class CtagServiceTest {
 				ErrorCode.COMMUNITY_NOT_FOUND);
 	}
 
+	// Tình huống: danh sách cộng đồng tags riêng tư cộng đồng không có membership ném không found. Thiết lập: thiết lập mock, dữ liệu đầu vào và trạng thái ban đầu trước khi gọi luồng cần kiểm thử. Hành động: thực hiện kịch bản tương ứng trong test. Kỳ vọng: xác minh ngoại lệ hoặc mã lỗi mong đợi.
 	@Test
 	void listCommunityTags_privateCommunityWithoutMembershipThrowsNotFound() {
 		givenCurrentUser();
@@ -150,6 +158,7 @@ class CtagServiceTest {
 				ErrorCode.COMMUNITY_NOT_FOUND);
 	}
 
+	// Tình huống: danh sách cộng đồng tags riêng tư cộng đồng thành viên sees tags. Thiết lập: thiết lập mock, dữ liệu đầu vào và trạng thái ban đầu trước khi gọi luồng cần kiểm thử. Hành động: thực hiện kịch bản tương ứng trong test. Kỳ vọng: xác minh giá trị, trạng thái hoặc dữ liệu trả về.
 	@Test
 	void listCommunityTags_privateCommunityMemberSeesTags() {
 		givenCurrentUser();
@@ -165,6 +174,7 @@ class CtagServiceTest {
 
 	// ---------- updateCommunityTags ----------
 
+	// Tình huống: cập nhật cộng đồng tags không chủ sở hữu là bị cấm và tags stay untouched. Thiết lập: thiết lập mock, dữ liệu đầu vào và trạng thái ban đầu trước khi gọi luồng cần kiểm thử. Hành động: thực hiện kịch bản tương ứng trong test. Kỳ vọng: xác minh ngoại lệ hoặc mã lỗi mong đợi, tương tác Mockito.
 	@Test
 	void updateCommunityTags_nonOwnerIsForbiddenAndTagsStayUntouched() {
 		givenCurrentUser();
@@ -181,6 +191,7 @@ class CtagServiceTest {
 		verify(ctagRepository, never()).insertIfAbsent(any());
 	}
 
+	// Tình huống: cập nhật cộng đồng tags người dùng không có membership là bị cấm. Thiết lập: thiết lập mock, dữ liệu đầu vào và trạng thái ban đầu trước khi gọi luồng cần kiểm thử. Hành động: thực hiện kịch bản tương ứng trong test. Kỳ vọng: xác minh ngoại lệ hoặc mã lỗi mong đợi, tương tác Mockito.
 	@Test
 	void updateCommunityTags_userWithoutMembershipIsForbidden() {
 		givenCurrentUser();
@@ -197,6 +208,7 @@ class CtagServiceTest {
 		verify(ctagCommunityRepository, never()).deleteByIdCommunityId(any());
 	}
 
+	// Tình huống: cập nhật cộng đồng tags chủ sở hữu normalizes deduplicates và replaces. Thiết lập: thiết lập mock, dữ liệu đầu vào và trạng thái ban đầu trước khi gọi luồng cần kiểm thử. Hành động: thực hiện kịch bản tương ứng trong test. Kỳ vọng: xác minh tương tác Mockito, giá trị, trạng thái hoặc dữ liệu trả về.
 	@Test
 	void updateCommunityTags_ownerNormalizesDeduplicatesAndReplaces() {
 		givenCurrentUser();
@@ -229,6 +241,7 @@ class CtagServiceTest {
 		assertThat(result).extracting(CtagDTO::name).containsExactly("java", "spring-boot");
 	}
 
+	// Tình huống: cập nhật cộng đồng tags null danh sách xóa every tag. Thiết lập: thiết lập mock, dữ liệu đầu vào và trạng thái ban đầu trước khi gọi luồng cần kiểm thử. Hành động: thực hiện kịch bản tương ứng trong test. Kỳ vọng: xác minh tương tác Mockito, giá trị, trạng thái hoặc dữ liệu trả về.
 	@Test
 	void updateCommunityTags_nullListClearsEveryTag() {
 		givenCurrentUser();
@@ -247,6 +260,7 @@ class CtagServiceTest {
 		assertThat(result).isEmpty();
 	}
 
+	// Tình huống: cập nhật cộng đồng tags chỉ rỗng tags xóa every tag. Thiết lập: thiết lập mock, dữ liệu đầu vào và trạng thái ban đầu trước khi gọi luồng cần kiểm thử. Hành động: thực hiện kịch bản tương ứng trong test. Kỳ vọng: xác minh tương tác Mockito.
 	@Test
 	void updateCommunityTags_onlyBlankTagsClearsEveryTag() {
 		givenCurrentUser();
@@ -272,6 +286,7 @@ class CtagServiceTest {
 		return publicCommunity;
 	}
 
+	// Tình huống: replace tags từ chối nhiều hơn hơn năm distinct tags trước deleting. Thiết lập: sử dụng mock, dữ liệu giả và stubbing phù hợp. Hành động: thực hiện kịch bản tương ứng trong test. Kỳ vọng: xác minh ngoại lệ hoặc mã lỗi mong đợi, tương tác Mockito.
 	@Test
 	void replaceTags_rejectsMoreThanFiveDistinctTagsBeforeDeleting() {
 		ownerCommunitySetup();
@@ -285,6 +300,7 @@ class CtagServiceTest {
 		verify(ctagCommunityRepository, never()).deleteByIdCommunityId(any());
 	}
 
+	// Tình huống: replace tags counts duplicates một lần cho the năm tag giới hạn. Thiết lập: thiết lập mock, dữ liệu đầu vào và trạng thái ban đầu trước khi gọi luồng cần kiểm thử. Hành động: thực hiện kịch bản tương ứng trong test. Kỳ vọng: xác minh tương tác Mockito.
 	@Test
 	void replaceTags_countsDuplicatesOnceForTheFiveTagLimit() {
 		ownerCommunitySetup();
@@ -300,6 +316,7 @@ class CtagServiceTest {
 		verify(ctagRepository).insertIfAbsent("e");
 	}
 
+	// Tình huống: replace tags từ chối tag longer hơn fifty characters trước deleting. Thiết lập: sử dụng mock, dữ liệu giả và stubbing phù hợp. Hành động: thực hiện kịch bản tương ứng trong test. Kỳ vọng: xác minh ngoại lệ hoặc mã lỗi mong đợi, tương tác Mockito.
 	@Test
 	void replaceTags_rejectsTagLongerThanFiftyCharactersBeforeDeleting() {
 		ownerCommunitySetup();
@@ -312,6 +329,7 @@ class CtagServiceTest {
 		verify(ctagCommunityRepository, never()).deleteByIdCommunityId(any());
 	}
 
+	// Tình huống: replace tags chấp nhận tag của exactly fifty characters. Thiết lập: thiết lập mock, dữ liệu đầu vào và trạng thái ban đầu trước khi gọi luồng cần kiểm thử. Hành động: thực hiện kịch bản tương ứng trong test. Kỳ vọng: xác minh tương tác Mockito.
 	@Test
 	void replaceTags_acceptsTagOfExactlyFiftyCharacters() {
 		ownerCommunitySetup();

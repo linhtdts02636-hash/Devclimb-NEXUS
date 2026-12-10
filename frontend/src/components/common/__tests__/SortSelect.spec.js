@@ -13,7 +13,9 @@ function mountSelect() {
   return mount(SortSelect, { props: { modelValue: 'members', options: OPTIONS, label: 'Sort' }, attachTo: document.body })
 }
 
+// Nhóm kiểm thử chung: chuẩn bị fixture/mocks cần thiết, thực thi từng kịch bản và đối chiếu kết quả bằng assertion.
 describe('SortSelect', () => {
+  // Thiết lập: chuẩn bị dữ liệu, props và mock phù hợp kịch bản. Hành động: thực thi luồng được mô tả trong body test. Kỳ vọng: các assertion xác nhận kết quả và trạng thái mong đợi.
   it('opens on click and picks an option', async () => {
     const wrapper = mountSelect()
     await wrapper.get('button').trigger('click')
@@ -24,6 +26,7 @@ describe('SortSelect', () => {
     wrapper.unmount()
   })
 
+  // Thiết lập: chuẩn bị dữ liệu, props và mock phù hợp kịch bản. Hành động: thực thi luồng được mô tả trong body test. Kỳ vọng: các assertion xác nhận kết quả và trạng thái mong đợi.
   it('moves with arrows and chooses with Enter', async () => {
     const wrapper = mountSelect()
     await wrapper.get('button').trigger('click')
@@ -34,6 +37,7 @@ describe('SortSelect', () => {
     wrapper.unmount()
   })
 
+  // Thiết lập: chuẩn bị dữ liệu, props và mock phù hợp kịch bản. Hành động: thực thi luồng được mô tả trong body test. Kỳ vọng: các assertion xác nhận kết quả và trạng thái mong đợi.
   it('closes on Tab without blocking the browser focus move', async () => {
     const wrapper = mountSelect()
     await wrapper.get('button').trigger('click')
@@ -45,6 +49,7 @@ describe('SortSelect', () => {
     wrapper.unmount()
   })
 
+  // Thiết lập: chuẩn bị dữ liệu, props và mock phù hợp kịch bản. Hành động: thực thi luồng được mô tả trong body test. Kỳ vọng: các assertion xác nhận kết quả và trạng thái mong đợi.
   it('closes on Escape', async () => {
     const wrapper = mountSelect()
     await wrapper.get('button').trigger('click')

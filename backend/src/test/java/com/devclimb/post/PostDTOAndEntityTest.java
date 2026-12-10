@@ -10,8 +10,10 @@ import com.devclimb.puzzle.Puzzle;
 import com.devclimb.puzzle.PuzzleDifficulty;
 import com.devclimb.user.User;
 
+// Lớp này kiểm thử các kịch bản của bài viết dtoand entity bằng JUnit 5 và Mockito.
 class PostDTOAndEntityTest {
 
+	// Tình huống: bài viết DTO của xử lý null cộng đồng cho bài puzzle discussion. Thiết lập: thiết lập mock, dữ liệu đầu vào và trạng thái ban đầu trước khi gọi luồng cần kiểm thử. Hành động: thực hiện kịch bản tương ứng trong test. Kỳ vọng: xác minh giá trị, trạng thái hoặc dữ liệu trả về.
 	@Test
 	void postDtoOf_handlesNullCommunityForPuzzleDiscussion() {
 		User author = new User("a@devclimb.dev", "Author", "uid-a", "");
@@ -31,6 +33,7 @@ class PostDTOAndEntityTest {
 		assertThat(dto.content()).isEqualTo("Use a hash map");
 	}
 
+	// Tình huống: bài viết DTO của populates mã cộng đồng khi cộng đồng present. Thiết lập: thiết lập mock, dữ liệu đầu vào và trạng thái ban đầu trước khi gọi luồng cần kiểm thử. Hành động: thực hiện kịch bản tương ứng trong test. Kỳ vọng: xác minh giá trị, trạng thái hoặc dữ liệu trả về.
 	@Test
 	void postDtoOf_populatesCommunityIdWhenCommunityPresent() {
 		User author = new User("a@devclimb.dev", "Author", "uid-a", "");

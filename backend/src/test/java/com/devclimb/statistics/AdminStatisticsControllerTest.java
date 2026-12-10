@@ -48,6 +48,7 @@ import com.google.firebase.auth.FirebaseToken;
  * gán luôn chạy trong MockMvc (ApiAuthenticationFilter).
  */
 @WebMvcTest(AdminStatisticsController.class)
+// Lớp này kiểm thử các kịch bản của quản trị thống kê controller bằng JUnit 5 và Mockito.
 class AdminStatisticsControllerTest {
 
 	private static final String TOKEN = "valid-token";
@@ -103,6 +104,7 @@ class AdminStatisticsControllerTest {
 						new SubmissionsDTO(9L, 4L, 0.4444, 3L, trend)));
 	}
 
+	// Tình huống: lấy thống kê trả về the dashboard payload. Thiết lập: thiết lập mock, dữ liệu đầu vào và trạng thái ban đầu trước khi gọi luồng cần kiểm thử. Hành động: thực hiện kịch bản tương ứng trong test. Kỳ vọng: xác minh tương tác Mockito.
 	@Test
 	void getStatistics_returnsTheDashboardPayload() throws Exception {
 		// Giả lập service trả về dashboard統計 -> controller trả 200 và JSON đầy đủ.
@@ -122,6 +124,7 @@ class AdminStatisticsControllerTest {
 		verify(adminStatisticsService).getStatistics(any(), eq(FROM), eq(TO));
 	}
 
+	// Tình huống: lấy thống kê không có date params passes nulls. Thiết lập: thiết lập mock, dữ liệu đầu vào và trạng thái ban đầu trước khi gọi luồng cần kiểm thử. Hành động: thực hiện kịch bản tương ứng trong test. Kỳ vọng: xác minh tương tác Mockito.
 	@Test
 	void getStatistics_withoutDateParamsPassesNulls() throws Exception {
 		// Không gửi tham số from/to -> service nhận null, vẫn trả 200.
@@ -133,6 +136,7 @@ class AdminStatisticsControllerTest {
 		verify(adminStatisticsService).getStatistics(any(), eq(null), eq(null));
 	}
 
+	// Tình huống: lấy thống kê không quản trị trả về bị cấm. Thiết lập: thiết lập mock, dữ liệu đầu vào và trạng thái ban đầu trước khi gọi luồng cần kiểm thử. Hành động: thực hiện kịch bản tương ứng trong test. Kỳ vọng: xác minh hành vi mong đợi của test.
 	@Test
 	void getStatistics_nonAdminReturnsForbidden() throws Exception {
 		// Người dùng không phải admin -> service ném ADMIN_ACCESS_DENIED
@@ -145,6 +149,7 @@ class AdminStatisticsControllerTest {
 				.andExpect(jsonPath("$.code").value("ADMIN_ACCESS_DENIED"));
 	}
 
+	// Tình huống: lấy thống kê bad date format trả về bad yêu cầu. Thiết lập: thiết lập mock, dữ liệu đầu vào và trạng thái ban đầu trước khi gọi luồng cần kiểm thử. Hành động: thực hiện kịch bản tương ứng trong test. Kỳ vọng: xác minh hành vi mong đợi của test.
 	@Test
 	void getStatistics_badDateFormatReturnsBadRequest() throws Exception {
 		// Gửi ngày sai định dạng ("2026-13-99") -> service ném INVALID_REQUEST
@@ -160,6 +165,7 @@ class AdminStatisticsControllerTest {
 				.andExpect(jsonPath("$.code").value("INVALID_REQUEST"));
 	}
 
+	// Tình huống: không có token trả về chưa xác thực và never calls the dịch vụ. Thiết lập: sử dụng mock, dữ liệu giả và stubbing phù hợp. Hành động: thực hiện kịch bản tương ứng trong test. Kỳ vọng: xác minh tương tác Mockito.
 	@Test
 	void withoutToken_returnsUnauthorizedAndNeverCallsTheService() throws Exception {
 		// Không gửi Bearer token -> filter trả 401 MISSING_TOKEN, service không được gọi.

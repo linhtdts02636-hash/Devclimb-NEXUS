@@ -11,11 +11,13 @@ const mocks = vi.hoisted(() => ({
   submitSolution: vi.fn(),
 }))
 
+// Mục mock thay thế dependency chia sẻ, ổn định dữ liệu/API cho từng kịch bản.
 vi.mock('vue-router', () => ({
   useRoute: () => mocks.route,
   useRouter: () => ({ push: mocks.push }),
 }))
 
+// Mục mock thay thế dependency chia sẻ, ổn định dữ liệu/API cho từng kịch bản.
 vi.mock('../../../stores/authStore', () => ({
   useAuthStore: () => ({
     get status() {
@@ -25,6 +27,7 @@ vi.mock('../../../stores/authStore', () => ({
   }),
 }))
 
+// Mục mock thay thế dependency chia sẻ, ổn định dữ liệu/API cho từng kịch bản.
 vi.mock('../submissionApi', () => ({
   submitSolution: mocks.submitSolution,
 }))
@@ -46,7 +49,9 @@ function mountComposable({ code = 'print(1)', languageId = 1 } = {}) {
   return state
 }
 
+// Nhóm kiểm thử chung: chuẩn bị fixture/mocks cần thiết, thực thi từng kịch bản và đối chiếu kết quả bằng assertion.
 describe('usePuzzleSubmission', () => {
+  // Thiết lập chung chạy trước các test: khởi tạo mock, dữ liệu và trạng thái để mỗi kịch bản bắt đầu ở điều kiện nhất quán.
   beforeEach(() => {
     vi.clearAllMocks()
     mocks.route.params.id = '42'
@@ -54,6 +59,7 @@ describe('usePuzzleSubmission', () => {
     mocks.initialize.mockResolvedValue()
   })
 
+  // Thiết lập: chuẩn bị dữ liệu, props và mock phù hợp kịch bản. Hành động: thực thi luồng được mô tả trong body test. Kỳ vọng: các assertion xác nhận kết quả và trạng thái mong đợi.
   it('chấm bài ACCEPTED và định dạng thời gian, bộ nhớ, testRows', async () => {
     mocks.submitSolution.mockResolvedValue({
       passed: true,
@@ -80,6 +86,7 @@ describe('usePuzzleSubmission', () => {
     expect(state.testRows.value[0].timeLabel).toBe('5.0 ms')
   })
 
+  // Thiết lập: chuẩn bị dữ liệu, props và mock phù hợp kịch bản. Hành động: thực thi luồng được mô tả trong body test. Kỳ vọng: các assertion xác nhận kết quả và trạng thái mong đợi.
   it('hiển thị chi tiết testcase lỗi và compileOutput khi bài không đạt', async () => {
     mocks.submitSolution.mockResolvedValue({
       passed: false,
@@ -102,6 +109,7 @@ describe('usePuzzleSubmission', () => {
     expect(state.resultDetails.value).toContain('Compiler output:\nwarning: unused')
   })
 
+  // Thiết lập: chuẩn bị dữ liệu, props và mock phù hợp kịch bản. Hành động: thực thi luồng được mô tả trong body test. Kỳ vọng: các assertion xác nhận kết quả và trạng thái mong đợi.
   it('chặn gửi khi thiếu puzzleId hoặc languageId và chuyển /login khi gặp 401', async () => {
     mocks.route.params.id = 'invalid'
     const badPuzzle = mountComposable()

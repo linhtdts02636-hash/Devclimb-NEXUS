@@ -40,6 +40,7 @@ import com.devclimb.role.RoleService;
 import com.devclimb.upload.AttachmentCleanupService;
 
 @ExtendWith(MockitoExtension.class)
+// Lớp này kiểm thử các kịch bản của cấm dịch vụ bằng JUnit 5 và Mockito.
 class BanServiceTest {
 
 	private static final int ACTOR_ID = 1;
@@ -74,6 +75,7 @@ class BanServiceTest {
 				.thenReturn(Optional.of(community(COMMUNITY_ID, COMMUNITY_NAME, true, 3)));
 	}
 
+	// Tình huống: cấm đánh dấu thành viên as bị cấm và xoá their vai trò. Thiết lập: thiết lập mock, dữ liệu đầu vào và trạng thái ban đầu trước khi gọi luồng cần kiểm thử. Hành động: thực hiện kịch bản tương ứng trong test. Kỳ vọng: xác minh tương tác Mockito, giá trị, trạng thái hoặc dữ liệu trả về.
 	@Test
 	void banMarksMemberAsBannedAndRemovesTheirRoles() {
 		UserCommunity target = membership(TARGET_ID, COMMUNITY_ID, false);
@@ -91,6 +93,7 @@ class BanServiceTest {
 		order.verify(postRepository).deleteByAuthorInCommunity(TARGET_ID, COMMUNITY_ID);
 	}
 
+	// Tình huống: cấm không có quyền hoặc đối với được bảo vệ đối tượng thay đổi nothing. Thiết lập: thiết lập mock, dữ liệu đầu vào và trạng thái ban đầu trước khi gọi luồng cần kiểm thử. Hành động: thực hiện kịch bản tương ứng trong test. Kỳ vọng: xác minh ngoại lệ hoặc mã lỗi mong đợi, tương tác Mockito.
 	@Test
 	void banWithoutPermissionOrAgainstProtectedTargetChangesNothing() {
 		when(communityAccessService.requireModerationOver(ACTOR_ID, COMMUNITY_ID, TARGET_ID,
@@ -103,6 +106,7 @@ class BanServiceTest {
 		verify(attachmentCleanupService, never()).removeFilesOfAuthorInCommunity(any(), any());
 	}
 
+	// Tình huống: cấm thành viên used bằng cấm tự động thiết lập cờ và xóa vai trò. Thiết lập: sử dụng mock, dữ liệu giả và stubbing phù hợp. Hành động: thực hiện kịch bản tương ứng trong test. Kỳ vọng: xác minh tương tác Mockito, giá trị, trạng thái hoặc dữ liệu trả về.
 	@Test
 	void banMemberUsedByAutomaticBanSetsFlagsAndClearsRoles() {
 		UserCommunity target = membership(TARGET_ID, COMMUNITY_ID, false);
@@ -116,6 +120,7 @@ class BanServiceTest {
 		verify(postRepository).deleteByAuthorInCommunity(TARGET_ID, COMMUNITY_ID);
 	}
 
+	// Tình huống: bỏ cấm xóa the cấm but không thực hiện khôi phục membership. Thiết lập: thiết lập mock, dữ liệu đầu vào và trạng thái ban đầu trước khi gọi luồng cần kiểm thử. Hành động: thực hiện kịch bản tương ứng trong test. Kỳ vọng: xác minh tương tác Mockito, giá trị, trạng thái hoặc dữ liệu trả về.
 	@Test
 	void unbanClearsTheBanButDoesNotRestoreMembership() {
 		UserCommunity target = membership(TARGET_ID, COMMUNITY_ID, false);
@@ -131,6 +136,7 @@ class BanServiceTest {
 		verify(userCommunityRepository).save(target);
 	}
 
+	// Tình huống: bỏ cấm của someone who là không bị cấm bị từ chối. Thiết lập: thiết lập mock, dữ liệu đầu vào và trạng thái ban đầu trước khi gọi luồng cần kiểm thử. Hành động: thực hiện kịch bản tương ứng trong test. Kỳ vọng: xác minh ngoại lệ hoặc mã lỗi mong đợi, tương tác Mockito.
 	@Test
 	void unbanOfSomeoneWhoIsNotBannedIsRejected() {
 		UserCommunity target = membership(TARGET_ID, COMMUNITY_ID, false);
@@ -141,6 +147,7 @@ class BanServiceTest {
 		verify(userCommunityRepository, never()).save(any());
 	}
 
+	// Tình huống: bỏ cấm của không xác định người dùng bị từ chối. Thiết lập: thiết lập mock, dữ liệu đầu vào và trạng thái ban đầu trước khi gọi luồng cần kiểm thử. Hành động: thực hiện kịch bản tương ứng trong test. Kỳ vọng: xác minh ngoại lệ hoặc mã lỗi mong đợi.
 	@Test
 	void unbanOfUnknownUserIsRejected() {
 		when(userCommunityRepository.findById(new UserCommunityId(TARGET_ID, COMMUNITY_ID)))
@@ -149,6 +156,7 @@ class BanServiceTest {
 		assertErrorCode(() -> banService.unban(firebaseUser(), COMMUNITY_NAME, TARGET_ID), ErrorCode.MEMBER_NOT_BANNED);
 	}
 
+	// Tình huống: bỏ cấm không có quyền bị từ chối. Thiết lập: thiết lập mock, dữ liệu đầu vào và trạng thái ban đầu trước khi gọi luồng cần kiểm thử. Hành động: thực hiện kịch bản tương ứng trong test. Kỳ vọng: xác minh ngoại lệ hoặc mã lỗi mong đợi, tương tác Mockito.
 	@Test
 	void unbanWithoutPermissionIsRejected() {
 		doThrow(new ApiException(ErrorCode.PERMISSION_DENIED)).when(communityAccessService)
@@ -158,6 +166,7 @@ class BanServiceTest {
 		verify(userCommunityRepository, never()).save(any());
 	}
 
+	// Tình huống: bị cấm danh sách needs cấm quyền. Thiết lập: thiết lập mock, dữ liệu đầu vào và trạng thái ban đầu trước khi gọi luồng cần kiểm thử. Hành động: thực hiện kịch bản tương ứng trong test. Kỳ vọng: xác minh tương tác Mockito, giá trị, trạng thái hoặc dữ liệu trả về.
 	@Test
 	void bannedListNeedsBanPermission() {
 		List<BannedMemberDTO> banned = List.of(new BannedMemberDTO(TARGET_ID, "user2", null));
@@ -169,6 +178,7 @@ class BanServiceTest {
 		assertThat(result).isEqualTo(banned);
 	}
 
+	// Tình huống: bị cấm danh sách không có quyền bị từ chối. Thiết lập: thiết lập mock, dữ liệu đầu vào và trạng thái ban đầu trước khi gọi luồng cần kiểm thử. Hành động: thực hiện kịch bản tương ứng trong test. Kỳ vọng: xác minh ngoại lệ hoặc mã lỗi mong đợi, tương tác Mockito.
 	@Test
 	void bannedListWithoutPermissionIsRejected() {
 		doThrow(new ApiException(ErrorCode.PERMISSION_DENIED)).when(communityAccessService)

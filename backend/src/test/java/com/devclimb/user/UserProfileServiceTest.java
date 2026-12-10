@@ -29,6 +29,7 @@ import com.devclimb.submission.SubmissionRepository;
 import com.devclimb.upload.ImageUploadService;
 
 @ExtendWith(MockitoExtension.class)
+// Lớp này kiểm thử các kịch bản của người dùng hồ sơ dịch vụ bằng JUnit 5 và Mockito.
 class UserProfileServiceTest {
 
 	@Mock
@@ -57,6 +58,7 @@ class UserProfileServiceTest {
 	@InjectMocks
 	private UserProfileService userProfileService;
 
+	// Tình huống: lấy hồ sơ trả về hồ sơ hoặc ném lỗi hồ sơ không found. Thiết lập: thiết lập mock, dữ liệu đầu vào và trạng thái ban đầu trước khi gọi luồng cần kiểm thử. Hành động: thực hiện kịch bản tương ứng trong test. Kỳ vọng: xác minh ngoại lệ hoặc mã lỗi mong đợi, giá trị, trạng thái hoặc dữ liệu trả về.
 	@Test
 	void getProfile_returnsProfileOrThrowsProfileNotFound() {
 		User target = user(8);
@@ -70,6 +72,7 @@ class UserProfileServiceTest {
 		assertErrorCode(() -> userProfileService.getProfile(99), ErrorCode.PROFILE_NOT_FOUND);
 	}
 
+	// Tình huống: cập nhật my hồ sơ từ chối rỗng tên và keeps unchanged bên ngoài ảnh đại diện. Thiết lập: thiết lập mock, dữ liệu đầu vào và trạng thái ban đầu trước khi gọi luồng cần kiểm thử. Hành động: thực hiện kịch bản tương ứng trong test. Kỳ vọng: xác minh ngoại lệ hoặc mã lỗi mong đợi, tương tác Mockito, giá trị, trạng thái hoặc dữ liệu trả về.
 	@Test
 	void updateMyProfile_rejectsBlankNameAndKeepsUnchangedExternalAvatar() {
 		User current = user(8);

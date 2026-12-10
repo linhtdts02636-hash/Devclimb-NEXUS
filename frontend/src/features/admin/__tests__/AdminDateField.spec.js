@@ -30,6 +30,7 @@ afterEach(() => {
   wrapper = null
 })
 
+// Nhóm kiểm thử chung: chuẩn bị fixture/mocks cần thiết, thực thi từng kịch bản và đối chiếu kết quả bằng assertion.
 describe('AdminDateField', () => {
   // Ngày hiển thị luôn theo tiếng Anh, không phụ thuộc locale của trình duyệt.
   it('shows the selected date in English', () => {

@@ -39,6 +39,7 @@ function mountReaction(overrides = {}) {
   })
 }
 
+// Thiết lập chung chạy trước các test: khởi tạo mock, dữ liệu và trạng thái để mỗi kịch bản bắt đầu ở điều kiện nhất quán.
 beforeEach(() => {
   vi.clearAllMocks() // Xóa lần gọi mock giữa các test.
   vi.useFakeTimers() // Dùng bộ đếm thời gian giả để kiểm soát SEND_DELAY_MS (300ms).
@@ -49,6 +50,7 @@ afterEach(() => {
   vi.useRealTimers() // Trở lại bộ đếm thời gian thật sau mỗi test.
 })
 
+// Nhóm kiểm thử chung: chuẩn bị fixture/mocks cần thiết, thực thi từng kịch bản và đối chiếu kết quả bằng assertion.
 describe('Reaction', () => {
   // Kiểm tra render ban đầu: số up/down, trạng thái active, không có lỗi.
   it('hiển thị số up/down và trạng thái active đúng', () => {

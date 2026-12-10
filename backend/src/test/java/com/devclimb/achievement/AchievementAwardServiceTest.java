@@ -21,6 +21,7 @@ import com.devclimb.contest.PuzzleContestRepository;
 import com.devclimb.contest.UserContestRepository;
 
 @ExtendWith(MockitoExtension.class)
+// Lớp này kiểm thử các kịch bản của thành tích trao dịch vụ bằng JUnit 5 và Mockito.
 class AchievementAwardServiceTest {
 
 	@Mock
@@ -40,6 +41,7 @@ class AchievementAwardServiceTest {
 				puzzleContestRepository);
 	}
 
+	// Tình huống: trao nếu eligible bỏ qua khi người dùng có không joined cuộc thi. Thiết lập: thiết lập mock, dữ liệu đầu vào và trạng thái ban đầu trước khi gọi luồng cần kiểm thử. Hành động: thực hiện kịch bản tương ứng trong test. Kỳ vọng: xác minh tương tác Mockito.
 	@Test
 	void awardIfEligible_skipsWhenUserHasNotJoinedContest() {
 		when(userContestRepository.existsByIdUserIdAndIdContestId(10, 5)).thenReturn(false);
@@ -49,6 +51,7 @@ class AchievementAwardServiceTest {
 		verifyNoInteractions(achievementRepository, puzzleContestRepository);
 	}
 
+	// Tình huống: trao nếu eligible bỏ qua khi score below max. Thiết lập: thiết lập mock, dữ liệu đầu vào và trạng thái ban đầu trước khi gọi luồng cần kiểm thử. Hành động: thực hiện kịch bản tương ứng trong test. Kỳ vọng: xác minh tương tác Mockito.
 	@Test
 	void awardIfEligible_skipsWhenScoreBelowMax() {
 		Achievement achievement = new Achievement(5, "Champion", "Reach max score", null);
@@ -64,6 +67,7 @@ class AchievementAwardServiceTest {
 		verify(achievementRepository, never()).awardToUser(10, 99);
 	}
 
+	// Tình huống: trao nếu eligible awards khi joined và score reaches max. Thiết lập: thiết lập mock, dữ liệu đầu vào và trạng thái ban đầu trước khi gọi luồng cần kiểm thử. Hành động: thực hiện kịch bản tương ứng trong test. Kỳ vọng: xác minh tương tác Mockito.
 	@Test
 	void awardIfEligible_awardsWhenJoinedAndScoreReachesMax() {
 		Achievement achievement = new Achievement(5, "Champion", "Reach max score", null);
@@ -79,6 +83,7 @@ class AchievementAwardServiceTest {
 		verify(achievementRepository).awardToUser(10, 99);
 	}
 
+	// Tình huống: trao cho bài puzzle bài nộp kiểm tra joined đang hoạt động contests. Thiết lập: thiết lập mock, dữ liệu đầu vào và trạng thái ban đầu trước khi gọi luồng cần kiểm thử. Hành động: thực hiện kịch bản tương ứng trong test. Kỳ vọng: xác minh tương tác Mockito.
 	@Test
 	void awardForPuzzleSubmission_checksJoinedActiveContests() {
 		Achievement achievement = new Achievement(5, "Champion", "Reach max score", null);

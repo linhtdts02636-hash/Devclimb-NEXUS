@@ -32,6 +32,7 @@ import com.devclimb.submission.SubmissionWrapper;
 import tools.jackson.databind.ObjectMapper;
 
 @ExtendWith(MockitoExtension.class)
+// Lớp này kiểm thử các kịch bản của hàm header validator bằng JUnit 5 và Mockito.
 class FunctionHeaderValidatorTest {
 
 	private static final ObjectMapper JSON = new ObjectMapper();
@@ -48,6 +49,7 @@ class FunctionHeaderValidatorTest {
 		return Base64.getEncoder().encodeToString(value.getBytes(StandardCharsets.UTF_8));
 	}
 
+	// Tình huống: xác thực builds probe cho python java và js và passes khi compiled. Thiết lập: sử dụng mock, dữ liệu giả và stubbing phù hợp. Hành động: thực hiện kịch bản tương ứng trong test. Kỳ vọng: xác minh hành vi mong đợi của test.
 	@Test
 	void validate_buildsProbeForPythonJavaAndJsAndPassesWhenCompiled() throws Exception {
 		when(submissionWrapper.wrap(anyString(), anyInt(), anyString())).thenReturn("wrapped");
@@ -71,6 +73,7 @@ class FunctionHeaderValidatorTest {
 		assertThat(probes.get(2)).endsWith("}");
 	}
 
+	// Tình huống: xác thực ném compile lỗi trên status6 hoặc syntax pattern. Thiết lập: thiết lập mock, dữ liệu đầu vào và trạng thái ban đầu trước khi gọi luồng cần kiểm thử. Hành động: thực hiện kịch bản tương ứng trong test. Kỳ vọng: xác minh ngoại lệ hoặc mã lỗi mong đợi.
 	@Test
 	void validate_throwsCompileErrorOnStatus6OrSyntaxPattern() throws Exception {
 		when(submissionWrapper.wrap(anyString(), anyInt(), anyString())).thenReturn("wrapped");
@@ -88,6 +91,7 @@ class FunctionHeaderValidatorTest {
 				ErrorCode.FUNCTION_HEADER_COMPILE_ERROR);
 	}
 
+	// Tình huống: xác thực maps Judge0 timeout và unavailable. Thiết lập: thiết lập mock, dữ liệu đầu vào và trạng thái ban đầu trước khi gọi luồng cần kiểm thử. Hành động: thực hiện kịch bản tương ứng trong test. Kỳ vọng: xác minh ngoại lệ hoặc mã lỗi mong đợi.
 	@Test
 	void validate_mapsJudge0TimeoutAndUnavailable() {
 		when(submissionWrapper.wrap(anyString(), anyInt(), anyString())).thenReturn("wrapped");

@@ -10,7 +10,9 @@ import {
   writePreferredLanguage,
 } from '../useCodeDraft'
 
+// Nhóm kiểm thử chung: chuẩn bị fixture/mocks cần thiết, thực thi từng kịch bản và đối chiếu kết quả bằng assertion.
 describe('useCodeDraft', () => {
+  // Thiết lập chung chạy trước các test: khởi tạo mock, dữ liệu và trạng thái để mỗi kịch bản bắt đầu ở điều kiện nhất quán.
   beforeEach(() => {
     window.localStorage.clear()
     vi.useFakeTimers()
@@ -20,6 +22,7 @@ describe('useCodeDraft', () => {
     vi.useRealTimers()
   })
 
+  // Thiết lập: chuẩn bị dữ liệu, props và mock phù hợp kịch bản. Hành động: thực thi luồng được mô tả trong body test. Kỳ vọng: các assertion xác nhận kết quả và trạng thái mong đợi.
   it('isolates drafts by userId, puzzleId, and languageId', () => {
     writeCodeDraft(1, 10, 'python', 'print(1)')
     writeCodeDraft(2, 10, 'python', 'print(2)')
@@ -34,6 +37,7 @@ describe('useCodeDraft', () => {
     expect(readCodeDraft(2, 10, 'python')).toBe('print(2)')
   })
 
+  // Thiết lập: chuẩn bị dữ liệu, props và mock phù hợp kịch bản. Hành động: thực thi luồng được mô tả trong body test. Kỳ vọng: các assertion xác nhận kết quả và trạng thái mong đợi.
   it('debounces saves, skips saves inside runWithoutSave, and restores preferred language', () => {
     let api
     const Host = defineComponent({

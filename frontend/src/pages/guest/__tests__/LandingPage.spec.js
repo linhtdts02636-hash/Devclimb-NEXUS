@@ -10,6 +10,7 @@ const mocks = vi.hoisted(() => ({
   gsapSet: vi.fn(),
 }))
 
+// Mục mock thay thế dependency chia sẻ, ổn định dữ liệu/API cho từng kịch bản.
 vi.mock('gsap', () => ({
   gsap: {
     to: mocks.gsapTo,
@@ -17,6 +18,7 @@ vi.mock('gsap', () => ({
   },
 }))
 
+// Mục mock thay thế dependency chia sẻ, ổn định dữ liệu/API cho từng kịch bản.
 vi.mock('../landingAnimations', () => ({
   mountLandingAnimations: mocks.mountLandingAnimations,
 }))
@@ -24,7 +26,9 @@ vi.mock('../landingAnimations', () => ({
 import LandingPage from '../LandingPage.vue'
 import { useAuthStore } from '../../../stores/authStore'
 
+// Nhóm kiểm thử chung: chuẩn bị fixture/mocks cần thiết, thực thi từng kịch bản và đối chiếu kết quả bằng assertion.
 describe('LandingPage', () => {
+  // Thiết lập chung chạy trước các test: khởi tạo mock, dữ liệu và trạng thái để mỗi kịch bản bắt đầu ở điều kiện nhất quán.
   beforeEach(() => {
     vi.clearAllMocks()
     vi.useFakeTimers()
@@ -55,6 +59,7 @@ describe('LandingPage', () => {
     },
   }
 
+  // Thiết lập: chuẩn bị dữ liệu, props và mock phù hợp kịch bản. Hành động: thực thi luồng được mô tả trong body test. Kỳ vọng: các assertion xác nhận kết quả và trạng thái mong đợi.
   it('hiển thị 6 mục landing, FAQ, nội dung cộng đồng và không có nút điều khiển carousel', () => {
     const authStore = useAuthStore()
     authStore.initialize = vi.fn()
@@ -90,6 +95,7 @@ describe('LandingPage', () => {
     expect(wrapper.find('#ready a.btn:not(.p)').attributes('href')).toBe('/communities')
   })
 
+  // Thiết lập: chuẩn bị dữ liệu, props và mock phù hợp kịch bản. Hành động: thực thi luồng được mô tả trong body test. Kỳ vọng: các assertion xác nhận kết quả và trạng thái mong đợi.
   it('tự động trượt carousel bằng GSAP và đặt lại khi hết một vòng', async () => {
     const authStore = useAuthStore()
     authStore.initialize = vi.fn()
@@ -120,6 +126,7 @@ describe('LandingPage', () => {
     expect(mocks.gsapSet).toHaveBeenCalledWith(contestTrack, { xPercent: 0 })
   })
 
+  // Thiết lập: chuẩn bị dữ liệu, props và mock phù hợp kịch bản. Hành động: thực thi luồng được mô tả trong body test. Kỳ vọng: các assertion xác nhận kết quả và trạng thái mong đợi.
   it('hiển thị UserNavbar khi đã đăng nhập và dọn animation khi unmount', () => {
     const authStore = useAuthStore()
     authStore.initialize = vi.fn()

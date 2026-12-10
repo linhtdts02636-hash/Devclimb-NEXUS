@@ -2,7 +2,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { useHomeFeed } from '../useHomeFeed'
 
+// Nhóm kiểm thử chung: chuẩn bị fixture/mocks cần thiết, thực thi từng kịch bản và đối chiếu kết quả bằng assertion.
 describe('useHomeFeed', () => {
+  // Thiết lập chung chạy trước các test: khởi tạo mock, dữ liệu và trạng thái để mỗi kịch bản bắt đầu ở điều kiện nhất quán.
   beforeEach(() => {
     localStorage.clear()
     vi.useFakeTimers()
@@ -12,6 +14,7 @@ describe('useHomeFeed', () => {
     vi.useRealTimers()
   })
 
+  // Thiết lập: chuẩn bị dữ liệu, props và mock phù hợp kịch bản. Hành động: thực thi luồng được mô tả trong body test. Kỳ vọng: các assertion xác nhận kết quả và trạng thái mong đợi.
   it('khởi tạo mặc định ở chế độ new user và lọc theo cold-start rank', () => {
     const feed = useHomeFeed()
     expect(feed.mode.value).toBe('new')
@@ -19,6 +22,7 @@ describe('useHomeFeed', () => {
     expect(feed.visibleItems.value.map((i) => i.id)).toEqual(['p4', 'p5', 's4', 'c1'])
   })
 
+  // Thiết lập: chuẩn bị dữ liệu, props và mock phù hợp kịch bản. Hành động: thực thi luồng được mô tả trong body test. Kỳ vọng: các assertion xác nhận kết quả và trạng thái mong đợi.
   it('chuyển sang chế độ returning, lọc tab và tải thêm mục feed', () => {
     const feed = useHomeFeed({ initialMode: 'returning' })
     expect(feed.mode.value).toBe('returning')
@@ -36,6 +40,7 @@ describe('useHomeFeed', () => {
     expect(feed.visibleItems.value.every((item) => item.type === 'puzzle')).toBe(true)
   })
 
+  // Thiết lập: chuẩn bị dữ liệu, props và mock phù hợp kịch bản. Hành động: thực thi luồng được mô tả trong body test. Kỳ vọng: các assertion xác nhận kết quả và trạng thái mong đợi.
   it('hỗ trợ ẩn thẻ kèm hoàn tác (Undo), lưu, thích, đăng ký và Why this?', () => {
     const onNotify = vi.fn()
     const feed = useHomeFeed({ initialMode: 'returning', onNotify })
@@ -60,6 +65,7 @@ describe('useHomeFeed', () => {
     expect(feed.hiddenItems.p1).toBeUndefined()
   })
 
+  // Thiết lập: chuẩn bị dữ liệu, props và mock phù hợp kịch bản. Hành động: thực thi luồng được mô tả trong body test. Kỳ vọng: các assertion xác nhận kết quả và trạng thái mong đợi.
   it('quản lý tiến trình onboarding và lưu vào localStorage', () => {
     const feed = useHomeFeed({ initialMode: 'new' })
 

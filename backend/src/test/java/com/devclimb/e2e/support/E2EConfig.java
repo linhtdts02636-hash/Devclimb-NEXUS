@@ -33,11 +33,15 @@ public final class E2EConfig {
 	public static final String ADMIN_EMAIL = env("E2E_ADMIN_EMAIL", null);
 	public static final String ADMIN_PASSWORD = env("E2E_ADMIN_PASSWORD", null);
 
-	// Chống khởi tạo thể hiện của class tiện ích.
+	// Chống khởi tạo thể hiện của class tiện ích: mọi cấu hình và helper đều dùng qua static API.
 	private E2EConfig() {
 	}
 
-	// Đọc biến môi trường, trả về giá trị mặc định nếu không có.
+	/**
+	 * Tiền đề: ứng dụng đọc cấu hình qua process environment thay vì tài khoản hard-code.
+	 * Thao tác: lấy biến name; chuỗi rỗng/whitespace cũng được coi là thiếu.
+	 * Kết quả: trả về fallback khi biến không có hoặc rỗng; ngược lại giữ nguyên giá trị environment.
+	 */
 	private static String env(String name, String fallback) {
 		String value = System.getenv(name);
 		return value != null && !value.isBlank() ? value : fallback;

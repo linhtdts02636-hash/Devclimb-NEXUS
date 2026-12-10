@@ -35,6 +35,7 @@ import com.devclimb.upload.ImageUploadService;
 import com.devclimb.user.User;
 
 @ExtendWith(MockitoExtension.class)
+// Lớp này kiểm thử các kịch bản của cuộc thi dịch vụ danh sách bằng JUnit 5 và Mockito.
 class ContestServiceListTest {
 
 	@Mock
@@ -82,6 +83,7 @@ class ContestServiceListTest {
 				org.mockito.Mockito.mock(com.devclimb.notification.NotificationPublisher.class));
 	}
 
+	// Tình huống: danh sách contests clamps trang và kích thước và enriches counts. Thiết lập: thiết lập mock, dữ liệu đầu vào và trạng thái ban đầu trước khi gọi luồng cần kiểm thử. Hành động: thực hiện kịch bản tương ứng trong test. Kỳ vọng: xác minh tương tác Mockito, giá trị, trạng thái hoặc dữ liệu trả về.
 	@Test
 	void listContests_clampsPageAndSize_andEnrichesCounts() {
 		Community community = new Community("algo-club", "shoutout", true, "", "");
@@ -106,6 +108,7 @@ class ContestServiceListTest {
 		assertThat(result.contests().get(0).puzzleCount()).isEqualTo(4L);
 	}
 
+	// Tình huống: danh sách contests lọc bằng mã cộng đồng khi provided. Thiết lập: thiết lập mock, dữ liệu đầu vào và trạng thái ban đầu trước khi gọi luồng cần kiểm thử. Hành động: thực hiện kịch bản tương ứng trong test. Kỳ vọng: xác minh tương tác Mockito, giá trị, trạng thái hoặc dữ liệu trả về.
 	@Test
 	void listContests_filtersByCommunityId_whenProvided() {
 		when(contestRepository.findPageByCommunityIdOrdered(eq(10), any(PageRequest.class)))
@@ -118,6 +121,7 @@ class ContestServiceListTest {
 		assertThat(result.hasMore()).isFalse();
 	}
 
+	// Tình huống: danh sách contests searches bằng escaped title khi truy vấn given. Thiết lập: thiết lập mock, dữ liệu đầu vào và trạng thái ban đầu trước khi gọi luồng cần kiểm thử. Hành động: thực hiện kịch bản tương ứng trong test. Kỳ vọng: xác minh tương tác Mockito, giá trị, trạng thái hoặc dữ liệu trả về.
 	@Test
 	void listContests_searchesByEscapedTitle_whenQueryGiven() {
 		PageRequest expectedPageable = PageRequest.of(0, 6);
@@ -130,6 +134,7 @@ class ContestServiceListTest {
 		assertThat(result.contests()).isEmpty();
 	}
 
+	// Tình huống: lấy cuộc thi đánh dấu thành tích earned khi người dùng có earned it. Thiết lập: thiết lập mock, dữ liệu đầu vào và trạng thái ban đầu trước khi gọi luồng cần kiểm thử. Hành động: thực hiện kịch bản tương ứng trong test. Kỳ vọng: xác minh giá trị, trạng thái hoặc dữ liệu trả về.
 	@Test
 	void getContest_marksAchievementEarned_whenUserHasEarnedIt() {
 		Community community = new Community("algo-club", "shoutout", true, "", "");
@@ -155,6 +160,7 @@ class ContestServiceListTest {
 		assertThat(result.achievement().earned()).isTrue();
 	}
 
+	// Tình huống: lấy cuộc thi đánh dấu thành tích không earned khi vô danh. Thiết lập: thiết lập mock, dữ liệu đầu vào và trạng thái ban đầu trước khi gọi luồng cần kiểm thử. Hành động: thực hiện kịch bản tương ứng trong test. Kỳ vọng: xác minh giá trị, trạng thái hoặc dữ liệu trả về.
 	@Test
 	void getContest_marksAchievementNotEarned_whenAnonymous() {
 		Community community = new Community("algo-club", "shoutout", true, "", "");
@@ -175,6 +181,7 @@ class ContestServiceListTest {
 		assertThat(result.achievement().earned()).isFalse();
 	}
 
+	// Tình huống: xoá cuộc thi kiểm tra quyền xoá achievements và xoá cuộc thi. Thiết lập: thiết lập mock, dữ liệu đầu vào và trạng thái ban đầu trước khi gọi luồng cần kiểm thử. Hành động: thực hiện kịch bản tương ứng trong test. Kỳ vọng: xác minh tương tác Mockito.
 	@Test
 	void deleteContest_checksPermissionDeletesAchievementsAndDeletesContest() {
 		Community community = new Community("algo-club", "shoutout", true, "", "");

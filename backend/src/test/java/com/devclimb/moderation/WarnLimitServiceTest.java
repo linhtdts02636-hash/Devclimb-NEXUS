@@ -39,6 +39,7 @@ import com.devclimb.user.User;
 import com.devclimb.user.UserRepository;
 
 @ExtendWith(MockitoExtension.class)
+// Lớp này kiểm thử các kịch bản của cảnh báo giới hạn dịch vụ bằng JUnit 5 và Mockito.
 class WarnLimitServiceTest {
 
 	private static final Instant NOW = Instant.parse("2026-01-01T00:00:00Z");
@@ -113,6 +114,7 @@ class WarnLimitServiceTest {
 		return warns.stream().map(CommunityWarn::getId).toList();
 	}
 
+	// Tình huống: xem trước liệt kê chỉ thành viên có nhiều hơn cảnh báo còn hiệu lực hơn the giới hạn mới. Thiết lập: thiết lập mock, dữ liệu đầu vào và trạng thái ban đầu trước khi gọi luồng cần kiểm thử. Hành động: thực hiện kịch bản tương ứng trong test. Kỳ vọng: xác minh giá trị, trạng thái hoặc dữ liệu trả về.
 	@Test
 	void previewListsOnlyMembersWithMoreActiveWarnsThanTheNewLimit() {
 		givenCurrentMember(FIRST_MEMBER_ID);
@@ -128,6 +130,7 @@ class WarnLimitServiceTest {
 		assertThat(result.get(0).warnings().get(0).content()).isEqualTo("reason 0");
 	}
 
+	// Tình huống: xem trước là rỗng khi không ai là trên the giới hạn mới. Thiết lập: thiết lập mock, dữ liệu đầu vào và trạng thái ban đầu trước khi gọi luồng cần kiểm thử. Hành động: thực hiện kịch bản tương ứng trong test. Kỳ vọng: xác minh giá trị, trạng thái hoặc dữ liệu trả về.
 	@Test
 	void previewIsEmptyWhenNobodyIsOverTheNewLimit() {
 		givenCurrentMember(FIRST_MEMBER_ID);
@@ -136,6 +139,7 @@ class WarnLimitServiceTest {
 		assertThat(warnLimitService.listOverLimit(firebaseUser(), COMMUNITY_NAME, 3)).isEmpty();
 	}
 
+	// Tình huống: xem trước ignores people who là không longer thành viên. Thiết lập: thiết lập mock, dữ liệu đầu vào và trạng thái ban đầu trước khi gọi luồng cần kiểm thử. Hành động: thực hiện kịch bản tương ứng trong test. Kỳ vọng: xác minh giá trị, trạng thái hoặc dữ liệu trả về.
 	@Test
 	void previewIgnoresPeopleWhoAreNoLongerMembers() {
 		givenActiveWarns(FIRST_MEMBER_ID, 5);
@@ -145,6 +149,7 @@ class WarnLimitServiceTest {
 		assertThat(warnLimitService.listOverLimit(firebaseUser(), COMMUNITY_NAME, 3)).isEmpty();
 	}
 
+	// Tình huống: lowering the giới hạn và keeping every cảnh báo bans the person trên it. Thiết lập: thiết lập mock, dữ liệu đầu vào và trạng thái ban đầu trước khi gọi luồng cần kiểm thử. Hành động: thực hiện kịch bản tương ứng trong test. Kỳ vọng: xác minh tương tác Mockito, giá trị, trạng thái hoặc dữ liệu trả về.
 	@Test
 	void loweringTheLimitAndKeepingEveryWarnBansThePersonOverIt() {
 		UserCommunity member = givenCurrentMember(FIRST_MEMBER_ID);
@@ -158,6 +163,7 @@ class WarnLimitServiceTest {
 		assertThat(result.bannedMembers()).extracting(banned -> banned.userId()).containsExactly(FIRST_MEMBER_ID);
 	}
 
+	// Tình huống: removing enough cảnh báo brings the person đến the giới hạn mới so they là không bị cấm. Thiết lập: thiết lập mock, dữ liệu đầu vào và trạng thái ban đầu trước khi gọi luồng cần kiểm thử. Hành động: thực hiện kịch bản tương ứng trong test. Kỳ vọng: xác minh tương tác Mockito, giá trị, trạng thái hoặc dữ liệu trả về.
 	@Test
 	void removingEnoughWarnsBringsThePersonToTheNewLimitSoTheyAreNotBanned() {
 		givenCurrentMember(FIRST_MEMBER_ID);
@@ -171,6 +177,7 @@ class WarnLimitServiceTest {
 		assertThat(result.bannedMembers()).isEmpty();
 	}
 
+	// Tình huống: removing too few cảnh báo still bans the person. Thiết lập: thiết lập mock, dữ liệu đầu vào và trạng thái ban đầu trước khi gọi luồng cần kiểm thử. Hành động: thực hiện kịch bản tương ứng trong test. Kỳ vọng: xác minh tương tác Mockito.
 	@Test
 	void removingTooFewWarnsStillBansThePerson() {
 		UserCommunity member = givenCurrentMember(FIRST_MEMBER_ID);
@@ -182,6 +189,7 @@ class WarnLimitServiceTest {
 		verify(banService).banMember(member);
 	}
 
+	// Tình huống: removing every cảnh báo được phép. Thiết lập: thiết lập mock, dữ liệu đầu vào và trạng thái ban đầu trước khi gọi luồng cần kiểm thử. Hành động: thực hiện kịch bản tương ứng trong test. Kỳ vọng: xác minh tương tác Mockito.
 	@Test
 	void removingEveryWarnIsAllowed() {
 		givenCurrentMember(FIRST_MEMBER_ID);
@@ -192,6 +200,7 @@ class WarnLimitServiceTest {
 		verify(banService, never()).banMember(any());
 	}
 
+	// Tình huống: each person là judged separately. Thiết lập: thiết lập mock, dữ liệu đầu vào và trạng thái ban đầu trước khi gọi luồng cần kiểm thử. Hành động: thực hiện kịch bản tương ứng trong test. Kỳ vọng: xác minh tương tác Mockito.
 	@Test
 	void eachPersonIsJudgedSeparately() {
 		UserCommunity kept = givenCurrentMember(FIRST_MEMBER_ID);
@@ -206,6 +215,7 @@ class WarnLimitServiceTest {
 		verify(banService).banMember(banned);
 	}
 
+	// Tình huống: được xoá cảnh báo là ended now but không đã xoá. Thiết lập: thiết lập mock, dữ liệu đầu vào và trạng thái ban đầu trước khi gọi luồng cần kiểm thử. Hành động: thực hiện kịch bản tương ứng trong test. Kỳ vọng: xác minh tương tác Mockito, giá trị, trạng thái hoặc dữ liệu trả về.
 	@Test
 	void removedWarnsAreEndedNowButNotDeleted() {
 		givenCurrentMember(FIRST_MEMBER_ID);
@@ -220,6 +230,7 @@ class WarnLimitServiceTest {
 		verify(communityWarnRepository, never()).deleteAll(any());
 	}
 
+	// Tình huống: cảnh báo that là không đang hoạt động trong this cộng đồng bị từ chối và nothing thay đổi. Thiết lập: thiết lập mock, dữ liệu đầu vào và trạng thái ban đầu trước khi gọi luồng cần kiểm thử. Hành động: thực hiện kịch bản tương ứng trong test. Kỳ vọng: xác minh ngoại lệ hoặc mã lỗi mong đợi, tương tác Mockito, giá trị, trạng thái hoặc dữ liệu trả về.
 	@Test
 	void warnThatIsNotActiveInThisCommunityIsRejectedAndNothingChanges() {
 		givenCurrentMember(FIRST_MEMBER_ID);
@@ -231,6 +242,7 @@ class WarnLimitServiceTest {
 		assertThat(community.getMaxWarns()).isEqualTo(5);
 	}
 
+	// Tình huống: raising the giới hạn bans không ai. Thiết lập: thiết lập mock, dữ liệu đầu vào và trạng thái ban đầu trước khi gọi luồng cần kiểm thử. Hành động: thực hiện kịch bản tương ứng trong test. Kỳ vọng: xác minh tương tác Mockito, giá trị, trạng thái hoặc dữ liệu trả về.
 	@Test
 	void raisingTheLimitBansNobody() {
 		givenCurrentMember(FIRST_MEMBER_ID);
@@ -244,6 +256,7 @@ class WarnLimitServiceTest {
 		verify(banService, never()).banMember(any());
 	}
 
+	// Tình huống: giới hạn boundaries được chấp nhận. Thiết lập: truyền bộ tham số đầu vào được khai báo cho test rồi thiết lập mock/dữ liệu. Hành động: thực hiện kịch bản tương ứng trong test. Kỳ vọng: xác minh giá trị, trạng thái hoặc dữ liệu trả về.
 	@ParameterizedTest
 	@ValueSource(ints = { 1, 20 })
 	void limitBoundariesAreAccepted(int limit) {
@@ -252,6 +265,7 @@ class WarnLimitServiceTest {
 		assertThat(community.getMaxWarns()).isEqualTo(limit);
 	}
 
+	// Tình huống: giới hạn bên ngoài một đến hai mươi bị từ chối. Thiết lập: truyền bộ tham số đầu vào được khai báo cho test rồi thiết lập mock/dữ liệu. Hành động: thực hiện kịch bản tương ứng trong test. Kỳ vọng: xác minh ngoại lệ hoặc mã lỗi mong đợi, giá trị, trạng thái hoặc dữ liệu trả về.
 	@ParameterizedTest
 	@ValueSource(ints = { 0, -1, 21, 100 })
 	void limitOutsideOneToTwentyIsRejected(int limit) {
@@ -262,12 +276,14 @@ class WarnLimitServiceTest {
 		assertThat(community.getMaxWarns()).isEqualTo(5);
 	}
 
+	// Tình huống: thiếu giới hạn bị từ chối. Thiết lập: sử dụng mock, dữ liệu giả và stubbing phù hợp. Hành động: thực hiện kịch bản tương ứng trong test. Kỳ vọng: xác minh ngoại lệ hoặc mã lỗi mong đợi.
 	@Test
 	void missingLimitIsRejected() {
 		assertErrorCode(() -> warnLimitService.changeLimit(firebaseUser(), COMMUNITY_NAME,
 				new ChangeMaxWarnsRequest(null, null)), ErrorCode.MAX_WARNS_INVALID);
 	}
 
+	// Tình huống: chỉ the chủ sở hữu có thể thay đổi hoặc xem trước the giới hạn. Thiết lập: thiết lập mock, dữ liệu đầu vào và trạng thái ban đầu trước khi gọi luồng cần kiểm thử. Hành động: thực hiện kịch bản tương ứng trong test. Kỳ vọng: xác minh ngoại lệ hoặc mã lỗi mong đợi, giá trị, trạng thái hoặc dữ liệu trả về.
 	@Test
 	void onlyTheOwnerCanChangeOrPreviewTheLimit() {
 		when(userCommunityRepository.findById(new UserCommunityId(OWNER_ID, COMMUNITY_ID)))
@@ -280,6 +296,7 @@ class WarnLimitServiceTest {
 		assertThat(community.getMaxWarns()).isEqualTo(5);
 	}
 
+	// Tình huống: không xác định cộng đồng bị từ chối. Thiết lập: thiết lập mock, dữ liệu đầu vào và trạng thái ban đầu trước khi gọi luồng cần kiểm thử. Hành động: thực hiện kịch bản tương ứng trong test. Kỳ vọng: xác minh ngoại lệ hoặc mã lỗi mong đợi.
 	@Test
 	void unknownCommunityIsRejected() {
 		when(communityRepository.findByNameAndActiveTrue(COMMUNITY_NAME)).thenReturn(Optional.empty());
@@ -288,6 +305,7 @@ class WarnLimitServiceTest {
 				new ChangeMaxWarnsRequest(3, null)), ErrorCode.COMMUNITY_NOT_FOUND);
 	}
 
+	// Tình huống: ending awarn right sau it started keeps end date sau start date. Thiết lập: sử dụng mock, dữ liệu giả và stubbing phù hợp. Hành động: thực hiện kịch bản tương ứng trong test. Kỳ vọng: xác minh giá trị, trạng thái hoặc dữ liệu trả về.
 	@Test
 	void endingAWarnRightAfterItStartedKeepsEndDateAfterStartDate() {
 		CommunityWarn warn = new CommunityWarn(FIRST_MEMBER_ID, OWNER_ID, COMMUNITY_ID, "reason", NOW,

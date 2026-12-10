@@ -30,10 +30,12 @@ function mountImages(overrides = {}) {
   });
 }
 
+// Thiết lập chung chạy trước các test: khởi tạo mock, dữ liệu và trạng thái để mỗi kịch bản bắt đầu ở điều kiện nhất quán.
 beforeEach(() => {
   // Không cần clear mock vì component này không gọi API.
 });
 
+// Nhóm kiểm thử chung: chuẩn bị fixture/mocks cần thiết, thực thi từng kịch bản và đối chiếu kết quả bằng assertion.
 describe("PostImages", () => {
   // Kiểm tra lớp CSS layout tùy theo số lượng ảnh: 1, 2, 3, nhiều.
   it("rendersize ảnh tùy số lượng: 1, 2, 3, nhiều", () => {

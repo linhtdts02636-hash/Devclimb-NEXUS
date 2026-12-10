@@ -3,7 +3,9 @@ import { describe, expect, it, vi } from 'vitest'
 import { mount } from '@vue/test-utils'
 import SubmissionCard from '../SubmissionCard.vue'
 
+// Nhóm kiểm thử chung: chuẩn bị fixture/mocks cần thiết, thực thi từng kịch bản và đối chiếu kết quả bằng assertion.
 describe('SubmissionCard', () => {
+  // Thiết lập: chuẩn bị dữ liệu, props và mock phù hợp kịch bản. Hành động: thực thi luồng được mô tả trong body test. Kỳ vọng: các assertion xác nhận kết quả và trạng thái mong đợi.
   it('renders status, runtime, and toggles + copies code', async () => {
     const writeText = vi.fn().mockResolvedValue()
     Object.assign(navigator, { clipboard: { writeText } })
@@ -31,6 +33,7 @@ describe('SubmissionCard', () => {
     expect(writeText).toHaveBeenCalledWith('def solve():\n    return 42')
   })
 
+  // Thiết lập: chuẩn bị dữ liệu, props và mock phù hợp kịch bản. Hành động: thực thi luồng được mô tả trong body test. Kỳ vọng: các assertion xác nhận kết quả và trạng thái mong đợi.
   it('renders dash runtime and empty code notice when code is missing', () => {
     const wrapper = mount(SubmissionCard, {
       props: {

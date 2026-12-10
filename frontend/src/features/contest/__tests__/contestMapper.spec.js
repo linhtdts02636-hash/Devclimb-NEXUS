@@ -6,7 +6,9 @@ import {
   toContestPuzzleCard,
 } from '../contestMapper'
 
+// Nhóm kiểm thử chung: chuẩn bị fixture/mocks cần thiết, thực thi từng kịch bản và đối chiếu kết quả bằng assertion.
 describe('contestMapper', () => {
+  // Thiết lập: chuẩn bị dữ liệu, props và mock phù hợp kịch bản. Hành động: thực thi luồng được mô tả trong body test. Kỳ vọng: các assertion xác nhận kết quả và trạng thái mong đợi.
   it('định dạng đồng hồ đếm ngược cho UPCOMING, OPEN và CLOSED', () => {
     const base = Date.UTC(2026, 10, 27, 12, 0, 0)
     expect(formatContestCountdown(null, base)).toBe('')
@@ -35,6 +37,7 @@ describe('contestMapper', () => {
     ).toBe('01d 01:01:01 REMAINING')
   })
 
+  // Thiết lập: chuẩn bị dữ liệu, props và mock phù hợp kịch bản. Hành động: thực thi luồng được mô tả trong body test. Kỳ vọng: các assertion xác nhận kết quả và trạng thái mong đợi.
   it('chuyển đổi ContestDTO và ContestPuzzleDTO sang model card & chi tiết', () => {
     const card = toContestCard({
       id: 5,

@@ -6,19 +6,23 @@ const mocks = vi.hoisted(() => ({
   warnMember: vi.fn(),
 }))
 
+// Mục mock thay thế dependency chia sẻ, ổn định dữ liệu/API cho từng kịch bản.
 vi.mock('../../../community/communityApi', () => ({
   warnMember: mocks.warnMember,
 }))
 
 import PostWarnDialog from '../PostWarnDialog.vue'
 
+// Nhóm kiểm thử chung: chuẩn bị fixture/mocks cần thiết, thực thi từng kịch bản và đối chiếu kết quả bằng assertion.
 describe('PostWarnDialog', () => {
+  // Thiết lập chung chạy trước các test: khởi tạo mock, dữ liệu và trạng thái để mỗi kịch bản bắt đầu ở điều kiện nhất quán.
   beforeEach(() => {
     vi.clearAllMocks()
   })
 
   const samplePost = { id: 12, title: 'Spam post', author: { userId: 7, name: 'Bob' } }
 
+  // Thiết lập: chuẩn bị dữ liệu, props và mock phù hợp kịch bản. Hành động: thực thi luồng được mô tả trong body test. Kỳ vọng: các assertion xác nhận kết quả và trạng thái mong đợi.
   it('báo lỗi khi lý do cảnh cáo bị bỏ trống', async () => {
     const wrapper = mount(PostWarnDialog, {
       props: { communityName: 'algo', post: samplePost },
@@ -30,6 +34,7 @@ describe('PostWarnDialog', () => {
     expect(mocks.warnMember).not.toHaveBeenCalled()
   })
 
+  // Thiết lập: chuẩn bị dữ liệu, props và mock phù hợp kịch bản. Hành động: thực thi luồng được mô tả trong body test. Kỳ vọng: các assertion xác nhận kết quả và trạng thái mong đợi.
   it('gửi cảnh cáo thành công và phát thông báo kèm sự kiện close', async () => {
     mocks.warnMember.mockResolvedValue({ activeWarns: 3, maxWarns: 3, banned: true })
     const wrapper = mount(PostWarnDialog, {

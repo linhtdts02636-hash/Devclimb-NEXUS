@@ -55,6 +55,11 @@ public class CommunityTagAdminE2ETest extends E2ESupport {
 
 	// ===== Kịch bản A: chủ cộng đồng gắn ctag =====
 
+	/**
+	 * Tiền đề: tài khoản thành viên đã là chủ cộng đồng được cấu hình.
+	 * Thao tác: đăng nhập, mở trang cài đặt cộng đồng, tạo/chọn tag bằng modal rồi bấm Done.
+	 * Kết quả mong đợi: chip có tên TAG xuất hiện trên trang cài đặt sau khi lưu.
+	 */
 	public void ownerAddsCommunityTag() {
 		// Bước 1: đăng nhập và mở trang cài đặt cộng đồng.
 		loginWithUi(E2EConfig.EMAIL, E2EConfig.PASSWORD);
@@ -78,6 +83,11 @@ public class CommunityTagAdminE2ETest extends E2ESupport {
 				"Tag vừa gắn phải hiển thị dạng chip trong trang cài đặt cộng đồng.");
 	}
 
+	/**
+	 * Tiền đề: chủ cộng đồng đã tạo và gắn TAG ở test ownerAddsCommunityTag.
+	 * Thao tác: mở Explore Communities kèm tham số ctag=TAG để áp dụng bộ lọc.
+	 * Kết quả mong đợi: giao diện có tên tag và danh sách chứa cộng đồng được cấu hình.
+	 */
 	public void tagShowsOnExploreFilter() {
 		// Bước 4: mở trang Explore với bộ lọc ctag={tag} trong URL.
 		open("/explore/communities?ctag=" + TAG);
@@ -95,6 +105,11 @@ public class CommunityTagAdminE2ETest extends E2ESupport {
 
 	// ===== Kịch bản B: admin lọc khoảng ngày trên dashboard =====
 
+	/**
+	 * Tiền đề: tài khoản admin hợp lệ và dashboard /admin đã tải chart và form lọc.
+	 * Thao tác: đăng nhập qua UI, mở /admin, chọn ngày 1 và ngày 2 rồi bấm Apply.
+	 * Kết quả mong đợi: chart canvas tiếp tục render và không còn thông báo lỗi role=alert.
+	 */
 	public void adminFiltersStatisticsByDateRange() {
 		// Bước 5: đăng nhập admin và mở trang /admin (guard requiresAdmin).
 		loginWithUi(E2EConfig.ADMIN_EMAIL, E2EConfig.ADMIN_PASSWORD);
@@ -128,6 +143,11 @@ public class CommunityTagAdminE2ETest extends E2ESupport {
 
 	// ===== Tiện ích nội bộ =====
 
+	/**
+	 * Tiền đề: popup lịch đang hiển thị các nút ngày.
+	 * Thao tác: xây locator XPath cho nút có số ngày trùng dayNumber.
+	 * Kết quả: trả về By để test chọn đúng ngày trong tháng từ giao diện.
+	 */
 	// Nút một ngày trong calendar popover (button.day với text là số ngày).
 	private By dayButton(String dayNumber) {
 		return By.xpath("//button[contains(@class,'day') and normalize-space()='" + dayNumber + "']");

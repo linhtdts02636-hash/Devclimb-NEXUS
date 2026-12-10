@@ -28,6 +28,7 @@ import com.devclimb.submission.SubmissionRepository;
 import com.devclimb.upload.ImageUploadService;
 
 @ExtendWith(MockitoExtension.class)
+// Lớp này kiểm thử các kịch bản của người dùng hồ sơ theo dõi bằng JUnit 5 và Mockito.
 class UserProfileFollowTest {
 
 	@Mock
@@ -74,6 +75,7 @@ class UserProfileFollowTest {
 				notificationPublisher);
 	}
 
+	// Tình huống: lấy hồ sơ trả về thực tế theo dõi counts và người xem đang theo dõi state. Thiết lập: thiết lập mock, dữ liệu đầu vào và trạng thái ban đầu trước khi gọi luồng cần kiểm thử. Hành động: thực hiện kịch bản tương ứng trong test. Kỳ vọng: xác minh giá trị, trạng thái hoặc dữ liệu trả về.
 	@Test
 	void getProfile_returnsRealFollowCountsAndViewerFollowingState() {
 		User target = new User("bob@example.com", "bob", "uid-bob", null);
@@ -95,6 +97,7 @@ class UserProfileFollowTest {
 		assertThat(dto.following()).isTrue();
 	}
 
+	// Tình huống: theo dõi người dùng ném không thể theo dõi chính mình bản thân khi nhắm đến bản thân. Thiết lập: thiết lập mock, dữ liệu đầu vào và trạng thái ban đầu trước khi gọi luồng cần kiểm thử. Hành động: thực hiện kịch bản tương ứng trong test. Kỳ vọng: xác minh ngoại lệ hoặc mã lỗi mong đợi.
 	@Test
 	void followUser_throwsCannotFollowSelf_whenTargetingSelf() {
 		User self = new User("alice@example.com", "alice", "uid-alice", null);
@@ -110,6 +113,7 @@ class UserProfileFollowTest {
 				.isEqualTo(ErrorCode.CANNOT_FOLLOW_SELF);
 	}
 
+	// Tình huống: theo dõi người dùng ném lỗi hồ sơ không found khi đối tượng không tồn tại. Thiết lập: thiết lập mock, dữ liệu đầu vào và trạng thái ban đầu trước khi gọi luồng cần kiểm thử. Hành động: thực hiện kịch bản tương ứng trong test. Kỳ vọng: xác minh ngoại lệ hoặc mã lỗi mong đợi.
 	@Test
 	void followUser_throwsProfileNotFound_whenTargetMissing() {
 		User viewer = new User("alice@example.com", "alice", "uid-alice", null);
@@ -125,6 +129,7 @@ class UserProfileFollowTest {
 				.isEqualTo(ErrorCode.PROFILE_NOT_FOUND);
 	}
 
+	// Tình huống: theo dõi người dùng chèn và trả về updated counts. Thiết lập: thiết lập mock, dữ liệu đầu vào và trạng thái ban đầu trước khi gọi luồng cần kiểm thử. Hành động: thực hiện kịch bản tương ứng trong test. Kỳ vọng: xác minh tương tác Mockito, giá trị, trạng thái hoặc dữ liệu trả về.
 	@Test
 	void followUser_insertsAndReturnsUpdatedCounts() {
 		User viewer = new User("alice@example.com", "alice", "uid-alice", null);
@@ -144,6 +149,7 @@ class UserProfileFollowTest {
 		assertThat(status.followersCount()).isEqualTo(8);
 	}
 
+	// Tình huống: theo dõi người dùng thông báo chỉ khi arow đã thực sự được chèn. Thiết lập: thiết lập mock, dữ liệu đầu vào và trạng thái ban đầu trước khi gọi luồng cần kiểm thử. Hành động: thực hiện kịch bản tương ứng trong test. Kỳ vọng: xác minh tương tác Mockito.
 	@Test
 	void followUser_notifiesOnlyWhenARowWasActuallyInserted() {
 		User viewer = new User("alice@example.com", "alice", "uid-alice", null);
@@ -160,6 +166,7 @@ class UserProfileFollowTest {
 		verify(notificationPublisher, org.mockito.Mockito.times(1)).publish(org.mockito.ArgumentMatchers.any());
 	}
 
+	// Tình huống: bỏ theo dõi người dùng xoá và trả về updated counts. Thiết lập: thiết lập mock, dữ liệu đầu vào và trạng thái ban đầu trước khi gọi luồng cần kiểm thử. Hành động: thực hiện kịch bản tương ứng trong test. Kỳ vọng: xác minh tương tác Mockito, giá trị, trạng thái hoặc dữ liệu trả về.
 	@Test
 	void unfollowUser_deletesAndReturnsUpdatedCounts() {
 		User viewer = new User("alice@example.com", "alice", "uid-alice", null);

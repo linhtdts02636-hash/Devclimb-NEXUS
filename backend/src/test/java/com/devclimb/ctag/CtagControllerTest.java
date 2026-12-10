@@ -40,6 +40,7 @@ import com.google.firebase.auth.FirebaseToken;
  * gán luôn chạy trong MockMvc (ApiAuthenticationFilter).
  */
 @WebMvcTest(CtagController.class)
+// Lớp này kiểm thử các kịch bản của ctag controller bằng JUnit 5 và Mockito.
 class CtagControllerTest {
 
 	private static final String TOKEN = "valid-token";
@@ -81,6 +82,7 @@ class CtagControllerTest {
 		return "Bearer " + TOKEN;
 	}
 
+	// Tình huống: danh sách tags passes the tìm kiếm term và trả về the catalogue. Thiết lập: thiết lập mock, dữ liệu đầu vào và trạng thái ban đầu trước khi gọi luồng cần kiểm thử. Hành động: thực hiện kịch bản tương ứng trong test. Kỳ vọng: xác minh tương tác Mockito.
 	@Test
 	void listTags_passesTheSearchTermAndReturnsTheCatalogue() throws Exception {
 		// Giả lập service trả về danh mục tag theo từ khóa tìm kiếm.
@@ -98,6 +100,7 @@ class CtagControllerTest {
 		verify(ctagService).listTags(eq(" java "));
 	}
 
+	// Tình huống: danh sách tags không có tìm kiếm gửi null. Thiết lập: thiết lập mock, dữ liệu đầu vào và trạng thái ban đầu trước khi gọi luồng cần kiểm thử. Hành động: thực hiện kịch bản tương ứng trong test. Kỳ vọng: xác minh tương tác Mockito.
 	@Test
 	void listTags_withoutSearchSendsNull() throws Exception {
 		// Không gửi tham số search -> service nhận null.
@@ -111,6 +114,7 @@ class CtagControllerTest {
 		verify(ctagService).listTags(null);
 	}
 
+	// Tình huống: danh sách cộng đồng tags trả về the tags của the cộng đồng. Thiết lập: thiết lập mock, dữ liệu đầu vào và trạng thái ban đầu trước khi gọi luồng cần kiểm thử. Hành động: thực hiện kịch bản tương ứng trong test. Kỳ vọng: xác minh hành vi mong đợi của test.
 	@Test
 	void listCommunityTags_returnsTheTagsOfTheCommunity() throws Exception {
 		// Giả lập service trả về tags của cộng đồng "devclimb".
@@ -123,6 +127,7 @@ class CtagControllerTest {
 				.andExpect(jsonPath("$[0].name").value("spring"));
 	}
 
+	// Tình huống: danh sách cộng đồng tags riêng tư cộng đồng trả về không found cho outsider. Thiết lập: thiết lập mock, dữ liệu đầu vào và trạng thái ban đầu trước khi gọi luồng cần kiểm thử. Hành động: thực hiện kịch bản tương ứng trong test. Kỳ vọng: xác minh hành vi mong đợi của test.
 	@Test
 	void listCommunityTags_privateCommunityReturnsNotFoundForOutsider() throws Exception {
 		// Người dùng không phải thành viên cộng đồng riêng -> service ném
@@ -136,6 +141,7 @@ class CtagControllerTest {
 				.andExpect(jsonPath("$.code").value("COMMUNITY_NOT_FOUND"));
 	}
 
+	// Tình huống: cập nhật cộng đồng tags trả về the stored tags. Thiết lập: thiết lập mock, dữ liệu đầu vào và trạng thái ban đầu trước khi gọi luồng cần kiểm thử. Hành động: thực hiện kịch bản tương ứng trong test. Kỳ vọng: xác minh hành vi mong đợi của test.
 	@Test
 	void updateCommunityTags_returnsTheStoredTags() throws Exception {
 		// Cập nhật tags cộng đồng -> service trả về danh sách tags đã lưu.
@@ -152,6 +158,7 @@ class CtagControllerTest {
 				.andExpect(jsonPath("$[1].communityCount").value(0));
 	}
 
+	// Tình huống: cập nhật cộng đồng tags không chủ sở hữu trả về bị cấm. Thiết lập: thiết lập mock, dữ liệu đầu vào và trạng thái ban đầu trước khi gọi luồng cần kiểm thử. Hành động: thực hiện kịch bản tương ứng trong test. Kỳ vọng: xác minh hành vi mong đợi của test.
 	@Test
 	void updateCommunityTags_nonOwnerReturnsForbidden() throws Exception {
 		// Người dùng không phải chủ sở hữu cộng đồng -> service ném COMMUNITY_FORBIDDEN
@@ -167,6 +174,7 @@ class CtagControllerTest {
 				.andExpect(jsonPath("$.code").value("COMMUNITY_FORBIDDEN"));
 	}
 
+	// Tình huống: không có token trả về chưa xác thực và never calls the dịch vụ. Thiết lập: sử dụng mock, dữ liệu giả và stubbing phù hợp. Hành động: thực hiện kịch bản tương ứng trong test. Kỳ vọng: xác minh tương tác Mockito.
 	@Test
 	void withoutToken_returnsUnauthorizedAndNeverCallsTheService() throws Exception {
 		// Không gửi Bearer token -> filter trả 401 MISSING_TOKEN, service không được gọi.

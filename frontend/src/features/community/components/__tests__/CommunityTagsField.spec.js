@@ -42,6 +42,7 @@ function mountField(overrides = {}) {
   })
 }
 
+// Thiết lập chung chạy trước các test: khởi tạo mock, dữ liệu và trạng thái để mỗi kịch bản bắt đầu ở điều kiện nhất quán.
 beforeEach(() => {
   vi.clearAllMocks()
   vi.mocked(fetchCommunityTags).mockResolvedValue(tags)
@@ -51,6 +52,7 @@ afterEach(() => {
   vi.restoreAllMocks()
 })
 
+// Nhóm kiểm thử chung: chuẩn bị fixture/mocks cần thiết, thực thi từng kịch bản và đối chiếu kết quả bằng assertion.
 describe('CommunityTagsField', () => {
   // Hiển thị chip từ modelValue và số liệu "N / MAX_TAGS".
   it('hiển thị chip và số lượng modelValue / MAX_TAGS', () => {

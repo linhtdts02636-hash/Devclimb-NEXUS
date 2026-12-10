@@ -36,6 +36,7 @@ import com.devclimb.community.UserCommunityRepository;
 import com.devclimb.user.User;
 
 @ExtendWith(MockitoExtension.class)
+// Lớp này kiểm thử các kịch bản của vai trò dịch vụ bằng JUnit 5 và Mockito.
 class RoleServiceTest {
 
 	private static final int OWNER_ID = 1;
@@ -78,6 +79,7 @@ class RoleServiceTest {
 		return role;
 	}
 
+	// Tình huống: danh sách vai trò sorts chủ sở hữu rồi custom bằng quyền số lượng rồi thành viên và excludes chủ sở hữu marker. Thiết lập: thiết lập mock, dữ liệu đầu vào và trạng thái ban đầu trước khi gọi luồng cần kiểm thử. Hành động: thực hiện kịch bản tương ứng trong test. Kỳ vọng: xác minh giá trị, trạng thái hoặc dữ liệu trả về.
 	@Test
 	void listRoles_sortsOwnerThenCustomByPermissionCountThenMemberAndExcludesOwnerMarker() {
 		when(authenticationService.findCurrentUser(any())).thenReturn(user(OWNER_ID));
@@ -100,6 +102,7 @@ class RoleServiceTest {
 		assertThat(result.get(1).memberCount()).isEqualTo(1L);
 	}
 
+	// Tình huống: vai trò bằng thành viên moderator ids và display vai trò aggregate correctly. Thiết lập: thiết lập mock, dữ liệu đầu vào và trạng thái ban đầu trước khi gọi luồng cần kiểm thử. Hành động: thực hiện kịch bản tương ứng trong test. Kỳ vọng: xác minh giá trị, trạng thái hoặc dữ liệu trả về.
 	@Test
 	void rolesByMember_moderatorIds_andDisplayRoles_aggregateCorrectly() {
 		Role ownerRole = role(1, RoleType.OWNER_ROLE_NAME, "#000000");
@@ -126,6 +129,7 @@ class RoleServiceTest {
 		assertThat(display.get(TARGET_ID).name()).isEqualTo("Mod");
 	}
 
+	// Tình huống: tạo vai trò xác thực input và lưu chủ sở hữu marker. Thiết lập: thiết lập mock, dữ liệu đầu vào và trạng thái ban đầu trước khi gọi luồng cần kiểm thử. Hành động: thực hiện kịch bản tương ứng trong test. Kỳ vọng: xác minh tương tác Mockito, giá trị, trạng thái hoặc dữ liệu trả về.
 	@Test
 	void createRole_validatesInputAndSavesOwnerMarker() {
 		when(authenticationService.findCurrentUser(any())).thenReturn(user(OWNER_ID));
@@ -147,6 +151,7 @@ class RoleServiceTest {
 		verify(userCommunityRoleRepository).save(any(UserCommunityRole.class));
 	}
 
+	// Tình huống: tạo vai trò từ chối reserved tên trùng tên không hợp lệ color và không xác định quyền. Thiết lập: thiết lập mock, dữ liệu đầu vào và trạng thái ban đầu trước khi gọi luồng cần kiểm thử. Hành động: thực hiện kịch bản tương ứng trong test. Kỳ vọng: xác minh ngoại lệ hoặc mã lỗi mong đợi.
 	@Test
 	void createRole_rejectsReservedNameDuplicateNameInvalidColorAndUnknownPermission() {
 		when(authenticationService.findCurrentUser(any())).thenReturn(user(OWNER_ID));
@@ -168,6 +173,7 @@ class RoleServiceTest {
 				new SaveRoleRequest("Reviewer", "#111111", List.of("FLY"))), ErrorCode.PERMISSION_UNKNOWN);
 	}
 
+	// Tình huống: cập nhật và xoá vai trò enforce chủ sở hữu và custom vai trò kiểm tra. Thiết lập: thiết lập mock, dữ liệu đầu vào và trạng thái ban đầu trước khi gọi luồng cần kiểm thử. Hành động: thực hiện kịch bản tương ứng trong test. Kỳ vọng: xác minh ngoại lệ hoặc mã lỗi mong đợi, tương tác Mockito, giá trị, trạng thái hoặc dữ liệu trả về.
 	@Test
 	void updateAndDeleteRole_enforceOwnerAndCustomRoleChecks() {
 		when(authenticationService.findCurrentUser(any())).thenReturn(user(OWNER_ID));
@@ -192,6 +198,7 @@ class RoleServiceTest {
 		verify(roleRepository).delete(custom);
 	}
 
+	// Tình huống: assign unassign và xoá thành viên enforce hierarchy và protection. Thiết lập: thiết lập mock, dữ liệu đầu vào và trạng thái ban đầu trước khi gọi luồng cần kiểm thử. Hành động: thực hiện kịch bản tương ứng trong test. Kỳ vọng: xác minh ngoại lệ hoặc mã lỗi mong đợi, tương tác Mockito, giá trị, trạng thái hoặc dữ liệu trả về.
 	@Test
 	void assignUnassignAndRemoveMember_enforceHierarchyAndProtection() {
 		User actor = user(ACTOR_ID);

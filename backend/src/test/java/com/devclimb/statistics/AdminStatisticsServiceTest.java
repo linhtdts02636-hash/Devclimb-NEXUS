@@ -37,6 +37,7 @@ import com.devclimb.user.UserRepository;
 // Kiểm tra service với repository được mock để không phụ thuộc dữ liệu thật:
 // quyền admin, range mặc định, validate ngày và cách tính successRate.
 @ExtendWith(MockitoExtension.class)
+// Lớp này kiểm thử các kịch bản của quản trị thống kê dịch vụ bằng JUnit 5 và Mockito.
 class AdminStatisticsServiceTest {
 
 	private static final ZoneId STATISTICS_ZONE = ZoneId.of("Asia/Ho_Chi_Minh");
@@ -74,6 +75,7 @@ class AdminStatisticsServiceTest {
 		lenient().when(authenticationService.findCurrentUser(firebaseUser)).thenReturn(admin);
 	}
 
+	// Tình huống: trả về tất cả sections cho platform quản trị. Thiết lập: thiết lập mock, dữ liệu đầu vào và trạng thái ban đầu trước khi gọi luồng cần kiểm thử. Hành động: thực hiện kịch bản tương ứng trong test. Kỳ vọng: xác minh giá trị, trạng thái hoặc dữ liệu trả về.
 	@Test
 	void returnsAllSectionsForPlatformAdmin() {
 		when(userRepository.count()).thenReturn(8L);
@@ -123,6 +125,7 @@ class AdminStatisticsServiceTest {
 	}
 
 	// Non-admin phải bị chặn trước khi bất kỳ repository nào được gọi.
+	// Tình huống: từ chối không quản trị trước querying thống kê. Thiết lập: thiết lập mock, dữ liệu đầu vào và trạng thái ban đầu trước khi gọi luồng cần kiểm thử. Hành động: thực hiện kịch bản tương ứng trong test. Kỳ vọng: xác minh ngoại lệ hoặc mã lỗi mong đợi, tương tác Mockito.
 	@Test
 	void rejectsNonAdminBeforeQueryingStatistics() {
 		User regularUser = user(9);
@@ -133,6 +136,7 @@ class AdminStatisticsServiceTest {
 		verifyNoInteractions(userRepository, communityRepository, postRepository, puzzleRepository, submissionRepository);
 	}
 
+	// Tình huống: dùng thirty day default range trong vietnam time. Thiết lập: sử dụng mock, dữ liệu giả và stubbing phù hợp. Hành động: thực hiện kịch bản tương ứng trong test. Kỳ vọng: xác minh tương tác Mockito, giá trị, trạng thái hoặc dữ liệu trả về.
 	@Test
 	void usesThirtyDayDefaultRangeInVietnamTime() {
 		stubEmptyStatistics();
@@ -153,6 +157,7 @@ class AdminStatisticsServiceTest {
 		verify(puzzleRepository).countCreatedBetween(expectedStart, expectedEndExclusive);
 	}
 
+	// Tình huống: trả về không thành công rate khi there là không bài nộp. Thiết lập: sử dụng mock, dữ liệu giả và stubbing phù hợp. Hành động: thực hiện kịch bản tương ứng trong test. Kỳ vọng: xác minh giá trị, trạng thái hoặc dữ liệu trả về.
 	@Test
 	void returnsZeroSuccessRateWhenThereAreNoSubmissions() {
 		stubEmptyStatistics();
@@ -172,6 +177,7 @@ class AdminStatisticsServiceTest {
 				new BreakdownItemDTO("HARD", 0L));
 	}
 
+	// Tình huống: builds daily trends và previous period deltas. Thiết lập: thiết lập mock, dữ liệu đầu vào và trạng thái ban đầu trước khi gọi luồng cần kiểm thử. Hành động: thực hiện kịch bản tương ứng trong test. Kỳ vọng: xác minh giá trị, trạng thái hoặc dữ liệu trả về.
 	@Test
 	void buildsDailyTrendsAndPreviousPeriodDeltas() {
 		LocalDate from = LocalDate.of(2026, 11, 1);
@@ -250,36 +256,42 @@ class AdminStatisticsServiceTest {
 				new TrendPointDTO("2026-11-03", 4L));
 	}
 
+	// Tình huống: từ chối chỉ một date parameter. Thiết lập: sử dụng mock, dữ liệu giả và stubbing phù hợp. Hành động: thực hiện kịch bản tương ứng trong test. Kỳ vọng: xác minh ngoại lệ hoặc mã lỗi mong đợi.
 	@Test
 	void rejectsOnlyOneDateParameter() {
 		assertErrorCode(() -> service.getStatistics(firebaseUser, "2026-12-01", null),
 				ErrorCode.INCOMPLETE_DATE_RANGE);
 	}
 
+	// Tình huống: từ chối không hợp lệ date format. Thiết lập: sử dụng mock, dữ liệu giả và stubbing phù hợp. Hành động: thực hiện kịch bản tương ứng trong test. Kỳ vọng: xác minh ngoại lệ hoặc mã lỗi mong đợi.
 	@Test
 	void rejectsInvalidDateFormat() {
 		assertErrorCode(() -> service.getStatistics(firebaseUser, "12/01/2026", "2026-12-02"),
 				ErrorCode.INVALID_DATE_FORMAT);
 	}
 
+	// Tình huống: từ chối từ sau đến. Thiết lập: sử dụng mock, dữ liệu giả và stubbing phù hợp. Hành động: thực hiện kịch bản tương ứng trong test. Kỳ vọng: xác minh ngoại lệ hoặc mã lỗi mong đợi.
 	@Test
 	void rejectsFromAfterTo() {
 		assertErrorCode(() -> service.getStatistics(firebaseUser, "2026-12-03", "2026-12-02"),
 				ErrorCode.DATE_RANGE_REVERSED);
 	}
 
+	// Tình huống: từ chối đến date trong the future. Thiết lập: sử dụng mock, dữ liệu giả và stubbing phù hợp. Hành động: thực hiện kịch bản tương ứng trong test. Kỳ vọng: xác minh ngoại lệ hoặc mã lỗi mong đợi.
 	@Test
 	void rejectsToDateInTheFuture() {
 		assertErrorCode(() -> service.getStatistics(firebaseUser, "2026-12-01", "2999-01-01"),
 				ErrorCode.DATE_IN_FUTURE);
 	}
 
+	// Tình huống: reports reversed range trước future date. Thiết lập: sử dụng mock, dữ liệu giả và stubbing phù hợp. Hành động: thực hiện kịch bản tương ứng trong test. Kỳ vọng: xác minh ngoại lệ hoặc mã lỗi mong đợi.
 	@Test
 	void reportsReversedRangeBeforeFutureDate() {
 		assertErrorCode(() -> service.getStatistics(firebaseUser, "2999-01-02", "2999-01-01"),
 				ErrorCode.DATE_RANGE_REVERSED);
 	}
 
+	// Tình huống: từ chối thiếu Firebase người dùng trước any truy vấn. Thiết lập: sử dụng mock, dữ liệu giả và stubbing phù hợp. Hành động: thực hiện kịch bản tương ứng trong test. Kỳ vọng: xác minh ngoại lệ hoặc mã lỗi mong đợi, tương tác Mockito.
 	@Test
 	void rejectsMissingFirebaseUserBeforeAnyQuery() {
 		assertErrorCode(() -> service.getStatistics(null, null, null), ErrorCode.MISSING_TOKEN);
@@ -287,6 +299,7 @@ class AdminStatisticsServiceTest {
 		verifyNoInteractions(userRepository, communityRepository, postRepository, puzzleRepository, submissionRepository);
 	}
 
+	// Tình huống: ignores không xác định difficulty labels và days bên ngoài the range. Thiết lập: thiết lập mock, dữ liệu đầu vào và trạng thái ban đầu trước khi gọi luồng cần kiểm thử. Hành động: thực hiện kịch bản tương ứng trong test. Kỳ vọng: xác minh giá trị, trạng thái hoặc dữ liệu trả về.
 	@Test
 	void ignoresUnknownDifficultyLabelsAndDaysOutsideTheRange() {
 		stubEmptyStatistics();
@@ -311,6 +324,7 @@ class AdminStatisticsServiceTest {
 				new TrendPointDTO("2026-11-03", 0L));
 	}
 
+	// Tình huống: reports âm thay đổi rate và rounds thành công rate. Thiết lập: thiết lập mock, dữ liệu đầu vào và trạng thái ban đầu trước khi gọi luồng cần kiểm thử. Hành động: thực hiện kịch bản tương ứng trong test. Kỳ vọng: xác minh giá trị, trạng thái hoặc dữ liệu trả về.
 	@Test
 	void reportsNegativeChangeRateAndRoundsSuccessRate() {
 		stubEmptyStatistics();

@@ -30,6 +30,7 @@ import com.devclimb.user.User;
 import jakarta.persistence.EntityManager;
 
 @ExtendWith(MockitoExtension.class)
+// Lớp này kiểm thử các kịch bản của bài nộp dịch vụ danh sách bằng JUnit 5 và Mockito.
 class SubmissionServiceListTest {
 
 	@Mock
@@ -77,6 +78,7 @@ class SubmissionServiceListTest {
 		when(authenticationService.findCurrentUser(firebaseUser)).thenReturn(user);
 	}
 
+	// Tình huống: danh sách cho bài puzzle ném bài puzzle không found khi bài puzzle không thực hiện exist. Thiết lập: thiết lập mock, dữ liệu đầu vào và trạng thái ban đầu trước khi gọi luồng cần kiểm thử. Hành động: thực hiện kịch bản tương ứng trong test. Kỳ vọng: xác minh ngoại lệ hoặc mã lỗi mong đợi, tương tác Mockito.
 	@Test
 	void listForPuzzle_throwsPuzzleNotFound_whenPuzzleDoesNotExist() {
 		when(puzzleRepository.existsById(404)).thenReturn(false);
@@ -89,6 +91,7 @@ class SubmissionServiceListTest {
 		verifyNoInteractions(submissionRepository);
 	}
 
+	// Tình huống: danh sách cho bài puzzle trả về hiện tại người dùng bài nộp cards. Thiết lập: thiết lập mock, dữ liệu đầu vào và trạng thái ban đầu trước khi gọi luồng cần kiểm thử. Hành động: thực hiện kịch bản tương ứng trong test. Kỳ vọng: xác minh giá trị, trạng thái hoặc dữ liệu trả về.
 	@Test
 	void listForPuzzle_returnsCurrentUsersSubmissionCards() {
 		when(puzzleRepository.existsById(7)).thenReturn(true);

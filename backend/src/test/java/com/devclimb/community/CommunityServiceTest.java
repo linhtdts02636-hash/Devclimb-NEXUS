@@ -32,6 +32,7 @@ import com.devclimb.role.RoleService;
 import com.devclimb.upload.AttachmentCleanupService;
 
 @ExtendWith(MockitoExtension.class)
+// Lớp này kiểm thử các kịch bản của cộng đồng dịch vụ bằng JUnit 5 và Mockito.
 class CommunityServiceTest {
 
 	private static final int USER_ID = 5;
@@ -72,6 +73,7 @@ class CommunityServiceTest {
 				.thenReturn(Optional.of(membership));
 	}
 
+	// Tình huống: bị cấm người dùng không thể join again. Thiết lập: thiết lập mock, dữ liệu đầu vào và trạng thái ban đầu trước khi gọi luồng cần kiểm thử. Hành động: thực hiện kịch bản tương ứng trong test. Kỳ vọng: xác minh ngoại lệ hoặc mã lỗi mong đợi, tương tác Mockito.
 	@Test
 	void bannedUserCannotJoinAgain() {
 		UserCommunity banned = membership(USER_ID, COMMUNITY_ID, false);
@@ -83,6 +85,7 @@ class CommunityServiceTest {
 		verify(roleService, never()).assignDefaultRole(any(), any());
 	}
 
+	// Tình huống: bị cấm người dùng không thể see hoặc join aprivate cộng đồng. Thiết lập: thiết lập mock, dữ liệu đầu vào và trạng thái ban đầu trước khi gọi luồng cần kiểm thử. Hành động: thực hiện kịch bản tương ứng trong test. Kỳ vọng: xác minh ngoại lệ hoặc mã lỗi mong đợi.
 	@Test
 	void bannedUserCannotSeeOrJoinAPrivateCommunity() {
 		Community privateCommunity = community(COMMUNITY_ID, "secret", false, 3);
@@ -94,6 +97,7 @@ class CommunityServiceTest {
 		assertErrorCode(() -> communityService.join(firebaseUser(), "secret"), ErrorCode.COMMUNITY_NOT_FOUND);
 	}
 
+	// Tình huống: hiện tại thành viên không thể join hai lần. Thiết lập: thiết lập mock, dữ liệu đầu vào và trạng thái ban đầu trước khi gọi luồng cần kiểm thử. Hành động: thực hiện kịch bản tương ứng trong test. Kỳ vọng: xác minh ngoại lệ hoặc mã lỗi mong đợi, tương tác Mockito.
 	@Test
 	void currentMemberCannotJoinTwice() {
 		givenMembership(membership(USER_ID, COMMUNITY_ID, false));
@@ -102,6 +106,7 @@ class CommunityServiceTest {
 		verify(userCommunityRepository, never()).save(any());
 	}
 
+	// Tình huống: person who left earlier joins again trên the cùng bản ghi. Thiết lập: thiết lập mock, dữ liệu đầu vào và trạng thái ban đầu trước khi gọi luồng cần kiểm thử. Hành động: thực hiện kịch bản tương ứng trong test. Kỳ vọng: xác minh tương tác Mockito, giá trị, trạng thái hoặc dữ liệu trả về.
 	@Test
 	void personWhoLeftEarlierJoinsAgainOnTheSameRow() {
 		UserCommunity former = membership(USER_ID, COMMUNITY_ID, false);
@@ -116,6 +121,7 @@ class CommunityServiceTest {
 		verify(roleService).assignDefaultRole(USER_ID, COMMUNITY_ID);
 	}
 
+	// Tình huống: đầu tiên time join tạo amember bản ghi có the default vai trò. Thiết lập: thiết lập mock, dữ liệu đầu vào và trạng thái ban đầu trước khi gọi luồng cần kiểm thử. Hành động: thực hiện kịch bản tương ứng trong test. Kỳ vọng: xác minh tương tác Mockito, giá trị, trạng thái hoặc dữ liệu trả về.
 	@Test
 	void firstTimeJoinCreatesAMemberRowWithTheDefaultRole() {
 		when(userCommunityRepository.findById(new UserCommunityId(USER_ID, COMMUNITY_ID)))
@@ -130,6 +136,7 @@ class CommunityServiceTest {
 		verify(roleService).assignDefaultRole(USER_ID, COMMUNITY_ID);
 	}
 
+	// Tình huống: leaving keeps the bản ghi but xóa membership và vai trò. Thiết lập: thiết lập mock, dữ liệu đầu vào và trạng thái ban đầu trước khi gọi luồng cần kiểm thử. Hành động: thực hiện kịch bản tương ứng trong test. Kỳ vọng: xác minh tương tác Mockito, giá trị, trạng thái hoặc dữ liệu trả về.
 	@Test
 	void leavingKeepsTheRowButClearsMembershipAndRoles() {
 		UserCommunity member = membership(USER_ID, COMMUNITY_ID, false);
@@ -144,6 +151,7 @@ class CommunityServiceTest {
 		verify(roleService).clearRolesOf(USER_ID, COMMUNITY_ID);
 	}
 
+	// Tình huống: chủ sở hữu không thể leave. Thiết lập: thiết lập mock, dữ liệu đầu vào và trạng thái ban đầu trước khi gọi luồng cần kiểm thử. Hành động: thực hiện kịch bản tương ứng trong test. Kỳ vọng: xác minh ngoại lệ hoặc mã lỗi mong đợi, tương tác Mockito.
 	@Test
 	void ownerCannotLeave() {
 		givenMembership(membership(USER_ID, COMMUNITY_ID, true));
@@ -152,6 +160,7 @@ class CommunityServiceTest {
 		verify(roleService, never()).clearRolesOf(any(), any());
 	}
 
+	// Tình huống: person who đã left không thể leave again. Thiết lập: thiết lập mock, dữ liệu đầu vào và trạng thái ban đầu trước khi gọi luồng cần kiểm thử. Hành động: thực hiện kịch bản tương ứng trong test. Kỳ vọng: xác minh ngoại lệ hoặc mã lỗi mong đợi.
 	@Test
 	void personWhoAlreadyLeftCannotLeaveAgain() {
 		UserCommunity former = membership(USER_ID, COMMUNITY_ID, false);
@@ -161,6 +170,7 @@ class CommunityServiceTest {
 		assertErrorCode(() -> communityService.leave(firebaseUser(), COMMUNITY_NAME), ErrorCode.NOT_A_MEMBER);
 	}
 
+	// Tình huống: không chủ sở hữu không thể cập nhật the cộng đồng. Thiết lập: thiết lập mock, dữ liệu đầu vào và trạng thái ban đầu trước khi gọi luồng cần kiểm thử. Hành động: thực hiện kịch bản tương ứng trong test. Kỳ vọng: xác minh ngoại lệ hoặc mã lỗi mong đợi.
 	@Test
 	void nonOwnerCannotUpdateTheCommunity() {
 		givenMembership(membership(USER_ID, COMMUNITY_ID, false));
@@ -170,6 +180,7 @@ class CommunityServiceTest {
 				ErrorCode.COMMUNITY_FORBIDDEN);
 	}
 
+	// Tình huống: former chủ sở hữu bản ghi that là không amember không thể cập nhật. Thiết lập: thiết lập mock, dữ liệu đầu vào và trạng thái ban đầu trước khi gọi luồng cần kiểm thử. Hành động: thực hiện kịch bản tương ứng trong test. Kỳ vọng: xác minh ngoại lệ hoặc mã lỗi mong đợi.
 	@Test
 	void formerOwnerRowThatIsNotAMemberCannotUpdate() {
 		UserCommunity former = membership(USER_ID, COMMUNITY_ID, false);
@@ -181,6 +192,7 @@ class CommunityServiceTest {
 				ErrorCode.COMMUNITY_FORBIDDEN);
 	}
 
+	// Tình huống: tạo normalizes tên và assigns chủ sở hữu vai trò. Thiết lập: thiết lập mock, dữ liệu đầu vào và trạng thái ban đầu trước khi gọi luồng cần kiểm thử. Hành động: thực hiện kịch bản tương ứng trong test. Kỳ vọng: xác minh tương tác Mockito, giá trị, trạng thái hoặc dữ liệu trả về.
 	@Test
 	void create_normalizesNameAndAssignsOwnerRole() {
 		when(communityRepository.existsByName("algo-club")).thenReturn(false);
@@ -200,6 +212,7 @@ class CommunityServiceTest {
 		verify(roleService).assignOwnerRole(USER_ID, 99);
 	}
 
+	// Tình huống: tạo từ chối không hợp lệ tên trùng tên long shoutout và bên ngoài ảnh. Thiết lập: thiết lập mock, dữ liệu đầu vào và trạng thái ban đầu trước khi gọi luồng cần kiểm thử. Hành động: thực hiện kịch bản tương ứng trong test. Kỳ vọng: xác minh ngoại lệ hoặc mã lỗi mong đợi.
 	@Test
 	void create_rejectsInvalidNameDuplicateNameLongShoutoutAndExternalImage() {
 		assertErrorCode(() -> communityService.create(firebaseUser(),
@@ -219,6 +232,7 @@ class CommunityServiceTest {
 				ErrorCode.IMAGE_URL_INVALID);
 	}
 
+	// Tình huống: lấy hides riêng tư cộng đồng từ không thành viên. Thiết lập: thiết lập mock, dữ liệu đầu vào và trạng thái ban đầu trước khi gọi luồng cần kiểm thử. Hành động: thực hiện kịch bản tương ứng trong test. Kỳ vọng: xác minh ngoại lệ hoặc mã lỗi mong đợi.
 	@Test
 	void get_hidesPrivateCommunityFromNonMembers() {
 		CommunityDTO privateView = CommunityDTO.of(community(20, "secret", false, 3), 1, false, false);
@@ -227,6 +241,7 @@ class CommunityServiceTest {
 		assertErrorCode(() -> communityService.get(firebaseUser(), "secret"), ErrorCode.COMMUNITY_NOT_FOUND);
 	}
 
+	// Tình huống: danh sách bằng ids trả về rỗng cho rỗng danh sách và từ chối trên giới hạn. Thiết lập: sử dụng mock, dữ liệu giả và stubbing phù hợp. Hành động: thực hiện kịch bản tương ứng trong test. Kỳ vọng: xác minh ngoại lệ hoặc mã lỗi mong đợi, giá trị, trạng thái hoặc dữ liệu trả về.
 	@Test
 	void listByIds_returnsEmptyForEmptyListAndRejectsOverLimit() {
 		assertThat(communityService.listByIds(firebaseUser(), List.of())).isEmpty();
@@ -235,6 +250,7 @@ class CommunityServiceTest {
 		assertErrorCode(() -> communityService.listByIds(firebaseUser(), tooMany), ErrorCode.TOO_MANY_IDS);
 	}
 
+	// Tình huống: cập nhật allows chủ sở hữu đến rename và cập nhật fields. Thiết lập: thiết lập mock, dữ liệu đầu vào và trạng thái ban đầu trước khi gọi luồng cần kiểm thử. Hành động: thực hiện kịch bản tương ứng trong test. Kỳ vọng: xác minh giá trị, trạng thái hoặc dữ liệu trả về.
 	@Test
 	void update_allowsOwnerToRenameAndUpdateFields() {
 		givenMembership(membership(USER_ID, COMMUNITY_ID, true));
@@ -250,6 +266,7 @@ class CommunityServiceTest {
 		assertThat(updated.memberCount()).isEqualTo(4);
 	}
 
+	// Tình huống: xoá requires chủ sở hữu và exact confirmation trước cascading. Thiết lập: thiết lập mock, dữ liệu đầu vào và trạng thái ban đầu trước khi gọi luồng cần kiểm thử. Hành động: thực hiện kịch bản tương ứng trong test. Kỳ vọng: xác minh ngoại lệ hoặc mã lỗi mong đợi, tương tác Mockito.
 	@Test
 	void delete_requiresOwnerAndExactConfirmationBeforeCascading() {
 		givenMembership(membership(USER_ID, COMMUNITY_ID, false));

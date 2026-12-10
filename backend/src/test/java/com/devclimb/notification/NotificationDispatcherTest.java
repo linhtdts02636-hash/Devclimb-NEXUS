@@ -25,6 +25,7 @@ import com.devclimb.community.CommunityRepository;
 import com.devclimb.user.UserRepository;
 
 @ExtendWith(MockitoExtension.class)
+// Lớp này kiểm thử các kịch bản của thông báo bộ phân phối bằng JUnit 5 và Mockito.
 class NotificationDispatcherTest {
 
 	private static final int ACTOR_ID = 1;
@@ -52,6 +53,7 @@ class NotificationDispatcherTest {
 		return captor.getValue();
 	}
 
+	// Tình huống: direct recipients never include the actor hoặc excluded người dùng. Thiết lập: thiết lập mock, dữ liệu đầu vào và trạng thái ban đầu trước khi gọi luồng cần kiểm thử. Hành động: thực hiện kịch bản tương ứng trong test. Kỳ vọng: xác minh giá trị, trạng thái hoặc dữ liệu trả về.
 	@Test
 	void directRecipientsNeverIncludeTheActorOrExcludedUsers() {
 		when(userRepository.findById(ACTOR_ID)).thenReturn(Optional.of(user(ACTOR_ID)));
@@ -66,6 +68,7 @@ class NotificationDispatcherTest {
 		assertThat(written.get(0).getContent()).isEqualTo("user1 mentioned you in a post");
 	}
 
+	// Tình huống: subscribers của cộng đồng và tác giả là merged không có duplicates. Thiết lập: thiết lập mock, dữ liệu đầu vào và trạng thái ban đầu trước khi gọi luồng cần kiểm thử. Hành động: thực hiện kịch bản tương ứng trong test. Kỳ vọng: xác minh giá trị, trạng thái hoặc dữ liệu trả về.
 	@Test
 	@SuppressWarnings("unchecked")
 	void subscribersOfCommunityAndAuthorAreMergedWithoutDuplicates() {
@@ -88,6 +91,7 @@ class NotificationDispatcherTest {
 		assertThat(written.get(0).getContent()).isEqualTo("user1 posted in c/algorithms");
 	}
 
+	// Tình huống: bell subscriber bên ngoài aprivate cộng đồng lấy nothing. Thiết lập: thiết lập mock, dữ liệu đầu vào và trạng thái ban đầu trước khi gọi luồng cần kiểm thử. Hành động: thực hiện kịch bản tương ứng trong test. Kỳ vọng: xác minh giá trị, trạng thái hoặc dữ liệu trả về.
 	@Test
 	@SuppressWarnings("unchecked")
 	void bellSubscriberOutsideAPrivateCommunityGetsNothing() {
@@ -108,6 +112,7 @@ class NotificationDispatcherTest {
 		assertThat(capturedWrite()).extracting(Notification::getRecipientId).containsExactly(2);
 	}
 
+	// Tình huống: cộng đồng subscriber who left là không longer notified. Thiết lập: thiết lập mock, dữ liệu đầu vào và trạng thái ban đầu trước khi gọi luồng cần kiểm thử. Hành động: thực hiện kịch bản tương ứng trong test. Kỳ vọng: xác minh giá trị, trạng thái hoặc dữ liệu trả về.
 	@Test
 	@SuppressWarnings("unchecked")
 	void communitySubscriberWhoLeftIsNoLongerNotified() {
@@ -128,6 +133,7 @@ class NotificationDispatcherTest {
 		assertThat(capturedWrite()).extracting(Notification::getRecipientId).containsExactly(2);
 	}
 
+	// Tình huống: holders của an excluded vai trò được xoá. Thiết lập: thiết lập mock, dữ liệu đầu vào và trạng thái ban đầu trước khi gọi luồng cần kiểm thử. Hành động: thực hiện kịch bản tương ứng trong test. Kỳ vọng: xác minh giá trị, trạng thái hoặc dữ liệu trả về.
 	@Test
 	@SuppressWarnings("unchecked")
 	void holdersOfAnExcludedRoleAreRemoved() {
@@ -149,6 +155,7 @@ class NotificationDispatcherTest {
 		assertThat(capturedWrite()).extracting(Notification::getRecipientId).containsExactly(2);
 	}
 
+	// Tình huống: nothing là written khi there là không recipients. Thiết lập: sử dụng mock, dữ liệu giả và stubbing phù hợp. Hành động: thực hiện kịch bản tương ứng trong test. Kỳ vọng: xác minh tương tác Mockito.
 	@Test
 	void nothingIsWrittenWhenThereAreNoRecipients() {
 		dispatcher.dispatch(
@@ -157,6 +164,7 @@ class NotificationDispatcherTest {
 		verify(notificationWriter, never()).write(any());
 	}
 
+	// Tình huống: thất bại while writing không thực hiện escape. Thiết lập: thiết lập mock, dữ liệu đầu vào và trạng thái ban đầu trước khi gọi luồng cần kiểm thử. Hành động: thực hiện kịch bản tương ứng trong test. Kỳ vọng: xác minh tương tác Mockito.
 	@Test
 	void failureWhileWritingDoesNotEscape() {
 		when(userRepository.findById(ACTOR_ID)).thenReturn(Optional.of(user(ACTOR_ID)));
@@ -167,6 +175,7 @@ class NotificationDispatcherTest {
 		verify(streamRegistry, never()).push(any(), any());
 	}
 
+	// Tình huống: everyone mention reaches đang hoạt động thành viên chỉ. Thiết lập: thiết lập mock, dữ liệu đầu vào và trạng thái ban đầu trước khi gọi luồng cần kiểm thử. Hành động: thực hiện kịch bản tương ứng trong test. Kỳ vọng: xác minh giá trị, trạng thái hoặc dữ liệu trả về.
 	@Test
 	void everyoneMentionReachesActiveMembersOnly() {
 		when(userRepository.findById(ACTOR_ID)).thenReturn(Optional.of(user(ACTOR_ID)));

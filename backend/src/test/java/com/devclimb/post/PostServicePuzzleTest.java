@@ -51,6 +51,7 @@ import com.devclimb.upload.PostAttachmentUploadService;
 import com.devclimb.user.User;
 
 @ExtendWith(MockitoExtension.class)
+// Lớp này kiểm thử các kịch bản của bài viết dịch vụ bài puzzle bằng JUnit 5 và Mockito.
 class PostServicePuzzleTest {
 
 	@Mock
@@ -109,6 +110,7 @@ class PostServicePuzzleTest {
 		lenient().when(authenticationService.findCurrentUser(firebaseUser)).thenReturn(viewer);
 	}
 
+	// Tình huống: danh sách cho bài puzzle ném bài puzzle không found khi bài puzzle không thực hiện exist. Thiết lập: thiết lập mock, dữ liệu đầu vào và trạng thái ban đầu trước khi gọi luồng cần kiểm thử. Hành động: thực hiện kịch bản tương ứng trong test. Kỳ vọng: xác minh ngoại lệ hoặc mã lỗi mong đợi.
 	@Test
 	void listForPuzzle_throwsPuzzleNotFound_whenPuzzleDoesNotExist() {
 		when(puzzleRepository.findById(99)).thenReturn(Optional.empty());
@@ -119,6 +121,7 @@ class PostServicePuzzleTest {
 				.isEqualTo(ErrorCode.PUZZLE_NOT_FOUND);
 	}
 
+	// Tình huống: danh sách cho bài puzzle ném không amember khi riêng tư cộng đồng và không thành viên. Thiết lập: thiết lập mock, dữ liệu đầu vào và trạng thái ban đầu trước khi gọi luồng cần kiểm thử. Hành động: thực hiện kịch bản tương ứng trong test. Kỳ vọng: xác minh ngoại lệ hoặc mã lỗi mong đợi.
 	@Test
 	void listForPuzzle_throwsNotAMember_whenPrivateCommunityAndNotMember() {
 		Puzzle puzzle = createPuzzle(5, privateCommunity);
@@ -131,6 +134,7 @@ class PostServicePuzzleTest {
 				.isEqualTo(ErrorCode.NOT_A_MEMBER);
 	}
 
+	// Tình huống: danh sách cho bài puzzle ném locked khi người dùng không có được chấp nhận bài nộp. Thiết lập: thiết lập mock, dữ liệu đầu vào và trạng thái ban đầu trước khi gọi luồng cần kiểm thử. Hành động: thực hiện kịch bản tương ứng trong test. Kỳ vọng: xác minh ngoại lệ hoặc mã lỗi mong đợi, tương tác Mockito.
 	@Test
 	void listForPuzzle_throwsLocked_whenUserHasNoAcceptedSubmission() {
 		Puzzle puzzle = createPuzzle(5, publicCommunity);
@@ -147,6 +151,7 @@ class PostServicePuzzleTest {
 		verify(postRepository, never()).findPuzzleDiscussions(any(), any(), any());
 	}
 
+	// Tình huống: danh sách cho bài puzzle trả về paginated bài viết có next cursor khi nhiều hơn hơn trang kích thước exist. Thiết lập: thiết lập mock, dữ liệu đầu vào và trạng thái ban đầu trước khi gọi luồng cần kiểm thử. Hành động: thực hiện kịch bản tương ứng trong test. Kỳ vọng: xác minh giá trị, trạng thái hoặc dữ liệu trả về.
 	@Test
 	void listForPuzzle_returnsPaginatedPostsWithNextCursor_whenMoreThanPageSizeExist() {
 		Puzzle puzzle = createPuzzle(5, publicCommunity);
@@ -173,6 +178,7 @@ class PostServicePuzzleTest {
 		assertThat(page.posts().get(0).reaction().upvotes()).isEqualTo(4);
 	}
 
+	// Tình huống: danh sách cho bài puzzle bỏ qua vai trò tra cứu khi bài puzzle không có cộng đồng và trả về null next cursor trên cuối trang. Thiết lập: thiết lập mock, dữ liệu đầu vào và trạng thái ban đầu trước khi gọi luồng cần kiểm thử. Hành động: thực hiện kịch bản tương ứng trong test. Kỳ vọng: xác minh tương tác Mockito, giá trị, trạng thái hoặc dữ liệu trả về.
 	@Test
 	void listForPuzzle_skipsRoleLookupWhenPuzzleHasNoCommunity_andReturnsNullNextCursorOnLastPage() {
 		Puzzle puzzle = createPuzzle(5, null);
@@ -190,6 +196,7 @@ class PostServicePuzzleTest {
 		verify(roleService, never()).displayRolesByMemberOf(any());
 	}
 
+	// Tình huống: tạo cho bài puzzle ném locked khi người dùng có không solved bài puzzle. Thiết lập: thiết lập mock, dữ liệu đầu vào và trạng thái ban đầu trước khi gọi luồng cần kiểm thử. Hành động: thực hiện kịch bản tương ứng trong test. Kỳ vọng: xác minh ngoại lệ hoặc mã lỗi mong đợi, tương tác Mockito.
 	@Test
 	void createForPuzzle_throwsLocked_whenUserHasNotSolvedPuzzle() {
 		Puzzle puzzle = createPuzzle(5, publicCommunity);
@@ -204,6 +211,7 @@ class PostServicePuzzleTest {
 		verify(postRepository, never()).save(any());
 	}
 
+	// Tình huống: tạo cho bài puzzle xác thực nội dung và title và lưu bài viết không có cộng đồng. Thiết lập: thiết lập mock, dữ liệu đầu vào và trạng thái ban đầu trước khi gọi luồng cần kiểm thử. Hành động: thực hiện kịch bản tương ứng trong test. Kỳ vọng: xác minh tương tác Mockito, giá trị, trạng thái hoặc dữ liệu trả về.
 	@Test
 	void createForPuzzle_validatesContentAndTitle_andSavesPostWithoutCommunity() {
 		Puzzle puzzle = createPuzzle(5, publicCommunity);
@@ -231,6 +239,7 @@ class PostServicePuzzleTest {
 		assertThat(created.communityId()).isNull();
 	}
 
+	// Tình huống: tạo cho bài puzzle từ chối đề cập because bài puzzle discussions là riêng tư. Thiết lập: thiết lập mock, dữ liệu đầu vào và trạng thái ban đầu trước khi gọi luồng cần kiểm thử. Hành động: thực hiện kịch bản tương ứng trong test. Kỳ vọng: xác minh ngoại lệ hoặc mã lỗi mong đợi, tương tác Mockito.
 	@Test
 	void createForPuzzle_rejectsMentionsBecausePuzzleDiscussionsArePrivate() {
 		Puzzle puzzle = createPuzzle(5, publicCommunity);
@@ -246,6 +255,7 @@ class PostServicePuzzleTest {
 		verify(postRepository, never()).save(any());
 	}
 
+	// Tình huống: tạo cho bài puzzle không có cộng đồng stores bài viết và bỏ qua vai trò tra cứu. Thiết lập: thiết lập mock, dữ liệu đầu vào và trạng thái ban đầu trước khi gọi luồng cần kiểm thử. Hành động: thực hiện kịch bản tương ứng trong test. Kỳ vọng: xác minh tương tác Mockito, giá trị, trạng thái hoặc dữ liệu trả về.
 	@Test
 	void createForPuzzle_withoutCommunityStoresPostAndSkipsRoleLookup() {
 		Puzzle puzzle = createPuzzle(6, null);
@@ -265,6 +275,7 @@ class PostServicePuzzleTest {
 		verify(roleService, never()).displayRolesByMemberOf(any());
 	}
 
+	// Tình huống: tạo cho bài puzzle riêng tư cộng đồng thành viên có thể bài viết. Thiết lập: thiết lập mock, dữ liệu đầu vào và trạng thái ban đầu trước khi gọi luồng cần kiểm thử. Hành động: thực hiện kịch bản tương ứng trong test. Kỳ vọng: xác minh giá trị, trạng thái hoặc dữ liệu trả về.
 	@Test
 	void createForPuzzle_privateCommunityMemberCanPost() {
 		Puzzle puzzle = createPuzzle(7, privateCommunity);
@@ -287,6 +298,7 @@ class PostServicePuzzleTest {
 		assertThat(created.communityId()).isNull();
 	}
 
+	// Tình huống: tạo cho bài puzzle ném rỗng nội dung khi rỗng. Thiết lập: thiết lập mock, dữ liệu đầu vào và trạng thái ban đầu trước khi gọi luồng cần kiểm thử. Hành động: thực hiện kịch bản tương ứng trong test. Kỳ vọng: xác minh ngoại lệ hoặc mã lỗi mong đợi.
 	@Test
 	void createForPuzzle_throwsEmptyContent_whenBlank() {
 		Puzzle puzzle = createPuzzle(5, publicCommunity);
@@ -300,6 +312,7 @@ class PostServicePuzzleTest {
 				.isEqualTo(ErrorCode.POST_CONTENT_EMPTY);
 	}
 
+	// Tình huống: thiết lập được ghim và xoá enforce bài puzzle bài viết permissions. Thiết lập: thiết lập mock, dữ liệu đầu vào và trạng thái ban đầu trước khi gọi luồng cần kiểm thử. Hành động: thực hiện kịch bản tương ứng trong test. Kỳ vọng: xác minh ngoại lệ hoặc mã lỗi mong đợi, tương tác Mockito.
 	@Test
 	void setPinned_andDelete_enforcePuzzlePostPermissions() {
 		Puzzle puzzle = createPuzzle(5, publicCommunity);

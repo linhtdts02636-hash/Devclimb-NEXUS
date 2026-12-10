@@ -82,6 +82,7 @@ function mountModal(overrides = {}) {
   })
 }
 
+// Thiết lập chung chạy trước các test: khởi tạo mock, dữ liệu và trạng thái để mỗi kịch bản bắt đầu ở điều kiện nhất quán.
 beforeEach(() => {
   vi.clearAllMocks()
   mocks.describeApiError.mockImplementation((error) => ({
@@ -98,6 +99,7 @@ afterEach(() => {
   vi.restoreAllMocks()
 })
 
+// Nhóm kiểm thử chung: chuẩn bị fixture/mocks cần thiết, thực thi từng kịch bản và đối chiếu kết quả bằng assertion.
 describe('PostComposerModal', () => {
   // Tạo bài trong cộng đồng: gọi createPost với communityId, tiêu đề, nội dung, attachments.
   it('tạo bài trong cộng đồng: gọi createPost và phát sinh created', async () => {

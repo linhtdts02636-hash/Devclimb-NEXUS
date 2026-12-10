@@ -38,6 +38,7 @@ import software.amazon.awssdk.services.s3.model.NoSuchKeyException;
 import software.amazon.awssdk.services.s3.model.S3Exception;
 
 @ExtendWith(MockitoExtension.class)
+// Lớp này kiểm thử các kịch bản của bài viết tệp đính kèm tải lên dịch vụ bằng JUnit 5 và Mockito.
 class PostAttachmentUploadServiceTest {
 
 	private static final int USER_ID = 1;
@@ -76,6 +77,7 @@ class PostAttachmentUploadServiceTest {
 		return new PostAttachmentUploadRequest(COMMUNITY_ID, fileName, "ignored/by-server", size);
 	}
 
+	// Tình huống: thành viên có thể tải lên an ảnh không có attach các tệp quyền. Thiết lập: thiết lập mock, dữ liệu đầu vào và trạng thái ban đầu trước khi gọi luồng cần kiểm thử. Hành động: thực hiện kịch bản tương ứng trong test. Kỳ vọng: xác minh tương tác Mockito, giá trị, trạng thái hoặc dữ liệu trả về.
 	@Test
 	void memberCanUploadAnImageWithoutAttachFilesPermission() {
 		givenActiveMember();
@@ -89,6 +91,7 @@ class PostAttachmentUploadServiceTest {
 		verifyNoInteractions(communityAccessService);
 	}
 
+	// Tình huống: ảnh phần mở rộng là matched ignoring case. Thiết lập: thiết lập mock, dữ liệu đầu vào và trạng thái ban đầu trước khi gọi luồng cần kiểm thử. Hành động: thực hiện kịch bản tương ứng trong test. Kỳ vọng: xác minh giá trị, trạng thái hoặc dữ liệu trả về.
 	@Test
 	void imageExtensionIsMatchedIgnoringCase() {
 		givenActiveMember();
@@ -99,6 +102,7 @@ class PostAttachmentUploadServiceTest {
 		assertThat(result.contentType()).isEqualTo("image/jpeg");
 	}
 
+	// Tình huống: ảnh larger hơn năm megabyte bị từ chối. Thiết lập: thiết lập mock, dữ liệu đầu vào và trạng thái ban đầu trước khi gọi luồng cần kiểm thử. Hành động: thực hiện kịch bản tương ứng trong test. Kỳ vọng: xác minh ngoại lệ hoặc mã lỗi mong đợi, tương tác Mockito.
 	@Test
 	void imageLargerThanFiveMegabytesIsRejected() {
 		givenActiveMember();
@@ -108,6 +112,7 @@ class PostAttachmentUploadServiceTest {
 		verify(imageUploadService, never()).createUploadLink(anyString(), anyString(), anyLong());
 	}
 
+	// Tình huống: ảnh của exactly năm megabyte được chấp nhận. Thiết lập: thiết lập mock, dữ liệu đầu vào và trạng thái ban đầu trước khi gọi luồng cần kiểm thử. Hành động: thực hiện kịch bản tương ứng trong test. Kỳ vọng: xác minh tương tác Mockito.
 	@Test
 	void imageOfExactlyFiveMegabytesIsAccepted() {
 		givenActiveMember();
@@ -119,6 +124,7 @@ class PostAttachmentUploadServiceTest {
 				eq(PostAttachmentUploadService.MAXIMUM_IMAGE_BYTES));
 	}
 
+	// Tình huống: tệp tải lên requires attach các tệp quyền. Thiết lập: thiết lập mock, dữ liệu đầu vào và trạng thái ban đầu trước khi gọi luồng cần kiểm thử. Hành động: thực hiện kịch bản tương ứng trong test. Kỳ vọng: xác minh tương tác Mockito, giá trị, trạng thái hoặc dữ liệu trả về.
 	@Test
 	void fileUploadRequiresAttachFilesPermission() {
 		givenActiveMember();
@@ -131,6 +137,7 @@ class PostAttachmentUploadServiceTest {
 		assertThat(result.publicUrl()).endsWith(".pdf");
 	}
 
+	// Tình huống: thành viên không có attach các tệp quyền không thể tải lên afile. Thiết lập: thiết lập mock, dữ liệu đầu vào và trạng thái ban đầu trước khi gọi luồng cần kiểm thử. Hành động: thực hiện kịch bản tương ứng trong test. Kỳ vọng: xác minh ngoại lệ hoặc mã lỗi mong đợi, tương tác Mockito.
 	@Test
 	void memberWithoutAttachFilesPermissionCannotUploadAFile() {
 		givenActiveMember();
@@ -142,6 +149,7 @@ class PostAttachmentUploadServiceTest {
 		verify(imageUploadService, never()).createUploadLink(anyString(), anyString(), anyLong());
 	}
 
+	// Tình huống: tệp larger hơn hai mươi megabyte bị từ chối. Thiết lập: thiết lập mock, dữ liệu đầu vào và trạng thái ban đầu trước khi gọi luồng cần kiểm thử. Hành động: thực hiện kịch bản tương ứng trong test. Kỳ vọng: xác minh ngoại lệ hoặc mã lỗi mong đợi.
 	@Test
 	void fileLargerThanTwentyMegabytesIsRejected() {
 		givenActiveMember();
@@ -151,6 +159,7 @@ class PostAttachmentUploadServiceTest {
 				ErrorCode.ATTACHMENT_REJECTED);
 	}
 
+	// Tình huống: tệp trong khoảng năm và hai mươi megabyte được chấp nhận. Thiết lập: thiết lập mock, dữ liệu đầu vào và trạng thái ban đầu trước khi gọi luồng cần kiểm thử. Hành động: thực hiện kịch bản tương ứng trong test. Kỳ vọng: xác minh giá trị, trạng thái hoặc dữ liệu trả về.
 	@Test
 	void fileBetweenFiveAndTwentyMegabytesIsAccepted() {
 		givenActiveMember();
@@ -162,6 +171,7 @@ class PostAttachmentUploadServiceTest {
 		assertThat(result.contentType()).isEqualTo("application/zip");
 	}
 
+	// Tình huống: rỗng hoặc âm kích thước bị từ chối. Thiết lập: truyền bộ tham số đầu vào được khai báo cho test rồi thiết lập mock/dữ liệu. Hành động: thực hiện kịch bản tương ứng trong test. Kỳ vọng: xác minh ngoại lệ hoặc mã lỗi mong đợi.
 	@ParameterizedTest
 	@ValueSource(longs = { 0, -1 })
 	void emptyOrNegativeSizeIsRejected(long size) {
@@ -171,6 +181,7 @@ class PostAttachmentUploadServiceTest {
 				ErrorCode.ATTACHMENT_REJECTED);
 	}
 
+	// Tình huống: bị chặn hoặc thiếu phần mở rộng bị từ chối. Thiết lập: truyền bộ tham số đầu vào được khai báo cho test rồi thiết lập mock/dữ liệu. Hành động: thực hiện kịch bản tương ứng trong test. Kỳ vọng: xác minh ngoại lệ hoặc mã lỗi mong đợi, tương tác Mockito.
 	@ParameterizedTest
 	@ValueSource(strings = { "setup.exe", "run.sh", "page.html", "vector.svg", "script.bat", "README", "photo.png.exe",
 			"archive.", "", "   " })
@@ -182,6 +193,7 @@ class PostAttachmentUploadServiceTest {
 		verify(imageUploadService, never()).createUploadLink(anyString(), anyString(), anyLong());
 	}
 
+	// Tình huống: thiếu tên tệp bị từ chối. Thiết lập: thiết lập mock, dữ liệu đầu vào và trạng thái ban đầu trước khi gọi luồng cần kiểm thử. Hành động: thực hiện kịch bản tương ứng trong test. Kỳ vọng: xác minh ngoại lệ hoặc mã lỗi mong đợi.
 	@Test
 	void missingFileNameIsRejected() {
 		givenActiveMember();
@@ -190,6 +202,7 @@ class PostAttachmentUploadServiceTest {
 				ErrorCode.ATTACHMENT_REJECTED);
 	}
 
+	// Tình huống: máy chủ chọn loại nội dung từ phần mở rộng và bỏ qua giá trị loại nội dung do client gửi. Thiết lập: thiết lập mock, dữ liệu đầu vào và trạng thái ban đầu trước khi gọi luồng cần kiểm thử. Hành động: thực hiện kịch bản tương ứng trong test. Kỳ vọng: xác minh tương tác Mockito, giá trị, trạng thái hoặc dữ liệu trả về.
 	@Test
 	void serverChoosesContentTypeFromExtensionAndIgnoresWhatTheClientSent() {
 		givenActiveMember();
@@ -203,6 +216,7 @@ class PostAttachmentUploadServiceTest {
 		verify(imageUploadService).createUploadLink(anyString(), eq("text/plain"), eq(1000L));
 	}
 
+	// Tình huống: không thành viên không thể tải lên. Thiết lập: thiết lập mock, dữ liệu đầu vào và trạng thái ban đầu trước khi gọi luồng cần kiểm thử. Hành động: thực hiện kịch bản tương ứng trong test. Kỳ vọng: xác minh ngoại lệ hoặc mã lỗi mong đợi, tương tác Mockito.
 	@Test
 	void nonMemberCannotUpload() {
 		when(userCommunityRepository.existsByIdUserIdAndIdCommunityIdAndMemberTrue(USER_ID, COMMUNITY_ID))
@@ -213,6 +227,7 @@ class PostAttachmentUploadServiceTest {
 		verify(imageUploadService, never()).createUploadLink(anyString(), anyString(), anyLong());
 	}
 
+	// Tình huống: yêu cầu không có cộng đồng bị từ chối. Thiết lập: sử dụng mock, dữ liệu giả và stubbing phù hợp. Hành động: thực hiện kịch bản tương ứng trong test. Kỳ vọng: xác minh ngoại lệ hoặc mã lỗi mong đợi.
 	@Test
 	void requestWithoutCommunityIsRejected() {
 		PostAttachmentUploadRequest request = new PostAttachmentUploadRequest(null, "photo.png", "image/png", 10);
@@ -221,12 +236,14 @@ class PostAttachmentUploadServiceTest {
 		assertErrorCode(() -> uploadService.createUpload(user(USER_ID), null), ErrorCode.INVALID_REQUEST);
 	}
 
+	// Tình huống: của mình uploaded URL được nhận diện. Thiết lập: sử dụng mock, dữ liệu giả và stubbing phù hợp. Hành động: thực hiện kịch bản tương ứng trong test. Kỳ vọng: xác minh giá trị, trạng thái hoặc dữ liệu trả về.
 	@Test
 	void ownUploadedUrlIsRecognised() {
 		assertThat(uploadService.isOwnUploadedUrl(USER_ID, PUBLIC_BASE_URL + "/posts/1/abc.png")).isTrue();
 		assertThat(uploadService.isOwnUploadedUrl(USER_ID, PUBLIC_BASE_URL + "/posts/1/abc.pdf")).isTrue();
 	}
 
+	// Tình huống: URL từ khác người dùng thư mục là không được chấp nhận. Thiết lập: sử dụng mock, dữ liệu giả và stubbing phù hợp. Hành động: thực hiện kịch bản tương ứng trong test. Kỳ vọng: xác minh giá trị, trạng thái hoặc dữ liệu trả về.
 	@Test
 	void urlFromAnotherUsersFolderIsNotAccepted() {
 		assertThat(uploadService.isOwnUploadedUrl(USER_ID, PUBLIC_BASE_URL + "/posts/2/abc.png")).isFalse();
@@ -234,12 +251,14 @@ class PostAttachmentUploadServiceTest {
 		assertThat(uploadService.isOwnUploadedUrl(USER_ID, PUBLIC_BASE_URL + "/posts/10/abc.png")).isFalse();
 	}
 
+	// Tình huống: nước ngoài máy chủ hoặc other thư mục là không được chấp nhận. Thiết lập: sử dụng mock, dữ liệu giả và stubbing phù hợp. Hành động: thực hiện kịch bản tương ứng trong test. Kỳ vọng: xác minh giá trị, trạng thái hoặc dữ liệu trả về.
 	@Test
 	void foreignHostOrOtherFolderIsNotAccepted() {
 		assertThat(uploadService.isOwnUploadedUrl(USER_ID, "https://evil.example.com/posts/1/abc.png")).isFalse();
 		assertThat(uploadService.isOwnUploadedUrl(USER_ID, PUBLIC_BASE_URL + "/communities/1/abc.png")).isFalse();
 	}
 
+	// Tình huống: URL có bị chặn hoặc thiếu phần mở rộng hoặc null là không được chấp nhận. Thiết lập: sử dụng mock, dữ liệu giả và stubbing phù hợp. Hành động: thực hiện kịch bản tương ứng trong test. Kỳ vọng: xác minh giá trị, trạng thái hoặc dữ liệu trả về.
 	@Test
 	void urlWithBlockedOrMissingExtensionOrNullIsNotAccepted() {
 		assertThat(uploadService.isOwnUploadedUrl(USER_ID, PUBLIC_BASE_URL + "/posts/1/abc.exe")).isFalse();
@@ -247,6 +266,7 @@ class PostAttachmentUploadServiceTest {
 		assertThat(uploadService.isOwnUploadedUrl(USER_ID, null)).isFalse();
 	}
 
+	// Tình huống: uploaded object là looked up trong the bucket bằng its key. Thiết lập: sử dụng mock, dữ liệu giả và stubbing phù hợp. Hành động: thực hiện kịch bản tương ứng trong test. Kỳ vọng: xác minh tương tác Mockito, giá trị, trạng thái hoặc dữ liệu trả về.
 	@Test
 	void uploadedObjectIsLookedUpInTheBucketByItsKey() {
 		uploadService.requireUploadedObject(PUBLIC_BASE_URL + "/posts/1/abc.png");
@@ -260,6 +280,7 @@ class PostAttachmentUploadServiceTest {
 		assertThat(request.key()).isEqualTo("posts/1/abc.png");
 	}
 
+	// Tình huống: URL của an object that không thực hiện exist bị từ chối. Thiết lập: thiết lập mock, dữ liệu đầu vào và trạng thái ban đầu trước khi gọi luồng cần kiểm thử. Hành động: thực hiện kịch bản tương ứng trong test. Kỳ vọng: xác minh ngoại lệ hoặc mã lỗi mong đợi.
 	@Test
 	void urlOfAnObjectThatDoesNotExistIsRejected() {
 		doThrow(NoSuchKeyException.builder().build()).when(s3Client).headObject(ArgumentMatchers.<Consumer<HeadObjectRequest.Builder>>any());
@@ -268,6 +289,7 @@ class PostAttachmentUploadServiceTest {
 				ErrorCode.ATTACHMENT_INVALID);
 	}
 
+	// Tình huống: other storage failures là không reported as an không hợp lệ link. Thiết lập: thiết lập mock, dữ liệu đầu vào và trạng thái ban đầu trước khi gọi luồng cần kiểm thử. Hành động: thực hiện kịch bản tương ứng trong test. Kỳ vọng: xác minh ngoại lệ hoặc mã lỗi mong đợi.
 	@Test
 	void otherStorageFailuresAreNotReportedAsAnInvalidLink() {
 		doThrow(S3Exception.builder().statusCode(500).build()).when(s3Client)
@@ -277,6 +299,7 @@ class PostAttachmentUploadServiceTest {
 				.isInstanceOf(S3Exception.class);
 	}
 
+	// Tình huống: loại là derived từ the URL phần mở rộng. Thiết lập: sử dụng mock, dữ liệu giả và stubbing phù hợp. Hành động: thực hiện kịch bản tương ứng trong test. Kỳ vọng: xác minh giá trị, trạng thái hoặc dữ liệu trả về.
 	@Test
 	void typeIsDerivedFromTheUrlExtension() {
 		assertThat(uploadService.typeOfUploadedUrl(PUBLIC_BASE_URL + "/posts/1/a.png")).isEqualTo(AttachmentType.IMAGE);

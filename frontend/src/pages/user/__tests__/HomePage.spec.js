@@ -9,10 +9,12 @@ const mocks = vi.hoisted(() => ({
   routeQuery: {},
 }))
 
+// Mục mock thay thế dependency chia sẻ, ổn định dữ liệu/API cho từng kịch bản.
 vi.mock('vue-router', () => ({
   useRoute: () => ({ query: mocks.routeQuery }),
 }))
 
+// Mục mock thay thế dependency chia sẻ, ổn định dữ liệu/API cho từng kịch bản.
 vi.mock('../../../features/home/homeApi', () => ({
   fetchHomeFeed: mocks.fetchHomeFeed,
   fetchHomeSidebar: mocks.fetchHomeSidebar,
@@ -55,7 +57,9 @@ function mountHome() {
   return mount(HomePage, { global: globalStubs })
 }
 
+// Nhóm kiểm thử chung: chuẩn bị fixture/mocks cần thiết, thực thi từng kịch bản và đối chiếu kết quả bằng assertion.
 describe('HomePage recommendation feed', () => {
+  // Thiết lập chung chạy trước các test: khởi tạo mock, dữ liệu và trạng thái để mỗi kịch bản bắt đầu ở điều kiện nhất quán.
   beforeEach(() => {
     vi.resetAllMocks()
     setActivePinia(createPinia())
@@ -68,6 +72,7 @@ describe('HomePage recommendation feed', () => {
     })
   })
 
+  // Thiết lập: chuẩn bị dữ liệu, props và mock phù hợp kịch bản. Hành động: thực thi luồng được mô tả trong body test. Kỳ vọng: các assertion xác nhận kết quả và trạng thái mong đợi.
   it('renders puzzle and post recommendations from the home feed', async () => {
     const wrapper = mountHome()
     await flushPromises()
@@ -82,6 +87,7 @@ describe('HomePage recommendation feed', () => {
     expect(wrapper.find('.load-more-wrap button').text()).toBe('Load more')
   })
 
+  // Thiết lập: chuẩn bị dữ liệu, props và mock phù hợp kịch bản. Hành động: thực thi luồng được mô tả trong body test. Kỳ vọng: các assertion xác nhận kết quả và trạng thái mong đợi.
   it('sends displayed IDs when loading the next batch', async () => {
     mocks.fetchHomeFeed
       .mockResolvedValueOnce(createFeed())
@@ -98,6 +104,7 @@ describe('HomePage recommendation feed', () => {
     )
   })
 
+  // Thiết lập: chuẩn bị dữ liệu, props và mock phù hợp kịch bản. Hành động: thực thi luồng được mô tả trong body test. Kỳ vọng: các assertion xác nhận kết quả và trạng thái mong đợi.
   it('enables seed controls and debug feed requests for debug routes', async () => {
     mocks.routeQuery = { debug: 'true' }
     const wrapper = mountHome()

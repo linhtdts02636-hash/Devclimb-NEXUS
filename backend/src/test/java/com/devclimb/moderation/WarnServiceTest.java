@@ -43,6 +43,7 @@ import com.devclimb.user.User;
 import com.devclimb.user.UserRepository;
 
 @ExtendWith(MockitoExtension.class)
+// Lớp này kiểm thử các kịch bản của cảnh báo dịch vụ bằng JUnit 5 và Mockito.
 class WarnServiceTest {
 
 	private static final Instant NOW = Instant.parse("2026-01-01T00:00:00Z");
@@ -104,6 +105,7 @@ class WarnServiceTest {
 		return post;
 	}
 
+	// Tình huống: cảnh báo có thể point tại the bài viết của the warned thành viên. Thiết lập: thiết lập mock, dữ liệu đầu vào và trạng thái ban đầu trước khi gọi luồng cần kiểm thử. Hành động: thực hiện kịch bản tương ứng trong test. Kỳ vọng: xác minh giá trị, trạng thái hoặc dữ liệu trả về.
 	@Test
 	void warnCanPointAtThePostOfTheWarnedMember() {
 		givenModeratorWarningMember(3);
@@ -118,6 +120,7 @@ class WarnServiceTest {
 		assertThat(result.postTitle()).isEqualTo("Buy cheap watches");
 	}
 
+	// Tình huống: cảnh báo snapshots the bài viết nội dung và rồi xoá the bài viết. Thiết lập: thiết lập mock, dữ liệu đầu vào và trạng thái ban đầu trước khi gọi luồng cần kiểm thử. Hành động: thực hiện kịch bản tương ứng trong test. Kỳ vọng: xác minh tương tác Mockito, giá trị, trạng thái hoặc dữ liệu trả về.
 	@Test
 	void warnSnapshotsThePostContentAndThenDeletesThePost() {
 		givenModeratorWarningMember(3);
@@ -135,6 +138,7 @@ class WarnServiceTest {
 		order.verify(postRepository).delete(post);
 	}
 
+	// Tình huống: cảnh báo không có apost xoá nothing. Thiết lập: thiết lập mock, dữ liệu đầu vào và trạng thái ban đầu trước khi gọi luồng cần kiểm thử. Hành động: thực hiện kịch bản tương ứng trong test. Kỳ vọng: xác minh tương tác Mockito, giá trị, trạng thái hoặc dữ liệu trả về.
 	@Test
 	void warnWithoutAPostDeletesNothing() {
 		givenModeratorWarningMember(3);
@@ -148,6 +152,7 @@ class WarnServiceTest {
 		verify(attachmentCleanupService, never()).removeFilesOfPost(any());
 	}
 
+	// Tình huống: bài puzzle discussion bài viết không có cộng đồng bị từ chối instead của crashing. Thiết lập: thiết lập mock, dữ liệu đầu vào và trạng thái ban đầu trước khi gọi luồng cần kiểm thử. Hành động: thực hiện kịch bản tương ứng trong test. Kỳ vọng: xác minh ngoại lệ hoặc mã lỗi mong đợi, tương tác Mockito.
 	@Test
 	void puzzleDiscussionPostWithoutCommunityIsRejectedInsteadOfCrashing() {
 		givenModeratorWarningMember(3);
@@ -161,6 +166,7 @@ class WarnServiceTest {
 		verify(postRepository, never()).delete(any(Post.class));
 	}
 
+	// Tình huống: bình luận không có title dùng the start của its nội dung as the snapshot. Thiết lập: thiết lập mock, dữ liệu đầu vào và trạng thái ban đầu trước khi gọi luồng cần kiểm thử. Hành động: thực hiện kịch bản tương ứng trong test. Kỳ vọng: xác minh giá trị, trạng thái hoặc dữ liệu trả về.
 	@Test
 	void commentWithoutTitleUsesTheStartOfItsContentAsTheSnapshot() {
 		givenModeratorWarningMember(3);
@@ -174,6 +180,7 @@ class WarnServiceTest {
 		assertThat(result.postTitle()).hasSize(121).endsWith("…");
 	}
 
+	// Tình huống: cảnh báo không có apost keeps bài viết fields rỗng. Thiết lập: thiết lập mock, dữ liệu đầu vào và trạng thái ban đầu trước khi gọi luồng cần kiểm thử. Hành động: thực hiện kịch bản tương ứng trong test. Kỳ vọng: xác minh giá trị, trạng thái hoặc dữ liệu trả về.
 	@Test
 	void warnWithoutAPostKeepsPostFieldsEmpty() {
 		givenModeratorWarningMember(3);
@@ -186,6 +193,7 @@ class WarnServiceTest {
 		assertThat(result.postTitle()).isNull();
 	}
 
+	// Tình huống: bài viết written bằng someone else bị từ chối và nothing là saved. Thiết lập: thiết lập mock, dữ liệu đầu vào và trạng thái ban đầu trước khi gọi luồng cần kiểm thử. Hành động: thực hiện kịch bản tương ứng trong test. Kỳ vọng: xác minh ngoại lệ hoặc mã lỗi mong đợi, tương tác Mockito.
 	@Test
 	void postWrittenBySomeoneElseIsRejectedAndNothingIsSaved() {
 		givenModeratorWarningMember(3);
@@ -197,6 +205,7 @@ class WarnServiceTest {
 		verify(postRepository, never()).delete(any(Post.class));
 	}
 
+	// Tình huống: bài viết từ khác cộng đồng bị từ chối. Thiết lập: thiết lập mock, dữ liệu đầu vào và trạng thái ban đầu trước khi gọi luồng cần kiểm thử. Hành động: thực hiện kịch bản tương ứng trong test. Kỳ vọng: xác minh ngoại lệ hoặc mã lỗi mong đợi, tương tác Mockito.
 	@Test
 	void postFromAnotherCommunityIsRejected() {
 		givenModeratorWarningMember(3);
@@ -207,6 +216,7 @@ class WarnServiceTest {
 		verify(communityWarnRepository, never()).save(any());
 	}
 
+	// Tình huống: không xác định bài viết bị từ chối. Thiết lập: thiết lập mock, dữ liệu đầu vào và trạng thái ban đầu trước khi gọi luồng cần kiểm thử. Hành động: thực hiện kịch bản tương ứng trong test. Kỳ vọng: xác minh ngoại lệ hoặc mã lỗi mong đợi.
 	@Test
 	void unknownPostIsRejected() {
 		givenModeratorWarningMember(3);
@@ -216,6 +226,7 @@ class WarnServiceTest {
 				new WarnRequest("Spam", null, 404)), ErrorCode.WARN_POST_INVALID);
 	}
 
+	// Tình huống: thành viên sees của mình đang hoạt động warnings có warner tên và bài viết. Thiết lập: thiết lập mock, dữ liệu đầu vào và trạng thái ban đầu trước khi gọi luồng cần kiểm thử. Hành động: thực hiện kịch bản tương ứng trong test. Kỳ vọng: xác minh tương tác Mockito, giá trị, trạng thái hoặc dữ liệu trả về.
 	@Test
 	void memberSeesOwnActiveWarningsWithWarnerNameAndPost() {
 		Community community = community(COMMUNITY_ID, COMMUNITY_NAME, true, 3);
@@ -238,6 +249,7 @@ class WarnServiceTest {
 		verify(communityAccessService, never()).requirePermission(any(), any(), any());
 	}
 
+	// Tình huống: cảnh báo below the giới hạn không thực hiện cấm. Thiết lập: thiết lập mock, dữ liệu đầu vào và trạng thái ban đầu trước khi gọi luồng cần kiểm thử. Hành động: thực hiện kịch bản tương ứng trong test. Kỳ vọng: xác minh tương tác Mockito, giá trị, trạng thái hoặc dữ liệu trả về.
 	@Test
 	void warnBelowTheLimitDoesNotBan() {
 		givenModeratorWarningMember(3);
@@ -255,6 +267,7 @@ class WarnServiceTest {
 		verify(banService, never()).banMember(any());
 	}
 
+	// Tình huống: third cảnh báo có giới hạn của three still không thực hiện cấm. Thiết lập: thiết lập mock, dữ liệu đầu vào và trạng thái ban đầu trước khi gọi luồng cần kiểm thử. Hành động: thực hiện kịch bản tương ứng trong test. Kỳ vọng: xác minh tương tác Mockito, giá trị, trạng thái hoặc dữ liệu trả về.
 	@Test
 	void thirdWarnWithLimitOfThreeStillDoesNotBan() {
 		givenModeratorWarningMember(3);
@@ -268,6 +281,7 @@ class WarnServiceTest {
 		verify(banService, never()).banMember(any());
 	}
 
+	// Tình huống: cảnh báo còn hiệu lực là counted trước the new cảnh báo là saved. Thiết lập: thiết lập mock, dữ liệu đầu vào và trạng thái ban đầu trước khi gọi luồng cần kiểm thử. Hành động: thực hiện kịch bản tương ứng trong test. Kỳ vọng: xác minh tương tác Mockito.
 	@Test
 	void activeWarnsAreCountedBeforeTheNewWarnIsSaved() {
 		givenModeratorWarningMember(3);
@@ -282,6 +296,7 @@ class WarnServiceTest {
 		order.verify(communityWarnRepository).save(any(CommunityWarn.class));
 	}
 
+	// Tình huống: fourth cảnh báo có giới hạn của three bans the thành viên. Thiết lập: thiết lập mock, dữ liệu đầu vào và trạng thái ban đầu trước khi gọi luồng cần kiểm thử. Hành động: thực hiện kịch bản tương ứng trong test. Kỳ vọng: xác minh tương tác Mockito, giá trị, trạng thái hoặc dữ liệu trả về.
 	@Test
 	void fourthWarnWithLimitOfThreeBansTheMember() {
 		givenModeratorWarningMember(3);
@@ -295,6 +310,7 @@ class WarnServiceTest {
 		verify(banService).banMember(target);
 	}
 
+	// Tình huống: chủ sở hữu có thể lower the giới hạn so the second cảnh báo bans. Thiết lập: thiết lập mock, dữ liệu đầu vào và trạng thái ban đầu trước khi gọi luồng cần kiểm thử. Hành động: thực hiện kịch bản tương ứng trong test. Kỳ vọng: xác minh tương tác Mockito, giá trị, trạng thái hoặc dữ liệu trả về.
 	@Test
 	void ownerCanLowerTheLimitSoTheSecondWarnBans() {
 		givenModeratorWarningMember(1);
@@ -307,6 +323,7 @@ class WarnServiceTest {
 		verify(banService).banMember(target);
 	}
 
+	// Tình huống: chỉ warnings đang hoạt động tại this moment là counted. Thiết lập: thiết lập mock, dữ liệu đầu vào và trạng thái ban đầu trước khi gọi luồng cần kiểm thử. Hành động: thực hiện kịch bản tương ứng trong test. Kỳ vọng: xác minh tương tác Mockito.
 	@Test
 	void onlyWarningsActiveAtThisMomentAreCounted() {
 		givenModeratorWarningMember(3);
@@ -319,6 +336,7 @@ class WarnServiceTest {
 		verify(communityWarnRepository).countByCommunityIdAndUserIdAndEndDateAfter(COMMUNITY_ID, TARGET_ID, NOW);
 	}
 
+	// Tình huống: cảnh báo hết hạn sau the default ninety days. Thiết lập: thiết lập mock, dữ liệu đầu vào và trạng thái ban đầu trước khi gọi luồng cần kiểm thử. Hành động: thực hiện kịch bản tương ứng trong test. Kỳ vọng: xác minh giá trị, trạng thái hoặc dữ liệu trả về.
 	@Test
 	void warnExpiresAfterTheDefaultNinetyDays() {
 		givenModeratorWarningMember(3);
@@ -331,6 +349,7 @@ class WarnServiceTest {
 		assertThat(result.endDate()).isEqualTo(NOW.plus(Duration.ofDays(90)));
 	}
 
+	// Tình huống: cảnh báo hết hạn sau the requested number của days. Thiết lập: thiết lập mock, dữ liệu đầu vào và trạng thái ban đầu trước khi gọi luồng cần kiểm thử. Hành động: thực hiện kịch bản tương ứng trong test. Kỳ vọng: xác minh giá trị, trạng thái hoặc dữ liệu trả về.
 	@Test
 	void warnExpiresAfterTheRequestedNumberOfDays() {
 		givenModeratorWarningMember(3);
@@ -342,6 +361,7 @@ class WarnServiceTest {
 		assertThat(result.endDate()).isEqualTo(NOW.plus(Duration.ofDays(30)));
 	}
 
+	// Tình huống: rỗng reason bị từ chối và nothing là saved. Thiết lập: thiết lập mock, dữ liệu đầu vào và trạng thái ban đầu trước khi gọi luồng cần kiểm thử. Hành động: thực hiện kịch bản tương ứng trong test. Kỳ vọng: xác minh ngoại lệ hoặc mã lỗi mong đợi, tương tác Mockito.
 	@Test
 	void blankReasonIsRejectedAndNothingIsSaved() {
 		givenModeratorWarningMember(3);
@@ -353,6 +373,7 @@ class WarnServiceTest {
 		verify(communityWarnRepository, never()).save(any());
 	}
 
+	// Tình huống: too long reason bị từ chối. Thiết lập: thiết lập mock, dữ liệu đầu vào và trạng thái ban đầu trước khi gọi luồng cần kiểm thử. Hành động: thực hiện kịch bản tương ứng trong test. Kỳ vọng: xác minh ngoại lệ hoặc mã lỗi mong đợi, tương tác Mockito.
 	@Test
 	void tooLongReasonIsRejected() {
 		givenModeratorWarningMember(3);
@@ -363,6 +384,7 @@ class WarnServiceTest {
 		verify(communityWarnRepository, never()).save(any());
 	}
 
+	// Tình huống: duration bên ngoài một đến three hundred sixty năm days bị từ chối. Thiết lập: thiết lập mock, dữ liệu đầu vào và trạng thái ban đầu trước khi gọi luồng cần kiểm thử. Hành động: thực hiện kịch bản tương ứng trong test. Kỳ vọng: xác minh ngoại lệ hoặc mã lỗi mong đợi, tương tác Mockito.
 	@Test
 	void durationOutsideOneToThreeHundredSixtyFiveDaysIsRejected() {
 		givenModeratorWarningMember(3);
@@ -374,6 +396,7 @@ class WarnServiceTest {
 		verify(communityWarnRepository, never()).save(any());
 	}
 
+	// Tình huống: actor không có cảnh báo quyền bị từ chối. Thiết lập: thiết lập mock, dữ liệu đầu vào và trạng thái ban đầu trước khi gọi luồng cần kiểm thử. Hành động: thực hiện kịch bản tương ứng trong test. Kỳ vọng: xác minh ngoại lệ hoặc mã lỗi mong đợi, tương tác Mockito.
 	@Test
 	void actorWithoutWarnPermissionIsRejected() {
 		Community community = community(COMMUNITY_ID, COMMUNITY_NAME, true, 3);
@@ -388,6 +411,7 @@ class WarnServiceTest {
 		verify(banService, never()).banMember(any());
 	}
 
+	// Tình huống: chủ sở hữu và bản thân được bảo vệ. Thiết lập: thiết lập mock, dữ liệu đầu vào và trạng thái ban đầu trước khi gọi luồng cần kiểm thử. Hành động: thực hiện kịch bản tương ứng trong test. Kỳ vọng: xác minh ngoại lệ hoặc mã lỗi mong đợi, tương tác Mockito.
 	@Test
 	void ownerAndSelfAreProtected() {
 		Community community = community(COMMUNITY_ID, COMMUNITY_NAME, true, 3);
@@ -401,6 +425,7 @@ class WarnServiceTest {
 		verify(communityWarnRepository, never()).save(any());
 	}
 
+	// Tình huống: former thành viên không thể be warned. Thiết lập: thiết lập mock, dữ liệu đầu vào và trạng thái ban đầu trước khi gọi luồng cần kiểm thử. Hành động: thực hiện kịch bản tương ứng trong test. Kỳ vọng: xác minh ngoại lệ hoặc mã lỗi mong đợi, tương tác Mockito.
 	@Test
 	void formerMemberCannotBeWarned() {
 		givenModeratorWarningMember(3);
@@ -411,6 +436,7 @@ class WarnServiceTest {
 		verify(communityWarnRepository, never()).save(any());
 	}
 
+	// Tình huống: không xác định cộng đồng bị từ chối. Thiết lập: thiết lập mock, dữ liệu đầu vào và trạng thái ban đầu trước khi gọi luồng cần kiểm thử. Hành động: thực hiện kịch bản tương ứng trong test. Kỳ vọng: xác minh ngoại lệ hoặc mã lỗi mong đợi.
 	@Test
 	void unknownCommunityIsRejected() {
 		when(authenticationService.findCurrentUser(any())).thenReturn(user(ACTOR_ID));
@@ -420,6 +446,7 @@ class WarnServiceTest {
 				ErrorCode.COMMUNITY_NOT_FOUND);
 	}
 
+	// Tình huống: listing đang hoạt động warnings needs cảnh báo quyền và trả về chỉ đang hoạt động ones. Thiết lập: thiết lập mock, dữ liệu đầu vào và trạng thái ban đầu trước khi gọi luồng cần kiểm thử. Hành động: thực hiện kịch bản tương ứng trong test. Kỳ vọng: xác minh tương tác Mockito, giá trị, trạng thái hoặc dữ liệu trả về.
 	@Test
 	void listingActiveWarningsNeedsWarnPermissionAndReturnsOnlyActiveOnes() {
 		Community community = community(COMMUNITY_ID, COMMUNITY_NAME, true, 3);

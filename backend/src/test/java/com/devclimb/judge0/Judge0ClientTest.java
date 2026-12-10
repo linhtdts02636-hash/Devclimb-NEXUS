@@ -21,6 +21,7 @@ import com.sun.net.httpserver.HttpServer;
 
 import tools.jackson.databind.JsonNode;
 
+// Lớp này kiểm thử các kịch bản của Judge0 client bằng JUnit 5 và Mockito.
 class Judge0ClientTest {
 
 	private HttpServer server;
@@ -53,6 +54,7 @@ class Judge0ClientTest {
 	private record Response(int status, String body) {
 	}
 
+	// Tình huống: nộp batch gửi auth header và parses tokens. Thiết lập: sử dụng mock, dữ liệu giả và stubbing phù hợp. Hành động: thực hiện kịch bản tương ứng trong test. Kỳ vọng: xác minh giá trị, trạng thái hoặc dữ liệu trả về.
 	@Test
 	void submitBatch_sendsAuthHeaderAndParsesTokens() {
 		AtomicInteger sawAuthHeader = new AtomicInteger();
@@ -72,6 +74,7 @@ class Judge0ClientTest {
 		assertThat(tokens).containsExactly("t-1", "t-2");
 	}
 
+	// Tình huống: nộp batch ném trên không hợp lệ phản hồi hoặc http lỗi. Thiết lập: sử dụng mock, dữ liệu giả và stubbing phù hợp. Hành động: thực hiện kịch bản tương ứng trong test. Kỳ vọng: xác minh ngoại lệ hoặc mã lỗi mong đợi.
 	@Test
 	void submitBatch_throwsOnInvalidResponseOrHttpError() {
 		respond("/submissions/batch", exchange -> new Response(500, "{\"error\":\"boom\"}"));
@@ -81,6 +84,7 @@ class Judge0ClientTest {
 				.isInstanceOf(Judge0Exception.class);
 	}
 
+	// Tình huống: await batch polls until finished và reorders bằng token. Thiết lập: sử dụng mock, dữ liệu giả và stubbing phù hợp. Hành động: thực hiện kịch bản tương ứng trong test. Kỳ vọng: xác minh giá trị, trạng thái hoặc dữ liệu trả về.
 	@Test
 	void awaitBatch_pollsUntilFinishedAndReordersByToken() {
 		AtomicInteger polls = new AtomicInteger();
@@ -105,6 +109,7 @@ class Judge0ClientTest {
 		assertThat(results.get(1).path("token").asText()).isEqualTo("t-2");
 	}
 
+	// Tình huống: await batch ném timeout khi max attempts exceeded. Thiết lập: sử dụng mock, dữ liệu giả và stubbing phù hợp. Hành động: thực hiện kịch bản tương ứng trong test. Kỳ vọng: xác minh ngoại lệ hoặc mã lỗi mong đợi.
 	@Test
 	void awaitBatch_throwsTimeoutWhenMaxAttemptsExceeded() {
 		respond("/submissions/batch", exchange -> new Response(200,
@@ -116,6 +121,7 @@ class Judge0ClientTest {
 				.isInstanceOf(Judge0TimeoutException.class);
 	}
 
+	// Tình huống: decode base64 decodes hợp lệ và xử lý null hoặc malformed input. Thiết lập: sử dụng mock, dữ liệu giả và stubbing phù hợp. Hành động: thực hiện kịch bản tương ứng trong test. Kỳ vọng: xác minh giá trị, trạng thái hoặc dữ liệu trả về.
 	@Test
 	void decodeBase64_decodesValidAndHandlesNullOrMalformedInput() {
 		String encoded = Base64.getEncoder().encodeToString("hello\n".getBytes(StandardCharsets.UTF_8));

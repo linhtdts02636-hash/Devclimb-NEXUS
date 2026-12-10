@@ -7,8 +7,10 @@ import java.util.Arrays;
 
 import org.junit.jupiter.api.Test;
 
+// Lớp này kiểm thử các kịch bản của thông báo danh mục bằng JUnit 5 và Mockito.
 class NotificationCategoryTest {
 
+	// Tình huống: every loại belongs đến exactly một danh mục. Thiết lập: sử dụng mock, dữ liệu giả và stubbing phù hợp. Hành động: thực hiện kịch bản tương ứng trong test. Kỳ vọng: xác minh giá trị, trạng thái hoặc dữ liệu trả về.
 	@Test
 	void everyKindBelongsToExactlyOneCategory() {
 		for (NotificationKind kind : NotificationKind.values()) {
@@ -18,6 +20,7 @@ class NotificationCategoryTest {
 		}
 	}
 
+	// Tình huống: không danh mục vượt the truy vấn parameter giới hạn. Thiết lập: sử dụng mock, dữ liệu giả và stubbing phù hợp. Hành động: thực hiện kịch bản tương ứng trong test. Kỳ vọng: xác minh giá trị, trạng thái hoặc dữ liệu trả về.
 	@Test
 	void noCategoryExceedsTheQueryParameterLimit() {
 		for (NotificationCategory category : NotificationCategory.values()) {
@@ -25,6 +28,7 @@ class NotificationCategoryTest {
 		}
 	}
 
+	// Tình huống: parse ignores case và từ chối không xác định names. Thiết lập: sử dụng mock, dữ liệu giả và stubbing phù hợp. Hành động: thực hiện kịch bản tương ứng trong test. Kỳ vọng: xác minh ngoại lệ hoặc mã lỗi mong đợi, giá trị, trạng thái hoặc dữ liệu trả về.
 	@Test
 	void parseIgnoresCaseAndRejectsUnknownNames() {
 		assertThat(NotificationCategory.parse(" Content ")).isEqualTo(NotificationCategory.CONTENT);

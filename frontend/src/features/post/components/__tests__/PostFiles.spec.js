@@ -3,7 +3,9 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { flushPromises, mount } from '@vue/test-utils'
 import PostFiles from '../PostFiles.vue'
 
+// Nhóm kiểm thử chung: chuẩn bị fixture/mocks cần thiết, thực thi từng kịch bản và đối chiếu kết quả bằng assertion.
 describe('PostFiles', () => {
+  // Thiết lập chung chạy trước các test: khởi tạo mock, dữ liệu và trạng thái để mỗi kịch bản bắt đầu ở điều kiện nhất quán.
   beforeEach(() => {
     vi.clearAllMocks()
     global.fetch = vi.fn()
@@ -12,6 +14,7 @@ describe('PostFiles', () => {
     window.open = vi.fn()
   })
 
+  // Thiết lập: chuẩn bị dữ liệu, props và mock phù hợp kịch bản. Hành động: thực thi luồng được mô tả trong body test. Kỳ vọng: các assertion xác nhận kết quả và trạng thái mong đợi.
   it('ẩn khi không có file và hiển thị tên cùng dung lượng khi có file', () => {
     const empty = mount(PostFiles, { props: { files: [] } })
     expect(empty.find('.post-files').exists()).toBe(false)
@@ -23,6 +26,7 @@ describe('PostFiles', () => {
     expect(filled.text()).toContain('2 KB')
   })
 
+  // Thiết lập: chuẩn bị dữ liệu, props và mock phù hợp kịch bản. Hành động: thực thi luồng được mô tả trong body test. Kỳ vọng: các assertion xác nhận kết quả và trạng thái mong đợi.
   it('tải blob khi nhấn và fallback mở tab mới nếu fetch lỗi', async () => {
     global.fetch.mockResolvedValueOnce({ ok: true, blob: async () => new Blob(['hi']) })
     const wrapper = mount(PostFiles, {

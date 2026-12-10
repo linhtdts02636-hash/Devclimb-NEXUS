@@ -8,6 +8,7 @@ const apiMocks = vi.hoisted(() => ({
   delete: vi.fn(),
 }))
 
+// Mục mock thay thế dependency chia sẻ, ổn định dữ liệu/API cho từng kịch bản.
 vi.mock('../../../config/apiClient', () => ({
   apiClient: apiMocks,
 }))
@@ -29,7 +30,9 @@ import {
 } from '../communityApi'
 import { PERMISSIONS, describePermission } from '../permissions'
 
+// Nhóm kiểm thử chung: chuẩn bị fixture/mocks cần thiết, thực thi từng kịch bản và đối chiếu kết quả bằng assertion.
 describe('communityApi & permissions', () => {
+  // Thiết lập chung chạy trước các test: khởi tạo mock, dữ liệu và trạng thái để mỗi kịch bản bắt đầu ở điều kiện nhất quán.
   beforeEach(() => {
     vi.clearAllMocks()
     apiMocks.get.mockResolvedValue({ data: [] })
@@ -38,6 +41,7 @@ describe('communityApi & permissions', () => {
     apiMocks.delete.mockResolvedValue({ data: {} })
   })
 
+  // Thiết lập: chuẩn bị dữ liệu, props và mock phù hợp kịch bản. Hành động: thực thi luồng được mô tả trong body test. Kỳ vọng: các assertion xác nhận kết quả và trạng thái mong đợi.
   it('gọi đúng endpoint cho các thao tác cộng đồng và kiểm duyệt', async () => {
     await createCommunity({ name: 'algo' })
     expect(apiMocks.post).toHaveBeenCalledWith('/communities', { name: 'algo' })
@@ -86,6 +90,7 @@ describe('communityApi & permissions', () => {
     expect(apiMocks.put).toHaveBeenCalledWith('/communities/algo/max-warns', { maxWarns: 2, endedWarnIds: [11] })
   })
 
+  // Thiết lập: chuẩn bị dữ liệu, props và mock phù hợp kịch bản. Hành động: thực thi luồng được mô tả trong body test. Kỳ vọng: các assertion xác nhận kết quả và trạng thái mong đợi.
   it('mô tả quyền cộng đồng đầy đủ và fallback theo id khi chưa biết', () => {
     expect(PERMISSIONS.length).toBeGreaterThanOrEqual(8)
     expect(describePermission('WARN_MEMBERS')).toBe('Warn members')

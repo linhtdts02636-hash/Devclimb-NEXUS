@@ -47,6 +47,7 @@ import com.google.firebase.auth.FirebaseToken;
  * đều cần Bearer token, nếu thiếu sẽ nhận 401 MISSING_TOKEN trước khi đến controller.
  */
 @WebMvcTest(PostController.class)
+// Lớp này kiểm thử các kịch bản của bài viết controller bằng JUnit 5 và Mockito.
 class PostControllerTest {
 
 	private static final String TOKEN = "valid-token";
@@ -98,6 +99,7 @@ class PostControllerTest {
 		return "Bearer " + TOKEN;
 	}
 
+	// Tình huống: tạo trả về được tạo và deserializes the payload. Thiết lập: thiết lập mock, dữ liệu đầu vào và trạng thái ban đầu trước khi gọi luồng cần kiểm thử. Hành động: thực hiện kịch bản tương ứng trong test. Kỳ vọng: xác minh tương tác Mockito, giá trị, trạng thái hoặc dữ liệu trả về.
 	@Test
 	void create_returnsCreatedAndDeserializesThePayload() throws Exception {
 		// Giả lập service trả về DTO khi tạo post.
@@ -119,6 +121,7 @@ class PostControllerTest {
 		assertThat(request.getValue().content()).isEqualTo("World");
 	}
 
+	// Tình huống: tạo malformed JSON trả về bad yêu cầu. Thiết lập: thiết lập mock, dữ liệu đầu vào và trạng thái ban đầu trước khi gọi luồng cần kiểm thử. Hành động: thực hiện kịch bản tương ứng trong test. Kỳ vọng: xác minh tương tác Mockito.
 	@Test
 	void create_malformedJsonReturnsBadRequest() throws Exception {
 		// Gửi JSON hỏng (thiếu dấu đóng) -> controller phải trả 400 INVALID_REQUEST
@@ -133,6 +136,7 @@ class PostControllerTest {
 		verifyNoInteractions(postService);
 	}
 
+	// Tình huống: any endpoint thiếu Bearer token trả về chưa xác thực. Thiết lập: sử dụng mock, dữ liệu giả và stubbing phù hợp. Hành động: thực hiện kịch bản tương ứng trong test. Kỳ vọng: xác minh tương tác Mockito.
 	@Test
 	void anyEndpoint_missingBearerTokenReturnsUnauthorized() throws Exception {
 		// Không gửi header Authorization -> filter trả 401 MISSING_TOKEN trước khi đến controller.
@@ -143,6 +147,7 @@ class PostControllerTest {
 		verifyNoInteractions(postService);
 	}
 
+	// Tình huống: any endpoint không hợp lệ token trả về chưa xác thực. Thiết lập: thiết lập mock, dữ liệu đầu vào và trạng thái ban đầu trước khi gọi luồng cần kiểm thử. Hành động: thực hiện kịch bản tương ứng trong test. Kỳ vọng: xác minh tương tác Mockito.
 	@Test
 	void anyEndpoint_invalidTokenReturnsUnauthorized() throws Exception {
 		// FirebaseAuth ném exception khi verify token hỏng -> filter trả 401 INVALID_TOKEN.
@@ -156,6 +161,7 @@ class PostControllerTest {
 		verifyNoInteractions(postService);
 	}
 
+	// Tình huống: lấy trả về the bài viết. Thiết lập: thiết lập mock, dữ liệu đầu vào và trạng thái ban đầu trước khi gọi luồng cần kiểm thử. Hành động: thực hiện kịch bản tương ứng trong test. Kỳ vọng: xác minh hành vi mong đợi của test.
 	@Test
 	void get_returnsThePost() throws Exception {
 		// Giả lập service trả về post -> controller trả 200 và JSON post.
@@ -167,6 +173,7 @@ class PostControllerTest {
 				.andExpect(jsonPath("$.content").value("World"));
 	}
 
+	// Tình huống: lấy thiếu bài viết trả về không found. Thiết lập: thiết lập mock, dữ liệu đầu vào và trạng thái ban đầu trước khi gọi luồng cần kiểm thử. Hành động: thực hiện kịch bản tương ứng trong test. Kỳ vọng: xác minh hành vi mong đợi của test.
 	@Test
 	void get_missingPostReturnsNotFound() throws Exception {
 		// Service ném POST_NOT_FOUND -> controller tra 404.
@@ -178,6 +185,7 @@ class PostControllerTest {
 				.andExpect(jsonPath("$.code").value("POST_NOT_FOUND"));
 	}
 
+	// Tình huống: lấy riêng tư cộng đồng không thành viên trả về không found. Thiết lập: thiết lập mock, dữ liệu đầu vào và trạng thái ban đầu trước khi gọi luồng cần kiểm thử. Hành động: thực hiện kịch bản tương ứng trong test. Kỳ vọng: xác minh hành vi mong đợi của test.
 	@Test
 	void get_privateCommunityNonMemberReturnsNotFound() throws Exception {
 		// Service ném NOT_A_MEMBER (người dùng không phải thành viên cộng đồng riêng)
@@ -190,6 +198,7 @@ class PostControllerTest {
 				.andExpect(jsonPath("$.code").value("NOT_A_MEMBER"));
 	}
 
+	// Tình huống: danh sách bảng tin passes the trước cursor và trả về the next cursor. Thiết lập: thiết lập mock, dữ liệu đầu vào và trạng thái ban đầu trước khi gọi luồng cần kiểm thử. Hành động: thực hiện kịch bản tương ứng trong test. Kỳ vọng: xác minh hành vi mong đợi của test.
 	@Test
 	void listFeed_passesTheBeforeCursorAndReturnsTheNextCursor() throws Exception {
 		// Giả lập service trả về trang feed kèm con trỏ trang tiếp theo.
@@ -204,6 +213,7 @@ class PostControllerTest {
 				.andExpect(jsonPath("$.nextCursor").value(400));
 	}
 
+	// Tình huống: danh sách được ghim trả về the được ghim danh sách. Thiết lập: thiết lập mock, dữ liệu đầu vào và trạng thái ban đầu trước khi gọi luồng cần kiểm thử. Hành động: thực hiện kịch bản tương ứng trong test. Kỳ vọng: xác minh hành vi mong đợi của test.
 	@Test
 	void listPinned_returnsThePinnedList() throws Exception {
 		// Giả lập service trả về danh sách bài ghim.
@@ -215,6 +225,7 @@ class PostControllerTest {
 				.andExpect(jsonPath("$[0].id").value(POST_ID));
 	}
 
+	// Tình huống: cập nhật tác giả trả về the updated bài viết. Thiết lập: thiết lập mock, dữ liệu đầu vào và trạng thái ban đầu trước khi gọi luồng cần kiểm thử. Hành động: thực hiện kịch bản tương ứng trong test. Kỳ vọng: xác minh tương tác Mockito.
 	@Test
 	void update_authorReturnsTheUpdatedPost() throws Exception {
 		// Giả lập service trả về post đã cập nhật -> controller trả 200.
@@ -231,6 +242,7 @@ class PostControllerTest {
 		verify(postService).update(any(), eq(POST_ID), any(UpdatePostRequest.class));
 	}
 
+	// Tình huống: cập nhật không tác giả trả về bị cấm. Thiết lập: thiết lập mock, dữ liệu đầu vào và trạng thái ban đầu trước khi gọi luồng cần kiểm thử. Hành động: thực hiện kịch bản tương ứng trong test. Kỳ vọng: xác minh hành vi mong đợi của test.
 	@Test
 	void update_nonAuthorReturnsForbidden() throws Exception {
 		// Service ném POST_FORBIDDEN (người dùng không phải tác giả) -> controller trả 403.
@@ -245,6 +257,7 @@ class PostControllerTest {
 				.andExpect(jsonPath("$.code").value("POST_FORBIDDEN"));
 	}
 
+	// Tình huống: ghim và bỏ ghim call thiết lập được ghim có the right flag. Thiết lập: thiết lập mock, dữ liệu đầu vào và trạng thái ban đầu trước khi gọi luồng cần kiểm thử. Hành động: thực hiện kịch bản tương ứng trong test. Kỳ vọng: xác minh tương tác Mockito.
 	@Test
 	void pinAndUnpin_callSetPinnedWithTheRightFlag() throws Exception {
 		// Ghim (true) và bỏ ghim (false) -> service được gọi với cờ đúng.
@@ -260,6 +273,7 @@ class PostControllerTest {
 		verify(postService).setPinned(any(), eq(POST_ID), eq(false));
 	}
 
+	// Tình huống: xoá trả về không nội dung. Thiết lập: sử dụng mock, dữ liệu giả và stubbing phù hợp. Hành động: thực hiện kịch bản tương ứng trong test. Kỳ vọng: xác minh tương tác Mockito.
 	@Test
 	void delete_returnsNoContent() throws Exception {
 		// Xóa bài thành công -> controller trả 204 No Content.
@@ -269,6 +283,7 @@ class PostControllerTest {
 		verify(postService).delete(any(), eq(POST_ID));
 	}
 
+	// Tình huống: xoá dịch vụ thất bại keeps the lỗi trạng thái. Thiết lập: thiết lập mock, dữ liệu đầu vào và trạng thái ban đầu trước khi gọi luồng cần kiểm thử. Hành động: thực hiện kịch bản tương ứng trong test. Kỳ vọng: xác minh hành vi mong đợi của test.
 	@Test
 	void delete_serviceFailureKeepsTheErrorStatus() throws Exception {
 		// Service ném PERMISSION_DENIED khi xóa -> controller giữ status 403.

@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { mount } from '@vue/test-utils'
 import OverviewTrendChart from '../components/OverviewTrendChart.vue'
 
+// Mục mock thay thế dependency chia sẻ, ổn định dữ liệu/API cho từng kịch bản.
 vi.mock('vue-chartjs', () => ({
   Line: {
     props: ['data', 'options'],
@@ -36,7 +37,9 @@ function mountChart(props = {}) {
   })
 }
 
+// Nhóm kiểm thử chung: chuẩn bị fixture/mocks cần thiết, thực thi từng kịch bản và đối chiếu kết quả bằng assertion.
 describe('OverviewTrendChart', () => {
+  // Thiết lập: chuẩn bị dữ liệu, props và mock phù hợp kịch bản. Hành động: thực thi luồng được mô tả trong body test. Kỳ vọng: các assertion xác nhận kết quả và trạng thái mong đợi.
   it('renders the total, delta, comparison and daily values', () => {
     const wrapper = mountChart()
 
@@ -50,6 +53,7 @@ describe('OverviewTrendChart', () => {
     )
   })
 
+  // Thiết lập: chuẩn bị dữ liệu, props và mock phù hợp kịch bản. Hành động: thực thi luồng được mô tả trong body test. Kỳ vọng: các assertion xác nhận kết quả và trạng thái mong đợi.
   it('switches between line and bars', async () => {
     const wrapper = mountChart()
 
@@ -61,6 +65,7 @@ describe('OverviewTrendChart', () => {
     expect(wrapper.findAll('.seg button')[1].attributes('aria-pressed')).toBe('true')
   })
 
+  // Thiết lập: chuẩn bị dữ liệu, props và mock phù hợp kịch bản. Hành động: thực thi luồng được mô tả trong body test. Kỳ vọng: các assertion xác nhận kết quả và trạng thái mong đợi.
   it('shows a note when the selected range has no activity', () => {
     const wrapper = mountChart({
       points: [

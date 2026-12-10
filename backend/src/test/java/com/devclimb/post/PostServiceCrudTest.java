@@ -53,6 +53,7 @@ import com.devclimb.upload.PostAttachmentUploadService;
 // Phủ phần CRUD còn thiếu của PostService: xem/sửa/ghim/xoá bài, phân trang feed,
 // bài ghim, bài theo người dùng. Các test mention/attachment nằm trong PostServiceTest.
 @ExtendWith(MockitoExtension.class)
+// Lớp này kiểm thử các kịch bản của bài viết dịch vụ CRUD bằng JUnit 5 và Mockito.
 class PostServiceCrudTest {
 
 	private static final int AUTHOR_ID = 1;
@@ -122,6 +123,7 @@ class PostServiceCrudTest {
 
 	// ---------- get ----------
 
+	// Tình huống: lấy trả về bài viết trong công khai cộng đồng. Thiết lập: thiết lập mock, dữ liệu đầu vào và trạng thái ban đầu trước khi gọi luồng cần kiểm thử. Hành động: thực hiện kịch bản tương ứng trong test. Kỳ vọng: xác minh giá trị, trạng thái hoặc dữ liệu trả về.
 	@Test
 	void get_returnsPostInPublicCommunity() {
 		when(postRepository.findById(POST_ID)).thenReturn(Optional.of(communityPost(AUTHOR_ID)));
@@ -132,6 +134,7 @@ class PostServiceCrudTest {
 		assertThat(result.content()).isEqualTo("Body");
 	}
 
+	// Tình huống: lấy thiếu bài viết ném không found. Thiết lập: thiết lập mock, dữ liệu đầu vào và trạng thái ban đầu trước khi gọi luồng cần kiểm thử. Hành động: thực hiện kịch bản tương ứng trong test. Kỳ vọng: xác minh ngoại lệ hoặc mã lỗi mong đợi.
 	@Test
 	void get_missingPostThrowsNotFound() {
 		when(postRepository.findById(POST_ID)).thenReturn(Optional.empty());
@@ -139,6 +142,7 @@ class PostServiceCrudTest {
 		assertErrorCode(() -> postService.get(firebaseUser(), POST_ID), ErrorCode.POST_NOT_FOUND);
 	}
 
+	// Tình huống: lấy phản hồi là không exposed as astandalone bài viết. Thiết lập: thiết lập mock, dữ liệu đầu vào và trạng thái ban đầu trước khi gọi luồng cần kiểm thử. Hành động: thực hiện kịch bản tương ứng trong test. Kỳ vọng: xác minh ngoại lệ hoặc mã lỗi mong đợi.
 	@Test
 	void get_replyIsNotExposedAsAStandalonePost() {
 		Post reply = communityPost(AUTHOR_ID);
@@ -148,6 +152,7 @@ class PostServiceCrudTest {
 		assertErrorCode(() -> postService.get(firebaseUser(), POST_ID), ErrorCode.POST_NOT_FOUND);
 	}
 
+	// Tình huống: lấy bài puzzle discussion không có standalone trang. Thiết lập: thiết lập mock, dữ liệu đầu vào và trạng thái ban đầu trước khi gọi luồng cần kiểm thử. Hành động: thực hiện kịch bản tương ứng trong test. Kỳ vọng: xác minh ngoại lệ hoặc mã lỗi mong đợi.
 	@Test
 	void get_puzzleDiscussionHasNoStandalonePage() {
 		Post discussion = communityPost(AUTHOR_ID);
@@ -157,6 +162,7 @@ class PostServiceCrudTest {
 		assertErrorCode(() -> postService.get(firebaseUser(), POST_ID), ErrorCode.POST_NOT_FOUND);
 	}
 
+	// Tình huống: lấy riêng tư cộng đồng từ chối không thành viên. Thiết lập: thiết lập mock, dữ liệu đầu vào và trạng thái ban đầu trước khi gọi luồng cần kiểm thử. Hành động: thực hiện kịch bản tương ứng trong test. Kỳ vọng: xác minh ngoại lệ hoặc mã lỗi mong đợi.
 	@Test
 	void get_privateCommunityRejectsNonMember() {
 		Community secret = community(COMMUNITY_ID, "secret", false, 3);
@@ -170,6 +176,7 @@ class PostServiceCrudTest {
 		assertErrorCode(() -> postService.get(firebaseUser(), POST_ID), ErrorCode.NOT_A_MEMBER);
 	}
 
+	// Tình huống: lấy riêng tư cộng đồng thành viên có thể đã đọc. Thiết lập: thiết lập mock, dữ liệu đầu vào và trạng thái ban đầu trước khi gọi luồng cần kiểm thử. Hành động: thực hiện kịch bản tương ứng trong test. Kỳ vọng: xác minh giá trị, trạng thái hoặc dữ liệu trả về.
 	@Test
 	void get_privateCommunityMemberCanRead() {
 		Community secret = community(COMMUNITY_ID, "secret", false, 3);
@@ -185,6 +192,7 @@ class PostServiceCrudTest {
 
 	// ---------- update ----------
 
+	// Tình huống: cập nhật tác giả trims và lưu changed nội dung. Thiết lập: thiết lập mock, dữ liệu đầu vào và trạng thái ban đầu trước khi gọi luồng cần kiểm thử. Hành động: thực hiện kịch bản tương ứng trong test. Kỳ vọng: xác minh tương tác Mockito, giá trị, trạng thái hoặc dữ liệu trả về.
 	@Test
 	void update_authorTrimsAndSavesChangedContent() {
 		Post existing = communityPost(AUTHOR_ID);
@@ -200,6 +208,7 @@ class PostServiceCrudTest {
 		verify(postRepository).save(existing);
 	}
 
+	// Tình huống: cập nhật unchanged nội dung không thực hiện lưu hoặc stamp. Thiết lập: thiết lập mock, dữ liệu đầu vào và trạng thái ban đầu trước khi gọi luồng cần kiểm thử. Hành động: thực hiện kịch bản tương ứng trong test. Kỳ vọng: xác minh tương tác Mockito.
 	@Test
 	void update_unchangedContentDoesNotSaveOrStamp() {
 		Post existing = communityPost(AUTHOR_ID);
@@ -210,6 +219,7 @@ class PostServiceCrudTest {
 		verify(postRepository, never()).save(any(Post.class));
 	}
 
+	// Tình huống: cập nhật không tác giả là bị cấm. Thiết lập: thiết lập mock, dữ liệu đầu vào và trạng thái ban đầu trước khi gọi luồng cần kiểm thử. Hành động: thực hiện kịch bản tương ứng trong test. Kỳ vọng: xác minh ngoại lệ hoặc mã lỗi mong đợi, tương tác Mockito.
 	@Test
 	void update_nonAuthorIsForbidden() {
 		when(postRepository.findById(POST_ID)).thenReturn(Optional.of(communityPost(OTHER_ID)));
@@ -219,6 +229,7 @@ class PostServiceCrudTest {
 		verify(postRepository, never()).save(any(Post.class));
 	}
 
+	// Tình huống: cập nhật thiếu bài viết ném không found. Thiết lập: thiết lập mock, dữ liệu đầu vào và trạng thái ban đầu trước khi gọi luồng cần kiểm thử. Hành động: thực hiện kịch bản tương ứng trong test. Kỳ vọng: xác minh ngoại lệ hoặc mã lỗi mong đợi.
 	@Test
 	void update_missingPostThrowsNotFound() {
 		when(postRepository.findById(POST_ID)).thenReturn(Optional.empty());
@@ -227,6 +238,7 @@ class PostServiceCrudTest {
 				ErrorCode.POST_NOT_FOUND);
 	}
 
+	// Tình huống: cập nhật bài puzzle discussion không thể gain đề cập. Thiết lập: thiết lập mock, dữ liệu đầu vào và trạng thái ban đầu trước khi gọi luồng cần kiểm thử. Hành động: thực hiện kịch bản tương ứng trong test. Kỳ vọng: xác minh ngoại lệ hoặc mã lỗi mong đợi.
 	@Test
 	void update_puzzleDiscussionCannotGainMentions() {
 		Post discussion = communityPost(AUTHOR_ID);
@@ -238,6 +250,7 @@ class PostServiceCrudTest {
 				ErrorCode.MENTION_NOT_SUPPORTED);
 	}
 
+	// Tình huống: cập nhật cùng title có new nội dung still lưu. Thiết lập: thiết lập mock, dữ liệu đầu vào và trạng thái ban đầu trước khi gọi luồng cần kiểm thử. Hành động: thực hiện kịch bản tương ứng trong test. Kỳ vọng: xác minh tương tác Mockito, giá trị, trạng thái hoặc dữ liệu trả về.
 	@Test
 	void update_sameTitleWithNewContentStillSaves() {
 		Post existing = communityPost(AUTHOR_ID);
@@ -250,6 +263,7 @@ class PostServiceCrudTest {
 		assertThat(existing.getContent()).isEqualTo("Brand new body");
 	}
 
+	// Tình huống: cập nhật bài puzzle bài viết không có đề cập keeps working. Thiết lập: thiết lập mock, dữ liệu đầu vào và trạng thái ban đầu trước khi gọi luồng cần kiểm thử. Hành động: thực hiện kịch bản tương ứng trong test. Kỳ vọng: xác minh tương tác Mockito.
 	@Test
 	void update_puzzlePostWithoutMentionsKeepsWorking() {
 		Post discussion = communityPost(AUTHOR_ID);
@@ -262,6 +276,7 @@ class PostServiceCrudTest {
 		verifyNoInteractions(communityAccessService);
 	}
 
+	// Tình huống: cập nhật từ chối title longer than255 characters. Thiết lập: thiết lập mock, dữ liệu đầu vào và trạng thái ban đầu trước khi gọi luồng cần kiểm thử. Hành động: thực hiện kịch bản tương ứng trong test. Kỳ vọng: xác minh ngoại lệ hoặc mã lỗi mong đợi.
 	@Test
 	void update_rejectsTitleLongerThan255Characters() {
 		when(postRepository.findById(POST_ID)).thenReturn(Optional.of(communityPost(AUTHOR_ID)));
@@ -273,6 +288,7 @@ class PostServiceCrudTest {
 
 	// ---------- setPinned ----------
 
+	// Tình huống: thiết lập được ghim requires ghim quyền và lưu the flag. Thiết lập: thiết lập mock, dữ liệu đầu vào và trạng thái ban đầu trước khi gọi luồng cần kiểm thử. Hành động: thực hiện kịch bản tương ứng trong test. Kỳ vọng: xác minh tương tác Mockito, giá trị, trạng thái hoặc dữ liệu trả về.
 	@Test
 	void setPinned_requiresPinPermissionAndSavesTheFlag() {
 		Post existing = communityPost(AUTHOR_ID);
@@ -286,6 +302,7 @@ class PostServiceCrudTest {
 		assertThat(existing.isPinned()).isTrue();
 	}
 
+	// Tình huống: thiết lập được ghim bài puzzle discussion là bị cấm. Thiết lập: thiết lập mock, dữ liệu đầu vào và trạng thái ban đầu trước khi gọi luồng cần kiểm thử. Hành động: thực hiện kịch bản tương ứng trong test. Kỳ vọng: xác minh ngoại lệ hoặc mã lỗi mong đợi, tương tác Mockito.
 	@Test
 	void setPinned_puzzleDiscussionIsForbidden() {
 		Post discussion = communityPost(AUTHOR_ID);
@@ -296,6 +313,7 @@ class PostServiceCrudTest {
 		verifyNoInteractions(communityAccessService);
 	}
 
+	// Tình huống: thiết lập được ghim propagates quyền bị từ chối. Thiết lập: thiết lập mock, dữ liệu đầu vào và trạng thái ban đầu trước khi gọi luồng cần kiểm thử. Hành động: thực hiện kịch bản tương ứng trong test. Kỳ vọng: xác minh ngoại lệ hoặc mã lỗi mong đợi.
 	@Test
 	void setPinned_propagatesPermissionDenied() {
 		when(postRepository.findById(POST_ID)).thenReturn(Optional.of(communityPost(AUTHOR_ID)));
@@ -307,6 +325,7 @@ class PostServiceCrudTest {
 
 	// ---------- delete ----------
 
+	// Tình huống: xoá tác giả xoá các tệp và bản ghi không có thông báo. Thiết lập: thiết lập mock, dữ liệu đầu vào và trạng thái ban đầu trước khi gọi luồng cần kiểm thử. Hành động: thực hiện kịch bản tương ứng trong test. Kỳ vọng: xác minh tương tác Mockito.
 	@Test
 	void delete_authorRemovesFilesAndRowWithoutNotification() {
 		Post existing = communityPost(AUTHOR_ID);
@@ -319,6 +338,7 @@ class PostServiceCrudTest {
 		verifyNoInteractions(notificationPublisher);
 	}
 
+	// Tình huống: xoá moderator xoá nội dung và thông báo the tác giả. Thiết lập: thiết lập mock, dữ liệu đầu vào và trạng thái ban đầu trước khi gọi luồng cần kiểm thử. Hành động: thực hiện kịch bản tương ứng trong test. Kỳ vọng: xác minh tương tác Mockito, giá trị, trạng thái hoặc dữ liệu trả về.
 	@Test
 	void delete_moderatorRemovesContentAndNotifiesTheAuthor() {
 		Post existing = communityPost(OTHER_ID);
@@ -333,6 +353,7 @@ class PostServiceCrudTest {
 		assertThat(published.getValue().recipientIds()).containsExactly(OTHER_ID);
 	}
 
+	// Tình huống: xoá không tác giả trên bài puzzle bài viết là bị cấm. Thiết lập: thiết lập mock, dữ liệu đầu vào và trạng thái ban đầu trước khi gọi luồng cần kiểm thử. Hành động: thực hiện kịch bản tương ứng trong test. Kỳ vọng: xác minh ngoại lệ hoặc mã lỗi mong đợi, tương tác Mockito.
 	@Test
 	void delete_nonAuthorOnPuzzlePostIsForbidden() {
 		Post discussion = post(OTHER_ID, community, POST_ID);
@@ -343,6 +364,7 @@ class PostServiceCrudTest {
 		verifyNoInteractions(attachmentCleanupService);
 	}
 
+	// Tình huống: xoá moderator không có quyền keeps the bài viết. Thiết lập: thiết lập mock, dữ liệu đầu vào và trạng thái ban đầu trước khi gọi luồng cần kiểm thử. Hành động: thực hiện kịch bản tương ứng trong test. Kỳ vọng: xác minh ngoại lệ hoặc mã lỗi mong đợi, tương tác Mockito.
 	@Test
 	void delete_moderatorWithoutPermissionKeepsThePost() {
 		when(postRepository.findById(POST_ID)).thenReturn(Optional.of(communityPost(OTHER_ID)));
@@ -355,6 +377,7 @@ class PostServiceCrudTest {
 
 	// ---------- listFeed / listPinned / listForUser ----------
 
+	// Tình huống: danh sách bảng tin trả về apage và cursor khi nhiều hơn rows exist. Thiết lập: thiết lập mock, dữ liệu đầu vào và trạng thái ban đầu trước khi gọi luồng cần kiểm thử. Hành động: thực hiện kịch bản tương ứng trong test. Kỳ vọng: xác minh giá trị, trạng thái hoặc dữ liệu trả về.
 	@Test
 	void listFeed_returnsAPageAndCursorWhenMoreRowsExist() {
 		when(postRepository.findFeedPage(eq(COMMUNITY_ID), eq(Integer.MAX_VALUE), any(PageRequest.class)))
@@ -366,6 +389,7 @@ class PostServiceCrudTest {
 		assertThat(page.nextCursor()).isEqualTo(POST_ID + PAGE_SIZE - 1);
 	}
 
+	// Tình huống: danh sách bảng tin không có cursor trên the cuối trang và honours trước id. Thiết lập: thiết lập mock, dữ liệu đầu vào và trạng thái ban đầu trước khi gọi luồng cần kiểm thử. Hành động: thực hiện kịch bản tương ứng trong test. Kỳ vọng: xác minh giá trị, trạng thái hoặc dữ liệu trả về.
 	@Test
 	void listFeed_hasNoCursorOnTheLastPageAndHonoursBeforeId() {
 		when(postRepository.findFeedPage(eq(COMMUNITY_ID), eq(500), any(PageRequest.class)))
@@ -377,6 +401,7 @@ class PostServiceCrudTest {
 		assertThat(page.nextCursor()).isNull();
 	}
 
+	// Tình huống: danh sách bảng tin riêng tư cộng đồng từ chối không thành viên. Thiết lập: thiết lập mock, dữ liệu đầu vào và trạng thái ban đầu trước khi gọi luồng cần kiểm thử. Hành động: thực hiện kịch bản tương ứng trong test. Kỳ vọng: xác minh ngoại lệ hoặc mã lỗi mong đợi, tương tác Mockito.
 	@Test
 	void listFeed_privateCommunityRejectsNonMember() {
 		Community secret = community(COMMUNITY_ID, "secret", false, 3);
@@ -390,6 +415,7 @@ class PostServiceCrudTest {
 		verifyNoInteractions(postRepository);
 	}
 
+	// Tình huống: danh sách được ghim trả về được ghim bài viết cho readable cộng đồng. Thiết lập: thiết lập mock, dữ liệu đầu vào và trạng thái ban đầu trước khi gọi luồng cần kiểm thử. Hành động: thực hiện kịch bản tương ứng trong test. Kỳ vọng: xác minh giá trị, trạng thái hoặc dữ liệu trả về.
 	@Test
 	void listPinned_returnsPinnedPostsForReadableCommunity() {
 		when(postRepository.findPinned(COMMUNITY_ID)).thenReturn(List.of(dto(POST_ID)));
@@ -399,6 +425,7 @@ class PostServiceCrudTest {
 		assertThat(result).extracting(PostDTO::id).containsExactly(POST_ID);
 	}
 
+	// Tình huống: danh sách được ghim rỗng cộng đồng bỏ qua vai trò và reaction tra cứu. Thiết lập: thiết lập mock, dữ liệu đầu vào và trạng thái ban đầu trước khi gọi luồng cần kiểm thử. Hành động: thực hiện kịch bản tương ứng trong test. Kỳ vọng: xác minh tương tác Mockito, giá trị, trạng thái hoặc dữ liệu trả về.
 	@Test
 	void listPinned_emptyCommunitySkipsRoleAndReactionLookup() {
 		when(postRepository.findPinned(COMMUNITY_ID)).thenReturn(List.of());
@@ -409,6 +436,7 @@ class PostServiceCrudTest {
 		verifyNoInteractions(roleService, reactionService);
 	}
 
+	// Tình huống: danh sách cho người dùng honours the trước cursor. Thiết lập: thiết lập mock, dữ liệu đầu vào và trạng thái ban đầu trước khi gọi luồng cần kiểm thử. Hành động: thực hiện kịch bản tương ứng trong test. Kỳ vọng: xác minh giá trị, trạng thái hoặc dữ liệu trả về.
 	@Test
 	void listForUser_honoursTheBeforeCursor() {
 		when(postRepository.findUserPosts(eq(OTHER_ID), eq(300), any(PageRequest.class)))
@@ -420,6 +448,7 @@ class PostServiceCrudTest {
 		assertThat(page.nextCursor()).isNull();
 	}
 
+	// Tình huống: danh sách cho người dùng người xem vô danh loads bài viết không có my reactions. Thiết lập: thiết lập mock, dữ liệu đầu vào và trạng thái ban đầu trước khi gọi luồng cần kiểm thử. Hành động: thực hiện kịch bản tương ứng trong test. Kỳ vọng: xác minh tương tác Mockito, giá trị, trạng thái hoặc dữ liệu trả về.
 	@Test
 	void listForUser_anonymousViewerLoadsPostsWithoutMyReactions() {
 		when(postRepository.findUserPosts(eq(OTHER_ID), eq(Integer.MAX_VALUE), any(PageRequest.class)))
@@ -431,6 +460,7 @@ class PostServiceCrudTest {
 		verify(reactionService).summariesFor(List.of(POST_ID), null);
 	}
 
+	// Tình huống: danh sách cho người dùng rỗng trang bỏ qua reaction tra cứu. Thiết lập: thiết lập mock, dữ liệu đầu vào và trạng thái ban đầu trước khi gọi luồng cần kiểm thử. Hành động: thực hiện kịch bản tương ứng trong test. Kỳ vọng: xác minh tương tác Mockito, giá trị, trạng thái hoặc dữ liệu trả về.
 	@Test
 	void listForUser_emptyPageSkipsReactionLookup() {
 		when(postRepository.findUserPosts(eq(OTHER_ID), eq(Integer.MAX_VALUE), any(PageRequest.class)))
@@ -443,6 +473,7 @@ class PostServiceCrudTest {
 		verifyNoInteractions(reactionService);
 	}
 
+	// Tình huống: danh sách cho người dùng trả về next cursor khi nhiều hơn rows exist. Thiết lập: thiết lập mock, dữ liệu đầu vào và trạng thái ban đầu trước khi gọi luồng cần kiểm thử. Hành động: thực hiện kịch bản tương ứng trong test. Kỳ vọng: xác minh giá trị, trạng thái hoặc dữ liệu trả về.
 	@Test
 	void listForUser_returnsNextCursorWhenMoreRowsExist() {
 		when(postRepository.findUserPosts(eq(OTHER_ID), eq(Integer.MAX_VALUE), any(PageRequest.class)))
@@ -456,6 +487,7 @@ class PostServiceCrudTest {
 
 	// ---------- create: validate bổ sung ----------
 
+	// Tình huống: tạo từ chối title longer than255 characters. Thiết lập: thiết lập mock, dữ liệu đầu vào và trạng thái ban đầu trước khi gọi luồng cần kiểm thử. Hành động: thực hiện kịch bản tương ứng trong test. Kỳ vọng: xác minh ngoại lệ hoặc mã lỗi mong đợi, tương tác Mockito.
 	@Test
 	void create_rejectsTitleLongerThan255Characters() {
 		givenMember();
@@ -467,6 +499,7 @@ class PostServiceCrudTest {
 		verify(postRepository, never()).save(any(Post.class));
 	}
 
+	// Tình huống: tạo truncates tệp đính kèm names to255 characters. Thiết lập: thiết lập mock, dữ liệu đầu vào và trạng thái ban đầu trước khi gọi luồng cần kiểm thử. Hành động: thực hiện kịch bản tương ứng trong test. Kỳ vọng: xác minh tương tác Mockito, giá trị, trạng thái hoặc dữ liệu trả về.
 	@Test
 	void create_truncatesAttachmentNamesTo255Characters() {
 		givenMember();
@@ -484,6 +517,7 @@ class PostServiceCrudTest {
 		assertThat(saved.getValue().get(0).getName()).hasSize(255);
 	}
 
+	// Tình huống: tạo từ chối null tệp đính kèm entry. Thiết lập: thiết lập mock, dữ liệu đầu vào và trạng thái ban đầu trước khi gọi luồng cần kiểm thử. Hành động: thực hiện kịch bản tương ứng trong test. Kỳ vọng: xác minh ngoại lệ hoặc mã lỗi mong đợi, tương tác Mockito.
 	@Test
 	void create_rejectsNullAttachmentEntry() {
 		givenMember();
@@ -495,6 +529,7 @@ class PostServiceCrudTest {
 		verify(postRepository, never()).save(any(Post.class));
 	}
 
+	// Tình huống: tạo từ chối nhiều hơn hơn hai mươi người dùng đề cập. Thiết lập: thiết lập mock, dữ liệu đầu vào và trạng thái ban đầu trước khi gọi luồng cần kiểm thử. Hành động: thực hiện kịch bản tương ứng trong test. Kỳ vọng: xác minh ngoại lệ hoặc mã lỗi mong đợi, tương tác Mockito.
 	@Test
 	void create_rejectsMoreThanTwentyUserMentions() {
 		givenMember();
@@ -508,6 +543,7 @@ class PostServiceCrudTest {
 		verify(postRepository, never()).save(any(Post.class));
 	}
 
+	// Tình huống: tạo null nội dung bị từ chối và null title là stored as null. Thiết lập: thiết lập mock, dữ liệu đầu vào và trạng thái ban đầu trước khi gọi luồng cần kiểm thử. Hành động: thực hiện kịch bản tương ứng trong test. Kỳ vọng: xác minh ngoại lệ hoặc mã lỗi mong đợi, tương tác Mockito, giá trị, trạng thái hoặc dữ liệu trả về.
 	@Test
 	void create_nullContentIsRejectedAndNullTitleIsStoredAsNull() {
 		givenMember();
@@ -523,6 +559,7 @@ class PostServiceCrudTest {
 		assertThat(saved.getValue().getContent()).isEqualTo("Body");
 	}
 
+	// Tình huống: tạo rỗng hoặc null tệp đính kèm tên falls back đến tệp. Thiết lập: thiết lập mock, dữ liệu đầu vào và trạng thái ban đầu trước khi gọi luồng cần kiểm thử. Hành động: thực hiện kịch bản tương ứng trong test. Kỳ vọng: xác minh tương tác Mockito, giá trị, trạng thái hoặc dữ liệu trả về.
 	@Test
 	void create_blankOrNullAttachmentNameFallsBackToFile() {
 		givenMember();
@@ -544,6 +581,7 @@ class PostServiceCrudTest {
 		assertThat(saved.getValue()).extracting(Attachment::getName).containsExactly("file", "file");
 	}
 
+	// Tình huống: tạo có rỗng tệp đính kèm danh sách bỏ qua tệp đính kèm storage. Thiết lập: thiết lập mock, dữ liệu đầu vào và trạng thái ban đầu trước khi gọi luồng cần kiểm thử. Hành động: thực hiện kịch bản tương ứng trong test. Kỳ vọng: xác minh tương tác Mockito.
 	@Test
 	void create_withEmptyAttachmentListSkipsAttachmentStorage() {
 		givenMember();
@@ -556,6 +594,7 @@ class PostServiceCrudTest {
 		verifyNoInteractions(postAttachmentUploadService);
 	}
 
+	// Tình huống: tạo inactive cộng đồng bị từ chối. Thiết lập: thiết lập mock, dữ liệu đầu vào và trạng thái ban đầu trước khi gọi luồng cần kiểm thử. Hành động: thực hiện kịch bản tương ứng trong test. Kỳ vọng: xác minh ngoại lệ hoặc mã lỗi mong đợi.
 	@Test
 	void create_inactiveCommunityIsRejected() {
 		Community inactive = community(COMMUNITY_ID, "old", true, 3);

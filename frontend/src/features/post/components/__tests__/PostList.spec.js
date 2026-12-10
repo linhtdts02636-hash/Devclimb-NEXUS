@@ -45,6 +45,7 @@ function mountList(overrides = {}) {
   })
 }
 
+// Nhóm kiểm thử chung: chuẩn bị fixture/mocks cần thiết, thực thi từng kịch bản và đối chiếu kết quả bằng assertion.
 describe('PostList', () => {
   // Trạng thái loading: hiển thị skeleton, aria-busy=true, thông báo "Loading posts…".
   it('loading hiển thị skeleton và aria-busy', () => {

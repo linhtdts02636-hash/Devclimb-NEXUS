@@ -5,10 +5,12 @@ import { createMemoryHistory, createRouter } from 'vue-router'
 import AdminPage from '../AdminPage.vue'
 import { fetchAdminStatistics } from '../../../features/admin/adminStatisticsApi'
 
+// Mục mock thay thế dependency chia sẻ, ổn định dữ liệu/API cho từng kịch bản.
 vi.mock('../../../features/admin/adminStatisticsApi', () => ({
   fetchAdminStatistics: vi.fn(),
 }))
 
+// Mục mock thay thế dependency chia sẻ, ổn định dữ liệu/API cho từng kịch bản.
 vi.mock('../../../config/apiClient', () => ({
   describeApiError: (error) => ({
     code: error?.response?.data?.code,
@@ -184,12 +186,15 @@ function deferred() {
   return { promise, resolve, reject }
 }
 
+// Nhóm kiểm thử chung: chuẩn bị fixture/mocks cần thiết, thực thi từng kịch bản và đối chiếu kết quả bằng assertion.
 describe('AdminPage page', () => {
+  // Thiết lập chung chạy trước các test: khởi tạo mock, dữ liệu và trạng thái để mỗi kịch bản bắt đầu ở điều kiện nhất quán.
   beforeEach(() => {
     vi.clearAllMocks()
     fetchAdminStatistics.mockResolvedValue(STATISTICS)
   })
 
+  // Thiết lập: chuẩn bị dữ liệu, props và mock phù hợp kịch bản. Hành động: thực thi luồng được mô tả trong body test. Kỳ vọng: các assertion xác nhận kết quả và trạng thái mong đợi.
   it('renders the overview KPI cards, hero chart and breakdown donuts', async () => {
     const wrapper = await mountPage()
     await flushPromises()
@@ -214,6 +219,7 @@ describe('AdminPage page', () => {
     expect(wrapper.find('#users-heading').exists()).toBe(false)
   })
 
+  // Thiết lập: chuẩn bị dữ liệu, props và mock phù hợp kịch bản. Hành động: thực thi luồng được mô tả trong body test. Kỳ vọng: các assertion xác nhận kết quả và trạng thái mong đợi.
   it('changes the hero chart when a KPI card is selected', async () => {
     const wrapper = await mountPage()
     await flushPromises()
@@ -228,6 +234,7 @@ describe('AdminPage page', () => {
     expect(wrapper.find('.trend-chart-stub').text()).toBe('New communities: 2')
   })
 
+  // Thiết lập: chuẩn bị dữ liệu, props và mock phù hợp kịch bản. Hành động: thực thi luồng được mô tả trong body test. Kỳ vọng: các assertion xác nhận kết quả và trạng thái mong đợi.
   it('shows a skeleton that mirrors the loaded layout while the first request is pending', async () => {
     const pending = deferred()
     fetchAdminStatistics.mockReturnValueOnce(pending.promise)
@@ -243,6 +250,7 @@ describe('AdminPage page', () => {
     expect(wrapper.findAll('.kpi-card')).toHaveLength(4)
   })
 
+  // Thiết lập: chuẩn bị dữ liệu, props và mock phù hợp kịch bản. Hành động: thực thi luồng được mô tả trong body test. Kỳ vọng: các assertion xác nhận kết quả và trạng thái mong đợi.
   it('rejects an inverted date range before calling the API', async () => {
     const wrapper = await mountPage()
     await flushPromises()
@@ -311,6 +319,7 @@ describe('AdminPage page', () => {
     expect(wrapper.find('.inline-error').exists()).toBe(false)
   })
 
+  // Thiết lập: chuẩn bị dữ liệu, props và mock phù hợp kịch bản. Hành động: thực thi luồng được mô tả trong body test. Kỳ vọng: các assertion xác nhận kết quả và trạng thái mong đợi.
   it('shows the empty state when the platform has no data', async () => {
     fetchAdminStatistics.mockResolvedValue(emptyStatistics())
 
@@ -321,6 +330,7 @@ describe('AdminPage page', () => {
     expect(wrapper.find('.kpi-card').exists()).toBe(false)
   })
 
+  // Thiết lập: chuẩn bị dữ liệu, props và mock phù hợp kịch bản. Hành động: thực thi luồng được mô tả trong body test. Kỳ vọng: các assertion xác nhận kết quả và trạng thái mong đợi.
   it('shows an error state and recovers when retried', async () => {
     fetchAdminStatistics.mockRejectedValue({
       response: { status: 403, data: { code: 'ADMIN_ACCESS_DENIED', message: 'Admins only.' } },

@@ -50,6 +50,7 @@ import com.devclimb.upload.AttachmentCleanupService;
 import com.devclimb.upload.PostAttachmentUploadService;
 
 @ExtendWith(MockitoExtension.class)
+// Lớp này kiểm thử các kịch bản của bài viết dịch vụ bằng JUnit 5 và Mockito.
 class PostServiceTest {
 
 	private static final int AUTHOR_ID = 1;
@@ -126,6 +127,7 @@ class PostServiceTest {
 		return new AttachmentRequest(FILE_URL, "notes.pdf", 2000);
 	}
 
+	// Tình huống: thành viên có thể mention khác thành viên không có broadcast quyền. Thiết lập: thiết lập mock, dữ liệu đầu vào và trạng thái ban đầu trước khi gọi luồng cần kiểm thử. Hành động: thực hiện kịch bản tương ứng trong test. Kỳ vọng: xác minh tương tác Mockito, giá trị, trạng thái hoặc dữ liệu trả về.
 	@Test
 	void memberCanMentionAnotherMemberWithoutBroadcastPermission() {
 		givenActiveMember();
@@ -144,6 +146,7 @@ class PostServiceTest {
 		verifyNoInteractions(communityAccessService);
 	}
 
+	// Tình huống: mentioning everyone không có quyền bị từ chối. Thiết lập: thiết lập mock, dữ liệu đầu vào và trạng thái ban đầu trước khi gọi luồng cần kiểm thử. Hành động: thực hiện kịch bản tương ứng trong test. Kỳ vọng: xác minh ngoại lệ hoặc mã lỗi mong đợi, tương tác Mockito.
 	@Test
 	void mentioningEveryoneWithoutPermissionIsRejected() {
 		givenActiveMember();
@@ -155,6 +158,7 @@ class PostServiceTest {
 		verifyNoInteractions(notificationPublisher);
 	}
 
+	// Tình huống: mentioning everyone có quyền gửi một everyone event và không new bài viết event. Thiết lập: thiết lập mock, dữ liệu đầu vào và trạng thái ban đầu trước khi gọi luồng cần kiểm thử. Hành động: thực hiện kịch bản tương ứng trong test. Kỳ vọng: xác minh tương tác Mockito, giá trị, trạng thái hoặc dữ liệu trả về.
 	@Test
 	void mentioningEveryoneWithPermissionSendsOneEveryoneEventAndNoNewPostEvent() {
 		givenActiveMember();
@@ -170,6 +174,7 @@ class PostServiceTest {
 		assertThat(published.getValue().everyone()).isTrue();
 	}
 
+	// Tình huống: mentioning anon thành viên bị từ chối. Thiết lập: thiết lập mock, dữ liệu đầu vào và trạng thái ban đầu trước khi gọi luồng cần kiểm thử. Hành động: thực hiện kịch bản tương ứng trong test. Kỳ vọng: xác minh ngoại lệ hoặc mã lỗi mong đợi.
 	@Test
 	void mentioningANonMemberIsRejected() {
 		givenActiveMember();
@@ -180,6 +185,7 @@ class PostServiceTest {
 				new CreatePostRequest("Title", "@[Bob](u:99)", null)), ErrorCode.MENTION_TARGET_INVALID);
 	}
 
+	// Tình huống: editing apost không thể thêm amention that creating would từ chối. Thiết lập: thiết lập mock, dữ liệu đầu vào và trạng thái ban đầu trước khi gọi luồng cần kiểm thử. Hành động: thực hiện kịch bản tương ứng trong test. Kỳ vọng: xác minh ngoại lệ hoặc mã lỗi mong đợi, tương tác Mockito.
 	@Test
 	void editingAPostCannotAddAMentionThatCreatingWouldReject() {
 		Post existing = new Post(user(AUTHOR_ID), community, null, "plain");
@@ -191,6 +197,7 @@ class PostServiceTest {
 		verify(postRepository, never()).save(any(Post.class));
 	}
 
+	// Tình huống: editing apost không thể thêm everyone không có quyền. Thiết lập: thiết lập mock, dữ liệu đầu vào và trạng thái ban đầu trước khi gọi luồng cần kiểm thử. Hành động: thực hiện kịch bản tương ứng trong test. Kỳ vọng: xác minh ngoại lệ hoặc mã lỗi mong đợi.
 	@Test
 	void editingAPostCannotAddEveryoneWithoutPermission() {
 		Post existing = new Post(user(AUTHOR_ID), community, null, "plain");
@@ -203,6 +210,7 @@ class PostServiceTest {
 				new com.devclimb.post.UpdatePostRequest("", "@[everyone](e:0)")), ErrorCode.MENTION_NOT_ALLOWED);
 	}
 
+	// Tình huống: vai trò holders who got the vai trò mention là excluded từ the new bài viết event. Thiết lập: thiết lập mock, dữ liệu đầu vào và trạng thái ban đầu trước khi gọi luồng cần kiểm thử. Hành động: thực hiện kịch bản tương ứng trong test. Kỳ vọng: xác minh tương tác Mockito, giá trị, trạng thái hoặc dữ liệu trả về.
 	@Test
 	void roleHoldersWhoGotTheRoleMentionAreExcludedFromTheNewPostEvent() {
 		givenActiveMember();
@@ -218,6 +226,7 @@ class PostServiceTest {
 				.singleElement().satisfies(event -> assertThat(event.excludedRoleIds()).containsExactly(5));
 	}
 
+	// Tình huống: văn bản chỉ bài viết là saved không có any tệp đính kèm. Thiết lập: thiết lập mock, dữ liệu đầu vào và trạng thái ban đầu trước khi gọi luồng cần kiểm thử. Hành động: thực hiện kịch bản tương ứng trong test. Kỳ vọng: xác minh tương tác Mockito, giá trị, trạng thái hoặc dữ liệu trả về.
 	@Test
 	void textOnlyPostIsSavedWithoutAnyAttachment() {
 		givenActiveMember();
@@ -233,6 +242,7 @@ class PostServiceTest {
 		verifyNoInteractions(communityAccessService);
 	}
 
+	// Tình huống: thành viên không có attach các tệp quyền có thể attach an ảnh. Thiết lập: thiết lập mock, dữ liệu đầu vào và trạng thái ban đầu trước khi gọi luồng cần kiểm thử. Hành động: thực hiện kịch bản tương ứng trong test. Kỳ vọng: xác minh tương tác Mockito, giá trị, trạng thái hoặc dữ liệu trả về.
 	@Test
 	void memberWithoutAttachFilesPermissionCanAttachAnImage() {
 		givenActiveMember();
@@ -250,6 +260,7 @@ class PostServiceTest {
 		verifyNoInteractions(communityAccessService);
 	}
 
+	// Tình huống: tệp tệp đính kèm needs attach các tệp quyền và là saved khi được phép. Thiết lập: thiết lập mock, dữ liệu đầu vào và trạng thái ban đầu trước khi gọi luồng cần kiểm thử. Hành động: thực hiện kịch bản tương ứng trong test. Kỳ vọng: xác minh tương tác Mockito, giá trị, trạng thái hoặc dữ liệu trả về.
 	@Test
 	void fileAttachmentNeedsAttachFilesPermissionAndIsSavedWhenAllowed() {
 		givenActiveMember();
@@ -268,6 +279,7 @@ class PostServiceTest {
 		assertThat(attachment.getSize()).isEqualTo(2000L);
 	}
 
+	// Tình huống: tệp tệp đính kèm không có quyền bị từ chối và the bài viết là không saved. Thiết lập: thiết lập mock, dữ liệu đầu vào và trạng thái ban đầu trước khi gọi luồng cần kiểm thử. Hành động: thực hiện kịch bản tương ứng trong test. Kỳ vọng: xác minh ngoại lệ hoặc mã lỗi mong đợi, tương tác Mockito.
 	@Test
 	void fileAttachmentWithoutPermissionIsRejectedAndThePostIsNotSaved() {
 		givenActiveMember();
@@ -282,6 +294,7 @@ class PostServiceTest {
 		verify(attachmentRepository, never()).saveAll(anyIterable());
 	}
 
+	// Tình huống: ảnh và tệp together bị từ chối khi the tệp là không được phép. Thiết lập: thiết lập mock, dữ liệu đầu vào và trạng thái ban đầu trước khi gọi luồng cần kiểm thử. Hành động: thực hiện kịch bản tương ứng trong test. Kỳ vọng: xác minh ngoại lệ hoặc mã lỗi mong đợi, tương tác Mockito.
 	@Test
 	void imageAndFileTogetherAreRejectedWhenTheFileIsNotAllowed() {
 		givenActiveMember();
@@ -295,6 +308,7 @@ class PostServiceTest {
 		verify(postRepository, never()).save(any());
 	}
 
+	// Tình huống: nhiều hơn hơn ten tệp đính kèm bị từ chối. Thiết lập: thiết lập mock, dữ liệu đầu vào và trạng thái ban đầu trước khi gọi luồng cần kiểm thử. Hành động: thực hiện kịch bản tương ứng trong test. Kỳ vọng: xác minh ngoại lệ hoặc mã lỗi mong đợi, tương tác Mockito.
 	@Test
 	void moreThanTenAttachmentsAreRejected() {
 		givenActiveMember();
@@ -308,6 +322,7 @@ class PostServiceTest {
 		verify(postRepository, never()).save(any());
 	}
 
+	// Tình huống: exactly ten tệp đính kèm được chấp nhận. Thiết lập: thiết lập mock, dữ liệu đầu vào và trạng thái ban đầu trước khi gọi luồng cần kiểm thử. Hành động: thực hiện kịch bản tương ứng trong test. Kỳ vọng: xác minh tương tác Mockito, giá trị, trạng thái hoặc dữ liệu trả về.
 	@Test
 	void exactlyTenAttachmentsAreAccepted() {
 		givenActiveMember();
@@ -326,6 +341,7 @@ class PostServiceTest {
 		assertThat(saved.getValue()).hasSize(10);
 	}
 
+	// Tình huống: URL that đã không uploaded bằng the tác giả bị từ chối. Thiết lập: thiết lập mock, dữ liệu đầu vào và trạng thái ban đầu trước khi gọi luồng cần kiểm thử. Hành động: thực hiện kịch bản tương ứng trong test. Kỳ vọng: xác minh ngoại lệ hoặc mã lỗi mong đợi, tương tác Mockito.
 	@Test
 	void urlThatWasNotUploadedByTheAuthorIsRejected() {
 		givenActiveMember();
@@ -336,6 +352,7 @@ class PostServiceTest {
 		verify(postRepository, never()).save(any());
 	}
 
+	// Tình huống: URL của afile that đã never uploaded bị từ chối. Thiết lập: thiết lập mock, dữ liệu đầu vào và trạng thái ban đầu trước khi gọi luồng cần kiểm thử. Hành động: thực hiện kịch bản tương ứng trong test. Kỳ vọng: xác minh ngoại lệ hoặc mã lỗi mong đợi, tương tác Mockito.
 	@Test
 	void urlOfAFileThatWasNeverUploadedIsRejected() {
 		givenActiveMember();
@@ -348,6 +365,7 @@ class PostServiceTest {
 		verify(postRepository, never()).save(any());
 	}
 
+	// Tình huống: tệp đính kèm có không positive kích thước bị từ chối. Thiết lập: thiết lập mock, dữ liệu đầu vào và trạng thái ban đầu trước khi gọi luồng cần kiểm thử. Hành động: thực hiện kịch bản tương ứng trong test. Kỳ vọng: xác minh ngoại lệ hoặc mã lỗi mong đợi, tương tác Mockito.
 	@Test
 	void attachmentWithNonPositiveSizeIsRejected() {
 		givenActiveMember();
@@ -360,6 +378,7 @@ class PostServiceTest {
 		verify(postRepository, never()).save(any());
 	}
 
+	// Tình huống: rỗng tệp đính kèm tên falls back đến tệp. Thiết lập: thiết lập mock, dữ liệu đầu vào và trạng thái ban đầu trước khi gọi luồng cần kiểm thử. Hành động: thực hiện kịch bản tương ứng trong test. Kỳ vọng: xác minh tương tác Mockito, giá trị, trạng thái hoặc dữ liệu trả về.
 	@Test
 	void blankAttachmentNameFallsBackToFile() {
 		givenActiveMember();
@@ -374,6 +393,7 @@ class PostServiceTest {
 		assertThat(saved.getValue().get(0).getName()).isEqualTo("file");
 	}
 
+	// Tình huống: không thành viên không thể bài viết. Thiết lập: thiết lập mock, dữ liệu đầu vào và trạng thái ban đầu trước khi gọi luồng cần kiểm thử. Hành động: thực hiện kịch bản tương ứng trong test. Kỳ vọng: xác minh ngoại lệ hoặc mã lỗi mong đợi, tương tác Mockito.
 	@Test
 	void nonMemberCannotPost() {
 		when(userCommunityRepository.existsByIdUserIdAndIdCommunityIdAndMemberTrue(AUTHOR_ID, COMMUNITY_ID))
@@ -385,6 +405,7 @@ class PostServiceTest {
 		verify(postRepository, never()).save(any());
 	}
 
+	// Tình huống: bị cấm thành viên không thể bài viết. Thiết lập: thiết lập mock, dữ liệu đầu vào và trạng thái ban đầu trước khi gọi luồng cần kiểm thử. Hành động: thực hiện kịch bản tương ứng trong test. Kỳ vọng: xác minh ngoại lệ hoặc mã lỗi mong đợi, tương tác Mockito.
 	@Test
 	void bannedMemberCannotPost() {
 		UserCommunity banned = membership(AUTHOR_ID, COMMUNITY_ID, false);
@@ -398,6 +419,7 @@ class PostServiceTest {
 		verify(postRepository, never()).save(any());
 	}
 
+	// Tình huống: thành viên who left không thể bài viết. Thiết lập: thiết lập mock, dữ liệu đầu vào và trạng thái ban đầu trước khi gọi luồng cần kiểm thử. Hành động: thực hiện kịch bản tương ứng trong test. Kỳ vọng: xác minh ngoại lệ hoặc mã lỗi mong đợi.
 	@Test
 	void memberWhoLeftCannotPost() {
 		UserCommunity former = membership(AUTHOR_ID, COMMUNITY_ID, false);
@@ -410,6 +432,7 @@ class PostServiceTest {
 		assertErrorCode(() -> postService.create(firebaseUser(), COMMUNITY_ID, request()), ErrorCode.NOT_A_MEMBER);
 	}
 
+	// Tình huống: rỗng nội dung bị từ chối trước anything là saved. Thiết lập: thiết lập mock, dữ liệu đầu vào và trạng thái ban đầu trước khi gọi luồng cần kiểm thử. Hành động: thực hiện kịch bản tương ứng trong test. Kỳ vọng: xác minh ngoại lệ hoặc mã lỗi mong đợi, tương tác Mockito.
 	@Test
 	void emptyContentIsRejectedBeforeAnythingIsSaved() {
 		givenActiveMember();
@@ -420,6 +443,7 @@ class PostServiceTest {
 		verify(postRepository, never()).save(any());
 	}
 
+	// Tình huống: bảng tin splits tệp đính kèm into images và các tệp. Thiết lập: thiết lập mock, dữ liệu đầu vào và trạng thái ban đầu trước khi gọi luồng cần kiểm thử. Hành động: thực hiện kịch bản tương ứng trong test. Kỳ vọng: xác minh giá trị, trạng thái hoặc dữ liệu trả về.
 	@Test
 	void feedSplitsAttachmentsIntoImagesAndFiles() {
 		PostDTO listed = new PostDTO(100, COMMUNITY_ID, AUTHOR_ID, "user1", null, "Title", "Body", null, null, false);
@@ -438,6 +462,7 @@ class PostServiceTest {
 		assertThat(post.files().get(0).size()).isEqualTo(2000L);
 	}
 
+	// Tình huống: bảng tin loads tệp đính kèm có một truy vấn cho the toàn bộ trang. Thiết lập: thiết lập mock, dữ liệu đầu vào và trạng thái ban đầu trước khi gọi luồng cần kiểm thử. Hành động: thực hiện kịch bản tương ứng trong test. Kỳ vọng: xác minh tương tác Mockito.
 	@Test
 	void feedLoadsAttachmentsWithOneQueryForTheWholePage() {
 		PostDTO first = new PostDTO(100, COMMUNITY_ID, AUTHOR_ID, "user1", null, "A", "Body", null, null, false);
