@@ -1,4 +1,4 @@
-package com.devclimb.realconnection;
+package com.devclimb.connection;
 
 import java.io.IOException;
 import java.io.InputStream;

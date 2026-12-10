@@ -1,4 +1,4 @@
-package com.devclimb.realconnection;
+package com.devclimb.connection;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
