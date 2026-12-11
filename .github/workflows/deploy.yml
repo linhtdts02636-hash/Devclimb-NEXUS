@@ -21,7 +21,7 @@ jobs:
           cache: maven
       - name: Backend tests
         working-directory: backend
-        run: ./mvnw -B -q test -Djacoco.skip=true '-Dtest=!DevClimbApplicationTests'
+        run: bash mvnw -B -q test -Djacoco.skip=true '-Dtest=!DevClimbApplicationTests'
       - uses: actions/setup-node@v4
         with:
           node-version: 22
@@ -86,8 +86,8 @@ jobs:
           daytona sandbox wait "$SANDBOX_ID" --status running || true
           daytona sandbox exec "$SANDBOX_ID" --timeout 20m -- bash -c "
             set -e
-            /opt/devclimb/vm-start.sh
+            bash /opt/devclimb/vm-start.sh
             echo '$GHCR_TOKEN' | docker login ghcr.io -u '$GHCR_USER' --password-stdin
             cd /opt/devclimb
-            ./release.sh '${{ needs.images.outputs.backend }}' '${{ needs.images.outputs.frontend }}'
+            bash release.sh '${{ needs.images.outputs.backend }}' '${{ needs.images.outputs.frontend }}'
           "
