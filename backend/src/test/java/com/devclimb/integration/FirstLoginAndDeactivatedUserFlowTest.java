@@ -16,6 +16,7 @@ import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.springframework.test.util.ReflectionTestUtils;
 
+import com.devclimb.admin.SystemWarnRepository;
 import com.devclimb.auth.AuthenticationService;
 import com.devclimb.common.exception.ErrorCode;
 import com.devclimb.common.security.AuthenticatedFirebaseUser;
@@ -51,7 +52,7 @@ class FirstLoginAndDeactivatedUserFlowTest {
 	@BeforeEach
 	void givenRealAuthenticationBehindPostService() {
 		userRepository = mock(UserRepository.class);
-		authenticationService = new AuthenticationService(userRepository);
+		authenticationService = new AuthenticationService(userRepository, mock(SystemWarnRepository.class));
 		postRepository = mock(PostRepository.class);
 		postService = new PostService(postRepository, mock(CommunityRepository.class),
 				mock(UserCommunityRepository.class), mock(PuzzleRepository.class), mock(SubmissionRepository.class),
