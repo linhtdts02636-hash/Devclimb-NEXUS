@@ -46,7 +46,7 @@ const stubs = {
     emits: ['confirm', 'cancel'],
     template:
       '<div data-test="delete-dialog"><p class="dialog-error">{{ errorMessage }}</p>' +
-      '<button class="confirm" @click="$emit(\'confirm\', communityName)">confirm</button>' +
+      '<button class="confirm" @click="$emit(\'confirm\', \'typed-by-the-user\')">confirm</button>' +
       '<button class="cancel" @click="$emit(\'cancel\')">cancel</button></div>',
   },
 }
@@ -157,13 +157,13 @@ describe('CommunitySettingsPage (KH-UI-04)', () => {
       expect(apiMock.deleteCommunity).not.toHaveBeenCalled()
     })
 
-    it('deletes with the confirmed name and goes back to the communities list', async () => {
+    it('forwards the name the dialog confirmed to the API and goes back to the communities list', async () => {
       const wrapper = await openDeleteDialog()
 
       await wrapper.find('.confirm').trigger('click')
       await flushPromises()
 
-      expect(apiMock.deleteCommunity).toHaveBeenCalledWith('algorithms', 'algorithms')
+      expect(apiMock.deleteCommunity).toHaveBeenCalledWith('algorithms', 'typed-by-the-user')
       expect(routerMock.push).toHaveBeenCalledWith('/communities')
     })
 

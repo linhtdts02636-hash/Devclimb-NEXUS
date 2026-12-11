@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { DOMWrapper, flushPromises, mount } from '@vue/test-utils'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 const apiMock = vi.hoisted(() => ({
   changeMaxWarns: vi.fn(),
@@ -16,8 +16,11 @@ import ModerationSettings from '../ModerationSettings.vue'
 const community = { name: 'algorithms', maxWarns: 3 }
 const warning = (id, content) => ({ id, content, startDate: '2026-12-01T00:00:00Z', endDate: '2027-03-01T00:00:00Z' })
 
+const mounted = []
+
 async function mountSettings() {
   const wrapper = mount(ModerationSettings, { props: { community }, attachTo: document.body })
+  mounted.push(wrapper)
   await flushPromises()
   return wrapper
 }
@@ -30,6 +33,10 @@ function buttonWithText(wrapper, text) {
 }
 
 describe('ModerationSettings (KH-UI-04)', () => {
+  afterEach(() => {
+    mounted.splice(0).forEach((wrapper) => wrapper.unmount())
+  })
+
   beforeEach(() => {
     vi.clearAllMocks()
     document.body.innerHTML = ''
@@ -111,7 +118,7 @@ describe('ModerationSettings (KH-UI-04)', () => {
     }
 
     it('asks for confirmation instead of saving and lists the affected member', async () => {
-      const wrapper = await lowerLimitToTwo()
+      await lowerLimitToTwo()
 
       expect(apiMock.changeMaxWarns).not.toHaveBeenCalled()
       expect(body().find('.over-member .person').text()).toBe('idk')
@@ -120,7 +127,7 @@ describe('ModerationSettings (KH-UI-04)', () => {
     })
 
     it('needs the acknowledgement before the confirm button works', async () => {
-      const wrapper = await lowerLimitToTwo()
+      await lowerLimitToTwo()
       const confirm = buttonWithText(body(), 'Set limit to 2')
       expect(confirm.attributes('disabled')).toBeDefined()
 
@@ -131,7 +138,7 @@ describe('ModerationSettings (KH-UI-04)', () => {
     })
 
     it('removing a warning keeps the member under the limit and the member then stays', async () => {
-      const wrapper = await lowerLimitToTwo()
+      await lowerLimitToTwo()
 
       await body().findAll('.warn-list input[type="checkbox"]')[0].setValue(true)
 
@@ -141,7 +148,7 @@ describe('ModerationSettings (KH-UI-04)', () => {
     })
 
     it('Remove all ends every warning of the member and toggles to Keep all', async () => {
-      const wrapper = await lowerLimitToTwo()
+      await lowerLimitToTwo()
 
       await buttonWithText(body(), 'Remove all').trigger('click')
 
@@ -175,7 +182,7 @@ describe('ModerationSettings (KH-UI-04)', () => {
 
     it('shows the server error inside the dialog when confirming fails', async () => {
       apiMock.changeMaxWarns.mockRejectedValue(new Error('Only the owner can do that'))
-      const wrapper = await lowerLimitToTwo()
+      await lowerLimitToTwo()
       await body().find('.acknowledge input').setValue(true)
 
       await buttonWithText(body(), 'Set limit to 2').trigger('click')

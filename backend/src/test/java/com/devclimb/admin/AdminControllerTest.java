@@ -6,7 +6,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doThrow;
-import static org.mockito.Mockito.reset;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
@@ -33,6 +32,7 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.web.context.WebApplicationContext;
 
 import com.devclimb.common.exception.ApiException;
+import com.devclimb.community.DeleteCommunityRequest;
 import com.devclimb.common.exception.ErrorCode;
 import com.devclimb.support.WebMvcSupport;
 import com.google.firebase.auth.FirebaseAuth;
@@ -61,7 +61,6 @@ class AdminControllerTest {
 	void givenSignedInUser() {
 		WebMvcSupport.acceptValidTokenAndRejectExpiredOne(firebaseAuth);
 		mockMvc = WebMvcSupport.mockMvcWithFirebaseFilter(webApplicationContext, firebaseAuth);
-		reset(moderationService, statsService);
 	}
 
 	@Test
@@ -94,7 +93,7 @@ class AdminControllerTest {
 	}
 
 	@Test
-	void anOrdinaryUserIsForbiddenFromEveryUserModerationEndpoint() throws Exception {
+	void whenTheServiceRejectsANonAdminEveryUserModerationEndpointAnswersForbidden() throws Exception {
 		ApiException notAdmin = new ApiException(ErrorCode.ADMIN_REQUIRED);
 		when(moderationService.warnUser(any(), any(), any())).thenThrow(notAdmin);
 		doThrow(notAdmin).when(moderationService).banUser(any(), any(), any());
@@ -114,7 +113,7 @@ class AdminControllerTest {
 	}
 
 	@Test
-	void aBannedAccountIsBlockedWhenItCallsAProtectedEndpoint() throws Exception {
+	void whenTheServiceRejectsADisabledAccountTheEndpointAnswersForbidden() throws Exception {
 		when(moderationService.listUsers(any(), any(), any(), eq(0), eq(20)))
 				.thenThrow(new ApiException(ErrorCode.ACCOUNT_DISABLED));
 
@@ -157,7 +156,7 @@ class AdminControllerTest {
 	}
 
 	@Test
-	void anInvalidWarningIsRejectedWithBadRequest() throws Exception {
+	void anEmptyWarningRejectedByTheServiceAnswersBadRequest() throws Exception {
 		when(moderationService.warnUser(any(), eq(7), any()))
 				.thenThrow(new ApiException(ErrorCode.WARN_CONTENT_EMPTY));
 
@@ -246,7 +245,7 @@ class AdminControllerTest {
 	}
 
 	@Test
-	void deletingACommunityNeedsTheExactNameAsConfirmation() throws Exception {
+	void aConfirmationMismatchRejectedByTheServiceAnswersBadRequest() throws Exception {
 		doThrow(new ApiException(ErrorCode.DELETE_CONFIRMATION_MISMATCH)).when(moderationService)
 				.deleteCommunity(any(), eq(10), any());
 
@@ -262,7 +261,9 @@ class AdminControllerTest {
 				.contentType(MediaType.APPLICATION_JSON).content("{\"confirmName\":\"algorithms\"}"))
 				.andExpect(status().isNoContent());
 
-		verify(moderationService).deleteCommunity(any(), eq(10), any());
+		ArgumentCaptor<DeleteCommunityRequest> captor = ArgumentCaptor.forClass(DeleteCommunityRequest.class);
+		verify(moderationService).deleteCommunity(any(), eq(10), captor.capture());
+		assertThat(captor.getValue().confirmName()).isEqualTo("algorithms");
 	}
 
 	@Test
