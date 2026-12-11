@@ -19,7 +19,8 @@
 		# Vite đặt tên file theo mã băm nội dung, file đổi thì URL đổi, nên có thể cache một năm.
 		@hashed path /assets/*
 		header @hashed Cache-Control "public, max-age=31536000, immutable"
-		root * /srv
+		# /srv/current là symlink do release.sh đổi sang thư mục của bản frontend mới nhất.
+		root * /srv/current
 		try_files {path} /index.html
 		file_server
 	}

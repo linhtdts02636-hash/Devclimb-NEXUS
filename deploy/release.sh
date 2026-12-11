@@ -62,12 +62,44 @@ wait_healthy() { # wait_healthy <color>
   return 1
 }
 
+WWW_DIR=./www
+
+# Lấy file web ra từ image frontend vào www/releases/<tag>. Chưa đổi gì với người dùng đang truy cập.
+publish_frontend() { # publish_frontend <image>
+  local tag container
+  tag="${1##*:}"
+  FRONTEND_RELEASE_DIR="releases/$tag"
+  if [ ! -d "$WWW_DIR/$FRONTEND_RELEASE_DIR" ]; then
+    docker pull "$1"
+    mkdir -p "$WWW_DIR/$FRONTEND_RELEASE_DIR"
+    container="$(docker create "$1")"
+    docker cp "$container:/srv/." "$WWW_DIR/$FRONTEND_RELEASE_DIR/"
+    docker rm "$container" > /dev/null
+  fi
+}
+
+# Đổi symlink current sang bản mới bằng rename nguyên tử nên Caddy không bao giờ thấy trạng thái dở dang.
+activate_frontend() {
+  ln -sfn "$FRONTEND_RELEASE_DIR" "$WWW_DIR/current.tmp"
+  mv -T "$WWW_DIR/current.tmp" "$WWW_DIR/current"
+  set_env FRONTEND_IMAGE "$FRONTEND_IMAGE_NEW"
+  # Giữ 3 bản mới nhất để khỏi đầy ổ đĩa, nhưng không bao giờ xoá bản đang dùng (có thể là bản cũ vừa quay lại).
+  ls -1t "$WWW_DIR/releases" | tail -n +4 | while read -r old_release; do
+    [ "releases/$old_release" = "$(readlink "$WWW_DIR/current")" ] || rm -rf "${WWW_DIR:?}/releases/$old_release"
+  done
+}
+
+FRONTEND_RELEASE_DIR=""
 ACTIVE="$(cat "$STATE_FILE" 2>/dev/null || true)"
 
 if [ -z "$ACTIVE" ]; then
   echo "first deploy: starting blue"
   set_env BACKEND_IMAGE_BLUE "$BACKEND_IMAGE"
-  [ -z "$FRONTEND_IMAGE_NEW" ] || set_env FRONTEND_IMAGE "$FRONTEND_IMAGE_NEW"
+  if [ -n "$FRONTEND_IMAGE_NEW" ]; then
+    publish_frontend "$FRONTEND_IMAGE_NEW"
+    activate_frontend
+  fi
+  [ -e "$WWW_DIR/current" ] || { echo "chưa có bản frontend nào, cần truyền image frontend"; exit 1; }
   # Chỉ kéo các dịch vụ sắp chạy. Màu còn lại chưa có image (giá trị giữ chỗ devclimb-backend:none) nên kéo sẽ lỗi.
   docker compose pull backend-blue caddy cloudflared
   write_upstreams blue 100 green 0 # Caddy chưa chạy nên chưa nạp lại được; Caddy đọc file này lúc khởi động
@@ -93,8 +125,15 @@ trap 'rollback; exit 1' ERR
 echo "active=$ACTIVE, deploying $BACKEND_IMAGE to $IDLE"
 set_env "$IDLE_VAR" "$BACKEND_IMAGE"
 docker compose pull "backend-$IDLE"
-# Image frontend mới kéo sẵn bằng docker pull; .env chỉ đổi sau khi chuyển hẳn thành công.
-[ -z "$FRONTEND_IMAGE_NEW" ] || docker pull "$FRONTEND_IMAGE_NEW"
+# Bản frontend mới chỉ được lấy ra sẵn ở đây, đến lúc chuyển hẳn sang màu mới mới đổi symlink.
+[ -z "$FRONTEND_IMAGE_NEW" ] || publish_frontend "$FRONTEND_IMAGE_NEW"
+# Lần đầu sau khi đổi sang cách phục vụ từ thư mục www: chưa có symlink thì phải có ngay, nếu không Caddy mới trả 404.
+if [ ! -e "$WWW_DIR/current" ]; then
+  [ -n "$FRONTEND_RELEASE_DIR" ] || { echo "chưa có bản frontend nào, cần truyền image frontend"; exit 1; }
+  activate_frontend
+fi
+# Không đổi gì thì lệnh này bỏ qua; chỉ tạo lại Caddy khi compose đổi (ví dụ lần chuyển sang image caddy gốc).
+docker compose up -d --no-deps caddy cloudflared
 docker compose up -d --no-deps "backend-$IDLE"
 wait_healthy "$IDLE"
 
@@ -110,9 +149,6 @@ shift_traffic "$IDLE" 100 "$ACTIVE" 0
 echo "$IDLE" > "$STATE_FILE"
 trap - ERR
 
-if [ -n "$FRONTEND_IMAGE_NEW" ]; then
-  set_env FRONTEND_IMAGE "$FRONTEND_IMAGE_NEW"
-  docker compose up -d caddy
-fi
+[ -z "$FRONTEND_IMAGE_NEW" ] || activate_frontend
 docker compose stop -t 45 "backend-$ACTIVE"
 echo "done: $IDLE is live, $ACTIVE stopped"

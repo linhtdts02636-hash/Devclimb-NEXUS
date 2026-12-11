@@ -1,11 +1,14 @@
 # Chạy trong /opt/devclimb. Tag image và token tunnel nằm ở /opt/devclimb/.env (xem .env.example).
 services:
   caddy:
-    image: ${FRONTEND_IMAGE}
+    # Image Caddy gốc, không chứa web. release.sh lấy file web từ image frontend ra ./www và đổi symlink
+    # ./www/current, nên đổi bản frontend không phải tạo lại container Caddy (tạo lại sẽ gây vài giây lỗi 502).
+    image: caddy:2-alpine
     restart: unless-stopped
     volumes:
       - ./Caddyfile:/etc/caddy/Caddyfile:ro
       - ./conf.d:/etc/caddy/conf.d:ro
+      - ./www:/srv:ro
     networks: [web]
 
   backend-blue:
