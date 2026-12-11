@@ -2,6 +2,7 @@ package com.devclimb.post;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.springframework.test.util.ReflectionTestUtils;
 
@@ -10,6 +11,7 @@ import com.devclimb.puzzle.Puzzle;
 import com.devclimb.puzzle.PuzzleDifficulty;
 import com.devclimb.user.User;
 
+@Tag("unit")
 class PostDTOAndEntityTest {
 
 	@Test

@@ -18,6 +18,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -36,6 +37,7 @@ import com.devclimb.community.UserCommunityRepository;
 import com.devclimb.user.User;
 
 @ExtendWith(MockitoExtension.class)
+@Tag("unit")
 class RoleServiceTest {
 
 	private static final int OWNER_ID = 1;

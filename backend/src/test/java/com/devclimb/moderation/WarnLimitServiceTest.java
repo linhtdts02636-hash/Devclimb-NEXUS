@@ -19,6 +19,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -39,6 +40,7 @@ import com.devclimb.user.User;
 import com.devclimb.user.UserRepository;
 
 @ExtendWith(MockitoExtension.class)
+@Tag("unit")
 class WarnLimitServiceTest {
 
 	private static final Instant NOW = Instant.parse("2026-01-01T00:00:00Z");

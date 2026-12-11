@@ -18,6 +18,7 @@ import java.time.Instant;
 import java.util.List;
 import java.util.stream.IntStream;
 
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -30,6 +31,7 @@ import com.devclimb.common.exception.ErrorCode;
 import com.devclimb.ctag.CtagCommunityRepository;
 
 @ExtendWith(MockitoExtension.class)
+@Tag("unit")
 class CommunityExploreServiceTest {
 
 	private static final int USER_ID = 5;
