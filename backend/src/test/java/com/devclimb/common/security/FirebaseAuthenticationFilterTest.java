@@ -45,6 +45,13 @@ class FirebaseAuthenticationFilterTest {
 	}
 
 	@Test
+	void shouldNotFilter_opensOnlyTheHealthEndpointsOfActuator() {
+		assertThat(filter.shouldNotFilter(apiRequest("GET", "/actuator/health"))).isTrue();
+		assertThat(filter.shouldNotFilter(apiRequest("GET", "/actuator/health/readiness"))).isTrue();
+		assertThat(filter.shouldNotFilter(apiRequest("GET", "/actuator/env"))).isFalse();
+	}
+
+	@Test
 	void shouldNotFilter_skipsOptionsRequestsAndChecksApiRequests() {
 		MockHttpServletRequest options = apiRequest("OPTIONS", "/api/puzzles");
 		MockHttpServletRequest get = apiRequest("GET", "/api/puzzles");

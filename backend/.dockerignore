@@ -1,0 +1,5 @@
+target/
+run.log
+src/main/resources/application.properties
+src/main/resources/ca.pem
+src/main/resources/firebase-service-account.json

@@ -23,6 +23,8 @@ public class FirebaseAuthenticationFilter extends OncePerRequestFilter {
 	public static final String AUTHENTICATED_USER_ATTRIBUTE = "authenticatedFirebaseUser";
 
 	private static final String PUBLIC_SUBMISSION_PATH = ""; // For testing, if you don't want to go through auth to test an API, put it here
+	// Công cụ triển khai kiểm tra sức khoẻ không có token Firebase; chỉ nhánh health được mở, các endpoint actuator khác vẫn cần token.
+	private static final String HEALTH_PATH_PREFIX = "/actuator/health";
 	private static final String BEARER_PREFIX = "Bearer ";
 	private static final boolean CHECK_REVOKED = true;
 	private static final String FIREBASE_CLAIM = "firebase";
@@ -38,6 +40,7 @@ public class FirebaseAuthenticationFilter extends OncePerRequestFilter {
 	protected boolean shouldNotFilter(HttpServletRequest request) {
 		String servletPath = request.getServletPath();
 		return HttpMethod.OPTIONS.matches(request.getMethod())
+				|| servletPath.startsWith(HEALTH_PATH_PREFIX)
 				|| PUBLIC_SUBMISSION_PATH.equals(servletPath)
 				|| (PUBLIC_SUBMISSION_PATH + "/").equals(servletPath);
 	}

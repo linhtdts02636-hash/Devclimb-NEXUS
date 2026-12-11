@@ -1,0 +1,38 @@
+# Chạy trong /opt/devclimb. Tag image và token tunnel nằm ở /opt/devclimb/.env (xem .env.example).
+services:
+  caddy:
+    image: ${FRONTEND_IMAGE}
+    restart: unless-stopped
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - ./conf.d:/etc/caddy/conf.d:ro
+    networks: [web]
+
+  backend-blue:
+    image: ${BACKEND_IMAGE_BLUE:-devclimb-backend:none}
+    restart: unless-stopped
+    env_file: /etc/devclimb/backend.env
+    volumes:
+      - /etc/devclimb/secrets:/secrets:ro
+    stop_grace_period: 45s
+    networks: [web]
+
+  backend-green:
+    image: ${BACKEND_IMAGE_GREEN:-devclimb-backend:none}
+    restart: unless-stopped
+    env_file: /etc/devclimb/backend.env
+    volumes:
+      - /etc/devclimb/secrets:/secrets:ro
+    stop_grace_period: 45s
+    networks: [web]
+
+  cloudflared:
+    image: cloudflare/cloudflared:latest
+    restart: unless-stopped
+    command: tunnel --no-autoupdate run
+    environment:
+      TUNNEL_TOKEN: ${TUNNEL_TOKEN}
+    networks: [web]
+
+networks:
+  web:
