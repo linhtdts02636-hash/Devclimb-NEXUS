@@ -173,14 +173,27 @@ public abstract class E2ETwoUserSupport extends E2ESupport {
 
 	private static void requireServer(String url) {
 		try {
-			HttpURLConnection connection = (HttpURLConnection) URI.create(url).toURL().openConnection();
-			connection.setConnectTimeout(1500);
-			connection.setReadTimeout(10000);
-			if (connection.getResponseCode() >= 500) {
-				throw skip("server lỗi tại " + url);
-			}
+			probe(url);
 		} catch (java.io.IOException exception) {
-			throw skip("server chưa chạy tại " + url);
+			// Vite 8 có thể chỉ nghe trên IPv6 trong khi Java thử IPv4 cho "localhost"; trình duyệt thì vẫn vào được.
+			String ipv6Url = url.replaceFirst("://localhost(?=[/:]|$)", "://[::1]");
+			try {
+				if (ipv6Url.equals(url)) {
+					throw exception;
+				}
+				probe(ipv6Url);
+			} catch (java.io.IOException ipv6Exception) {
+				throw skip("server chưa chạy tại " + url);
+			}
+		}
+	}
+
+	private static void probe(String url) throws java.io.IOException {
+		HttpURLConnection connection = (HttpURLConnection) URI.create(url).toURL().openConnection();
+		connection.setConnectTimeout(1500);
+		connection.setReadTimeout(10000);
+		if (connection.getResponseCode() >= 500) {
+			throw skip("server lỗi tại " + url);
 		}
 	}
 

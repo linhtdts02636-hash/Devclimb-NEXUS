@@ -46,6 +46,7 @@ async function handleLogout() {
         <button class="btn" type="button" @click="handleLogout">Log out</button>
       </div>
     </div>
+    <NotificationToast />
   </nav>
 </template>
 

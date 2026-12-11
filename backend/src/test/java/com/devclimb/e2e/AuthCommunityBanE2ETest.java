@@ -14,10 +14,9 @@ public class AuthCommunityBanE2ETest extends E2ETwoUserSupport {
 
 	@Test(groups = { "e2e" })
 	public void warningAMemberBeyondTheLimitBansThemFromTheCommunity() {
-		// A mở Cài đặt -> Roles -> vai trò Member để thấy danh sách thành viên.
+		// A mở trang cộng đồng -> thẻ Roles ở thanh bên -> vai trò Member để thấy danh sách thành viên.
 		asA();
-		open("/community/" + communityName + "/settings");
-		click(By.xpath("//button[normalize-space()='Roles']"));
+		openCommunity();
 		click(By.xpath("//button[contains(@class,'role')][.//span[@class='name' and normalize-space()='Member']]"));
 
 		By warnButtonOfB = By.xpath("//ul[@class='people']/li[.//span[@class='person' and normalize-space()=\"" + nameOfB
