@@ -1,8 +1,15 @@
 import { apiClient } from '../../config/apiClient'
 
-// Lấy danh sách tất cả các cuộc thi từ backend (/api/contests)
-export async function fetchContests() {
-  const response = await apiClient.get('/contests')
+// Lấy danh sách cuộc thi phân trang từ backend (/api/contests), trả về { contests, hasMore }.
+export async function fetchContests({ communityId = null, query = '', page = 0, size = 6 } = {}) {
+  const params = { page, size }
+  if (query) {
+    params.q = query
+  }
+  if (communityId !== null && communityId !== undefined) {
+    params.communityId = communityId
+  }
+  const response = await apiClient.get('/contests', { params })
   return response.data
 }
 
@@ -22,6 +29,11 @@ export async function createContest(contest) {
 export async function updateContest(id, contest) {
   const response = await apiClient.patch(`/contests/${id}`, contest)
   return response.data
+}
+
+// Xóa cuộc thi (/api/contests/:id)
+export async function deleteContest(id) {
+  await apiClient.delete(`/contests/${id}`)
 }
 
 // Lấy danh sách bài toán của cuộc thi kèm điểm số (/api/contests/:id/puzzles)

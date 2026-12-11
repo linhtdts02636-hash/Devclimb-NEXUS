@@ -2,6 +2,8 @@ package com.devclimb.community;
 
 import java.util.List;
 
+import jakarta.servlet.http.HttpServletRequest;
+
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -27,10 +29,13 @@ public class CommunityController {
 	private static final String FIREBASE_USER = FirebaseAuthenticationFilter.AUTHENTICATED_USER_ATTRIBUTE;
 
 	private final CommunityService communityService;
+	private final CommunityExploreService communityExploreService;
 	private final PuzzleService puzzleService;
 
-	public CommunityController(CommunityService communityService, PuzzleService puzzleService) {
+	public CommunityController(CommunityService communityService, CommunityExploreService communityExploreService,
+			PuzzleService puzzleService) {
 		this.communityService = communityService;
+		this.communityExploreService = communityExploreService;
 		this.puzzleService = puzzleService;
 	}
 
@@ -50,6 +55,17 @@ public class CommunityController {
 	@GetMapping("/mine")
 	public List<CommunityDTO> listJoined(@RequestAttribute(FIREBASE_USER) AuthenticatedFirebaseUser firebaseUser) {
 		return communityService.listJoined(firebaseUser);
+	}
+
+	// Trang khám phá: ctag lặp lại nhiều lần (?ctag=a&ctag=b) và các tag được ghép theo AND.
+	@GetMapping("/explore")
+	public ExploreCommunityPage explore(@RequestAttribute(FIREBASE_USER) AuthenticatedFirebaseUser firebaseUser,
+			@RequestParam(required = false) String q, HttpServletRequest request,
+			@RequestParam(defaultValue = "members") String sort, @RequestParam(defaultValue = "0") int page,
+			@RequestParam(defaultValue = "12") int size) {
+		// Đọc thẳng các giá trị ctag: @RequestParam List<String> sẽ tách một giá trị "a,b" thành hai tag.
+		String[] ctag = request.getParameterValues("ctag");
+		return communityExploreService.explore(firebaseUser, q, ctag == null ? List.of() : List.of(ctag), sort, page, size);
 	}
 
 	@GetMapping("/{name}")

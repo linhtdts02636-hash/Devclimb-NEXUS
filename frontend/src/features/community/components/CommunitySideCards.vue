@@ -1,6 +1,11 @@
 <script setup>
 import Avatar from '../../../components/common/Avatar.vue'
-import { sampleSolvers, sampleTopics } from '../../../sample/sampleCommunityData'
+import { sampleSolvers } from '../../../sample/sampleCommunityData'
+
+defineProps({
+  tags: { type: Array, default: () => [] },
+  error: { type: String, default: '' },
+})
 </script>
 
 <template>
@@ -9,17 +14,19 @@ import { sampleSolvers, sampleTopics } from '../../../sample/sampleCommunityData
     <ol class="solvers">
       <li v-for="(solver, index) in sampleSolvers" :key="solver.name">
         <span class="position">{{ index + 1 }}</span>
-        <Avatar :name="solver.name" :size="26" :round="true" :show-name="false" />
+        <Avatar :name="solver.name" type="user" :size="26" :round="true" :show-name="false" :clickable="false" />
         {{ solver.name }}<span class="solves">{{ solver.solves }}</span>
       </li>
     </ol>
   </section>
 
   <section class="card">
-    <h2>Topics</h2>
-    <ul class="topics">
-      <li v-for="topic in sampleTopics" :key="topic">{{ topic }}</li>
+    <h2>Community tags</h2>
+    <p v-if="error" class="empty">{{ error }}</p>
+    <ul v-else-if="tags.length" class="topics">
+      <li v-for="tag in tags" :key="tag.name">{{ tag.name }}</li>
     </ul>
+    <p v-else class="empty">No tags yet.</p>
   </section>
 </template>
 
@@ -80,5 +87,10 @@ h2 {
   color: var(--tx2);
   border: 1px solid var(--line2);
   border-radius: 999px;
+}
+
+.empty {
+  font-size: var(--t-sm);
+  color: var(--tx2);
 }
 </style>

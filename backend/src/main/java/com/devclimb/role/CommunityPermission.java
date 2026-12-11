@@ -15,8 +15,11 @@ public enum CommunityPermission {
 	CREATE_PUZZLES("Create puzzles", "Add problems to the community library."),
 	RUN_CONTESTS("Run contests", "Create and edit contests."),
 	MANAGE_MEMBERS("Manage members", "Assign roles and remove members."),
-	ATTACH_FILES("Attach files", "Attach files to posts. Files are not available yet."),
-	COMMENT("Comment", "Comment on posts. Comments are not available yet.");
+	ATTACH_FILES("Attach files", "Attach non-image files to posts. Anyone can attach images."),
+	COMMENT("Comment", "Comment on posts. Comments are not available yet."),
+	WARN_MEMBERS("Warn members", "Issue warnings. Too many active warnings ban the member."),
+	BAN_MEMBERS("Ban members", "Ban and unban members."),
+	MENTION_EVERYONE("Mention everyone", "Mention @everyone and roles in posts. Anyone can mention a single member.");
 
 	private final String label;
 	private final String description;
@@ -28,7 +31,7 @@ public enum CommunityPermission {
 
 	// Có bất kỳ quyền nào trong nhóm này thì được coi là người điều hành; thẻ Moderators trên trang cộng đồng liệt kê họ.
 	public static final Set<CommunityPermission> MODERATION = Collections.unmodifiableSet(
-			EnumSet.of(PIN_POSTS, REMOVE_CONTENT, MANAGE_MEMBERS));
+			EnumSet.of(PIN_POSTS, REMOVE_CONTENT, MANAGE_MEMBERS, WARN_MEMBERS, BAN_MEMBERS));
 
 	public static List<String> namesOf(Collection<CommunityPermission> permissions) {
 		return permissions.stream().sorted().map(Enum::name).toList();

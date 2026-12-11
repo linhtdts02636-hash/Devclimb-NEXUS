@@ -12,21 +12,21 @@ import java.util.function.Function;
 import java.util.stream.Collectors;
 
 import org.springframework.data.domain.PageRequest;
-import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionTemplate;
 import org.springframework.util.StringUtils;
-import org.springframework.web.server.ResponseStatusException;
 
 import com.devclimb.auth.AuthenticationService;
+import com.devclimb.notification.NotificationEvent;
+import com.devclimb.notification.NotificationKind;
+import com.devclimb.notification.NotificationPublisher;
 import com.devclimb.common.exception.ApiException;
 import com.devclimb.common.exception.ErrorCode;
 import com.devclimb.common.security.AuthenticatedFirebaseUser;
 import com.devclimb.community.Community;
 import com.devclimb.community.CommunityRepository;
-import com.devclimb.community.UserCommunityId;
 import com.devclimb.community.UserCommunityRepository;
 import com.devclimb.contest.Contest;
 import com.devclimb.contest.ContestRepository;
@@ -70,6 +70,7 @@ public class PuzzleService {
 	private final FunctionHeaderValidator functionHeaderValidator;
 	private final TransactionTemplate transactionTemplate;
 	private final EntityManager entityManager;
+	private final NotificationPublisher notificationPublisher;
 
 	public PuzzleService(
 			PuzzleRepository puzzleRepository,
@@ -86,7 +87,9 @@ public class PuzzleService {
 			CommunityAccessService communityAccessService,
 			FunctionHeaderValidator functionHeaderValidator,
 			PlatformTransactionManager transactionManager,
-			EntityManager entityManager) {
+			EntityManager entityManager,
+			NotificationPublisher notificationPublisher) {
+		this.notificationPublisher = notificationPublisher;
 		this.communityAccessService = communityAccessService;
 		this.puzzleRepository = puzzleRepository;
 		this.puzzleLanguageRepository = puzzleLanguageRepository;
@@ -107,10 +110,10 @@ public class PuzzleService {
 	@Transactional(readOnly = true)
 	public List<PuzzleDTO> findPuzzles(String query, String difficulty, int page, int size) {
 		if (page < 0) {
-			throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "page must be 0 or greater.");
+			throw new ApiException(ErrorCode.INVALID_REQUEST);
 		}
 		if (!ALLOWED_PAGE_SIZES.contains(size)) {
-			throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "size must be 10, 30, or 50.");
+			throw new ApiException(ErrorCode.INVALID_REQUEST);
 		}
 
 		List<String> nameParts = new ArrayList<>();
@@ -166,7 +169,7 @@ public class PuzzleService {
 		Community community = communityRepository.findByNameAndActiveTrue(communityName)
 				.orElseThrow(() -> new ApiException(ErrorCode.COMMUNITY_NOT_FOUND));
 
-		if (!community.isPublic() && !userCommunityRepository.existsById(new UserCommunityId(user.getId(), community.getId()))) {
+		if (!community.isPublic() && !userCommunityRepository.existsByIdUserIdAndIdCommunityIdAndMemberTrue(user.getId(), community.getId())) {
 			throw new ApiException(ErrorCode.COMMUNITY_NOT_FOUND);
 		}
 
@@ -175,7 +178,7 @@ public class PuzzleService {
 	}
 
 	// Chuyển đổi danh sách Puzzle entity sang PuzzleDTO, kèm nạp trước ngôn ngữ và tag tương ứng.
-	private List<PuzzleDTO> toDTOs(List<Puzzle> puzzles) {
+	public List<PuzzleDTO> toDTOs(List<Puzzle> puzzles) {
 		if (puzzles.isEmpty()) {
 			return List.of();
 		}
@@ -213,7 +216,7 @@ public class PuzzleService {
 						ptagPuzzleRepository.findTagNamesByPuzzleIds(List.of(id)).stream()
 								.map(row -> (String) row[1])
 								.toList()))
-				.orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Puzzle not found."));
+				.orElseThrow(() -> new ApiException(ErrorCode.PUZZLE_NOT_FOUND));
 	}
 
 	public PuzzleDTO createPuzzle(CreatePuzzleRequest request, AuthenticatedFirebaseUser firebaseUser) {
@@ -242,11 +245,15 @@ public class PuzzleService {
 
 		List<String> tagNames = normalizeTags(request.tags());
 
-		return Objects.requireNonNull(transactionTemplate.execute(status -> persistPuzzle(
+		PuzzleDTO created = Objects.requireNonNull(transactionTemplate.execute(status -> persistPuzzle(
 				author.getId(),
 				community.getId(),
 				request,
 				tagNames)), "Created puzzle is required.");
+		// Gửi sau khi transaction đã commit, để người nhận mở thông báo là thấy puzzle ngay.
+		notificationPublisher.publish(NotificationEvent.toSubscribers(NotificationKind.NEW_PUZZLE, author.getId(),
+				List.of(), community.getId(), null, created.id(), null));
+		return created;
 	}
 
 	private Map<Integer, Language> loadLanguages(List<CreatePuzzleRequest.PuzzleLanguageRequest> requested) {
@@ -378,7 +385,7 @@ public class PuzzleService {
 		try {
 			return PuzzleDifficulty.valueOf(difficulty.trim().toUpperCase(Locale.ROOT)).name();
 		} catch (IllegalArgumentException exception) {
-			throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "difficulty must be EASY, MEDIUM, or HARD.");
+			throw new ApiException(ErrorCode.INVALID_REQUEST);
 		}
 	}
 }

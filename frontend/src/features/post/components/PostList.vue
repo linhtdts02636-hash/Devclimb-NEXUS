@@ -1,5 +1,5 @@
 <script setup>
-import Post from './Post.vue'
+import PostCard from '../../../components/common/PostCard.vue'
 
 defineProps({
   posts: {
@@ -26,13 +26,17 @@ defineProps({
     type: Boolean,
     default: false,
   },
+  canWarn: {
+    type: Boolean,
+    default: false,
+  },
   images: {
     type: Array,
     default: () => [],
   },
 })
 
-defineEmits(['retry', 'edit', 'delete', 'pin'])
+defineEmits(['retry', 'edit', 'delete', 'pin', 'warn'])
 </script>
 
 <template>
@@ -64,17 +68,20 @@ defineEmits(['retry', 'edit', 'delete', 'pin'])
     </div>
 
     <template v-else>
-      <Post
+      <PostCard
         v-for="post in posts"
         :key="post.id"
         :post="post"
         :images="post.images?.length ? post.images : images"
+        :files="post.files ?? []"
         :current-user-id="currentUserId"
         :can-remove-others="canRemoveOthers"
         :can-pin="canPin"
+        :can-warn="canWarn"
         @edit="$emit('edit', $event)"
         @delete="$emit('delete', $event)"
         @pin="$emit('pin', $event)"
+        @warn="$emit('warn', $event)"
       />
     </template>
   </div>

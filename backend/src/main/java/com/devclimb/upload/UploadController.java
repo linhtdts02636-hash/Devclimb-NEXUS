@@ -16,16 +16,26 @@ public class UploadController {
 
 	private final AuthenticationService authenticationService;
 	private final ImageUploadService imageUploadService;
+	private final PostAttachmentUploadService postAttachmentUploadService;
 
-	public UploadController(AuthenticationService authenticationService, ImageUploadService imageUploadService) {
+	public UploadController(AuthenticationService authenticationService, ImageUploadService imageUploadService,
+			PostAttachmentUploadService postAttachmentUploadService) {
 		this.authenticationService = authenticationService;
 		this.imageUploadService = imageUploadService;
+		this.postAttachmentUploadService = postAttachmentUploadService;
 	}
 
-	@PostMapping("/community-image")
-	public ImageUploadDTO createCommunityImageUpload(
+	@PostMapping("/post-attachment")
+	public PostAttachmentUploadDTO createPostAttachmentUpload(
+			@RequestAttribute(FirebaseAuthenticationFilter.AUTHENTICATED_USER_ATTRIBUTE) AuthenticatedFirebaseUser firebaseUser,
+			@RequestBody PostAttachmentUploadRequest request) {
+		return postAttachmentUploadService.createUpload(authenticationService.findCurrentUser(firebaseUser), request);
+	}
+
+	@PostMapping("/image")
+	public ImageUploadDTO createImageUpload(
 			@RequestAttribute(FirebaseAuthenticationFilter.AUTHENTICATED_USER_ATTRIBUTE) AuthenticatedFirebaseUser firebaseUser,
 			@RequestBody ImageUploadRequest request) {
-		return imageUploadService.createCommunityImageUpload(authenticationService.findCurrentUser(firebaseUser), request);
+		return imageUploadService.createImageUpload(authenticationService.findCurrentUser(firebaseUser), request);
 	}
 }

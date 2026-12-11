@@ -40,7 +40,7 @@ import { java } from '@codemirror/lang-java'
 import { javascript } from '@codemirror/lang-javascript'
 import { php } from '@codemirror/lang-php'
 import { python } from '@codemirror/lang-python'
-import { csharp } from '@codemirror/legacy-modes/mode/clike'
+import { cpp } from '@codemirror/legacy-modes/mode/clike'
 
 export const EDITOR_LANGUAGES = [
   {
@@ -89,24 +89,6 @@ def two_sum(nums, target):
 }`,
   },
   {
-    id: 'csharp',
-    label: 'C#',
-    fileName: 'Solution.cs',
-    starter: `public class Solution {
-    public int[] TwoSum(int[] nums, int target) {
-        var seen = new Dictionary<int, int>();
-        for (var i = 0; i < nums.Length; i++) {
-            var need = target - nums[i];
-            if (seen.TryGetValue(need, out var index)) {
-                return new[] { index, i };
-            }
-            seen[nums[i]] = i;
-        }
-        return Array.Empty<int>();
-    }
-}`,
-  },
-  {
     id: 'php',
     label: 'PHP',
     fileName: 'solution.php',
@@ -122,32 +104,66 @@ function twoSum(array $nums, int $target): array {
         $seen[$n] = $i;
     }
     return [];
+}
+?>`,
+  },
+  {
+    id: 'typescript',
+    label: 'TypeScript',
+    fileName: 'solution.ts',
+    starter: `function twoSum(nums: number[], target: number): number[] {
+  const seen = new Map<number, number>();
+  for (let i = 0; i < nums.length; i++) {
+    const need = target - nums[i];
+    if (seen.has(need)) return [seen.get(need)!, i];
+    seen.set(nums[i], i);
+  }
+  return [];
 }`,
+  },
+  {
+    id: 'cpp',
+    label: 'C++',
+    fileName: 'solution.cpp',
+    starter: `#include <bits/stdc++.h>
+using namespace std;
+class Solution {
+public:
+    vector<int> twoSum(vector<int>& nums, int target) {
+        unordered_map<int, int> seen;
+        for (int i = 0; i < (int)nums.size(); i++) {
+            int need = target - nums[i];
+            if (seen.count(need)) return {seen[need], i};
+            seen[nums[i]] = i;
+        }
+        return {};
+    }
+};`,
   },
 ]
 
 const languageExtensions = {
   python: () => python(),
   javascript: () => javascript(),
+  typescript: () => javascript({ typescript: true }),
   java: () => java(),
-  csharp: () => StreamLanguage.define(csharp),
   php: () => php(),
+  cpp: () => StreamLanguage.define(cpp),
 }
 
 const codeTheme = EditorView.theme(
   {
     '&': {
       height: '100%',
-      color: 'var(--code-tx)',
-      backgroundColor: 'var(--code-bg)',
+      color: 'var(--editor-tx)',
+      backgroundColor: 'var(--editor-bg)',
     },
     '&.cm-focused': {
       outline: 'none',
     },
     '.cm-scroller': {
       overflow: 'auto',
-      // Thanh cuộn thừa hưởng màu --line2 (tối) từ .editor-scroll nên hiện thành vệt tối trên nền code.
-      scrollbarColor: 'color-mix(in srgb, var(--code-tx) 25%, transparent) transparent',
+      scrollbarColor: 'color-mix(in srgb, var(--editor-tx) 25%, transparent) transparent',
       scrollbarWidth: 'thin',
       fontFamily: 'var(--f-mono)',
       fontSize: '13px',
@@ -155,14 +171,14 @@ const codeTheme = EditorView.theme(
     },
     '.cm-content': {
       padding: 'var(--s-3) 0',
-      caretColor: 'var(--tx)',
+      caretColor: 'var(--editor-tx)',
     },
     '.cm-line': {
       padding: '0 var(--s-4) 0 var(--s-2)',
     },
     '.cm-gutters': {
-      color: 'var(--syn-n)',
-      backgroundColor: 'var(--code-bg)',
+      color: 'var(--editor-syn-n)',
+      backgroundColor: 'var(--editor-bg)',
       border: 'none',
       borderRight: '1px solid color-mix(in srgb, var(--line2) 55%, transparent)',
     },
@@ -171,7 +187,7 @@ const codeTheme = EditorView.theme(
       padding: '0 10px 0 12px',
     },
     '.cm-activeLine': {
-      backgroundColor: 'color-mix(in srgb, var(--tx) 4%, transparent)',
+      backgroundColor: 'color-mix(in srgb, var(--editor-tx) 4%, transparent)',
     },
     '.cm-activeLineGutter': {
       color: 'var(--tx2)',
@@ -180,13 +196,12 @@ const codeTheme = EditorView.theme(
     '&.cm-focused .cm-selectionBackground, .cm-selectionBackground': {
       backgroundColor: 'color-mix(in srgb, var(--ac) 30%, transparent) !important',
     },
-    // ::selection toàn cục (base.css) tô chữ theo --tx, tối ở theme sáng; nền editor luôn tối nên phải ép chữ sáng.
     '.cm-content ::selection, .cm-content::selection': {
       backgroundColor: 'color-mix(in srgb, var(--ac) 30%, transparent) !important',
-      color: 'var(--code-tx) !important',
+      color: 'var(--editor-tx) !important',
     },
     '.cm-cursor, .cm-dropCursor': {
-      borderLeftColor: 'var(--code-tx)',
+      borderLeftColor: 'var(--editor-tx)',
     },
     '.cm-panels': {
       color: 'var(--tx)',
@@ -203,43 +218,42 @@ const codeTheme = EditorView.theme(
       backgroundColor: 'var(--ac-soft)',
     },
   },
-  { dark: true },
 )
 
 const codeHighlight = HighlightStyle.define([
   {
     tag: [t.keyword, t.modifier, t.operatorKeyword, t.definitionKeyword, t.moduleKeyword, t.self],
-    color: 'var(--syn-k)',
+    color: 'var(--editor-syn-k)',
   },
   {
     tag: [t.typeName, t.className, t.namespace, t.tagName],
-    color: 'var(--syn-k)',
+    color: 'var(--editor-syn-k)',
   },
   {
     tag: [t.function(t.variableName), t.function(t.propertyName), t.definition(t.function(t.variableName))],
-    color: 'var(--ok)',
+    color: 'var(--editor-syn-f)',
     fontWeight: '600',
   },
   {
     tag: [t.string, t.special(t.string), t.regexp, t.attributeValue],
-    color: 'var(--syn-t)',
+    color: 'var(--editor-syn-t)',
   },
   {
     tag: [t.number, t.bool, t.null, t.atom],
-    color: 'var(--syn-t)',
+    color: 'var(--editor-syn-t)',
   },
   {
     tag: [t.comment, t.lineComment, t.blockComment, t.docComment],
-    color: 'var(--syn-c)',
+    color: 'var(--editor-syn-c)',
     fontStyle: 'italic',
   },
   {
     tag: [t.variableName, t.propertyName, t.attributeName, t.labelName],
-    color: 'var(--code-tx)',
+    color: 'var(--editor-tx)',
   },
   {
     tag: [t.operator, t.punctuation, t.bracket],
-    color: 'color-mix(in srgb, var(--code-tx) 78%, transparent)',
+    color: 'color-mix(in srgb, var(--editor-tx) 78%, transparent)',
   },
   {
     tag: [t.meta, t.processingInstruction, t.escape],
@@ -334,7 +348,11 @@ export function createCodeEditor({ parent, language = 'python', doc, onRun, onUp
       ]),
       EditorView.updateListener.of((update) => {
         if (!update.docChanged && !update.selectionSet) return
-        onUpdate?.(getCursor(update.state))
+        onUpdate?.({
+          ...getCursor(update.state),
+          docChanged: update.docChanged,
+          code: update.docChanged ? update.state.doc.toString() : undefined,
+        })
       }),
     ],
   })
@@ -383,7 +401,12 @@ export function buildStarter(languageId, functionHeader) {
     case 'python':
       return `${header}\n    # TODO\n    pass`
     case 'javascript':
+    case 'typescript':
       return `${header}\n  // TODO\n}`
+    case 'php':
+      return `<?php\n\n${header}\n    // TODO\n}\n?>`
+    case 'cpp':
+      return `#include <bits/stdc++.h>\nusing namespace std;\n\nclass Solution {\npublic:\n    ${header}\n        // TODO\n    }\n};`
     case 'java':
       return `import java.util.*;\n\nclass Solution {\n    ${header}\n        // TODO\n        throw new UnsupportedOperationException("Not implemented");\n    }\n}`
     default:

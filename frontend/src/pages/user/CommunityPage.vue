@@ -5,12 +5,14 @@ import Avatar from '../../components/common/Avatar.vue'
 import BaseModal from '../../components/common/BaseModal.vue'
 import PostComposerModal from '../../features/post/components/PostComposerModal.vue'
 import PostList from '../../features/post/components/PostList.vue'
-import ContestCatalog from '../../components/common/ContestCatalog.vue'
+import PostWarnDialog from '../../features/post/components/PostWarnDialog.vue'
+import MyWarnings from '../../features/community/components/MyWarnings.vue'
 import PuzzleCatalog from '../../components/common/PuzzleCatalog.vue'
 import UserNavbar from '../../components/layouts/user/UserNavbar.vue'
 import { describeApiError } from '../../config/apiClient'
 import { fetchCommunity, fetchCommunityPuzzles, fetchMembers, joinCommunity, leaveCommunity } from '../../features/community/communityApi'
-import { fetchContests } from '../../features/contest/contestApi'
+import { fetchCommunityTagList } from '../../features/community/communityTagApi'
+import CommunityContests from '../../features/contest/components/CommunityContests.vue'
 import CommunityHeaderActions from '../../features/community/components/CommunityHeaderActions.vue'
 import CommunitySideCards from '../../features/community/components/CommunitySideCards.vue'
 import CommunitySidebar from '../../features/community/components/CommunitySidebar.vue'
@@ -32,6 +34,8 @@ const TABS = [
 
 const community = ref(null)
 const members = ref([])
+const communityTags = ref([])
+const communityTagsError = ref('')
 const loadStatus = ref('loading') // loading | ready | missing | failed
 const loadError = ref('')
 const activeTab = ref('posts')
@@ -52,27 +56,27 @@ const deleteOpen = ref(false)
 const deleteTarget = ref(null)
 const deleting = ref(false)
 const deleteError = ref('')
+const warnTargetPost = ref(null)
 const toast = ref('')
 let toastTimer = null
 
 // Chủ cộng đồng, cùng bất kỳ ai có vai trò cấp quyền Pin posts, Remove posts and comments hoặc Manage members.
 const moderators = computed(() => members.value.filter((member) => member.isModerator))
-const canPinPosts = computed(() => Boolean(community.value?.permissions?.includes('PIN_POSTS')))
-const canRemoveContent = computed(() => Boolean(community.value?.permissions?.includes('REMOVE_CONTENT')))
-const canManageMembers = computed(() => Boolean(community.value?.permissions?.includes('MANAGE_MEMBERS')))
+const canPinPosts = computed(() => Boolean(community.value?.membership?.permissions?.includes('PIN_POSTS')))
+const canRemoveContent = computed(() => Boolean(community.value?.membership?.permissions?.includes('REMOVE_CONTENT')))
+const canAttachFiles = computed(() => Boolean(community.value?.membership?.permissions?.includes('ATTACH_FILES')))
+const canWarnMembers = computed(() => Boolean(community.value?.membership?.permissions?.includes('WARN_MEMBERS')))
+const canBanMembers = computed(() => Boolean(community.value?.membership?.permissions?.includes('BAN_MEMBERS')))
+const canManageMembers = computed(() => Boolean(community.value?.membership?.permissions?.includes('MANAGE_MEMBERS')))
 const currentUserId = computed(() => authStore.profile?.id ?? null)
 const isAuthenticated = computed(() => authStore.status === 'authenticated')
-const isMember = computed(() => Boolean(community.value?.isMember))
+const isMember = computed(() => Boolean(community.value?.membership?.isMember))
 const canPost = computed(() => isAuthenticated.value && isMember.value && Number.isInteger(community.value?.id))
 
 const byNewest = (first, second) => second.id - first.id
 const puzzles = ref([])
 const puzzlesLoading = ref(false)
 const puzzlesError = ref('')
-
-const contests = ref([])
-const contestsLoading = ref(false)
-const contestsError = ref('')
 
 // Tải danh sách puzzle của cộng đồng từ backend API
 async function loadCommunityPuzzles() {
@@ -87,29 +91,6 @@ async function loadCommunityPuzzles() {
     puzzlesError.value = describeApiError(error).message
   } finally {
     puzzlesLoading.value = false
-  }
-}
-
-// Tải danh sách cuộc thi của cộng đồng hiện tại từ backend API
-async function loadCommunityContests() {
-  if (!community.value?.id && !route.params.name) return
-  contestsLoading.value = true
-  contestsError.value = ''
-  try {
-    const data = await fetchContests()
-    const currentId = community.value?.id
-    const currentName = (route.params.name || '').toLowerCase()
-    // Chỉ hiển thị các cuộc thi thuộc về cộng đồng này
-    contests.value = (Array.isArray(data) ? data : []).filter((c) => {
-      if (currentId != null && c.communityId === currentId) return true
-      if (c.communityName && c.communityName.toLowerCase() === currentName) return true
-      return false
-    })
-  } catch (error) {
-    contests.value = []
-    contestsError.value = describeApiError(error).message
-  } finally {
-    contestsLoading.value = false
   }
 }
 
@@ -182,10 +163,21 @@ async function loadCommunity() {
     community.value = loadedCommunity
     members.value = loadedMembers
     loadStatus.value = 'ready'
-    await loadFeed()
+    await Promise.all([loadCommunityTags(), loadFeed()])
   } catch (error) {
     loadStatus.value = error.response?.status === 404 ? 'missing' : 'failed'
     loadError.value = describeApiError(error).message
+  }
+}
+
+// Tag là phần phụ; lỗi tải tag không được làm hỏng cả trang community.
+async function loadCommunityTags() {
+  communityTagsError.value = ''
+  try {
+    communityTags.value = await fetchCommunityTagList(route.params.name)
+  } catch (error) {
+    communityTags.value = []
+    communityTagsError.value = describeApiError(error).message
   }
 }
 
@@ -297,6 +289,16 @@ async function confirmDelete() {
   }
 }
 
+// Backend xoá bài ngay khi cảnh cáo; hộp thoại phát 'warned' trước 'close' nên warnTargetPost còn giá trị ở đây.
+function handleWarned(message) {
+  const warnedPostId = warnTargetPost.value?.id
+  if (warnedPostId !== undefined) {
+    posts.value = posts.value.filter((post) => post.id !== warnedPostId)
+    pinnedPosts.value = pinnedPosts.value.filter((post) => post.id !== warnedPostId)
+  }
+  showToast(message)
+}
+
 function showToast(message) {
   toast.value = message
   if (toastTimer) window.clearTimeout(toastTimer)
@@ -314,8 +316,8 @@ watch(
     editingPost.value = null
     puzzles.value = []
     puzzlesError.value = ''
-    contests.value = []
-    contestsError.value = ''
+    communityTags.value = []
+    communityTagsError.value = ''
     resetDeleteConfirm()
     loadCommunity()
   },
@@ -325,8 +327,6 @@ watch(
 watch(activeTab, (tab) => {
   if (tab === 'puzzles') {
     loadCommunityPuzzles()
-  } else if (tab === 'contests') {
-    loadCommunityContests()
   }
 })
 
@@ -391,6 +391,7 @@ onBeforeUnmount(() => {
 
         <div class="layout">
           <section class="feed">
+            <MyWarnings v-if="isMember" :community-name="community.name" />
             <div class="tabs" role="tablist" aria-label="Community sections" @keydown="moveTabWithArrowKeys">
               <button v-for="tab in TABS" :id="`tab-${tab.id}`" :key="tab.id" type="button" role="tab" :aria-selected="activeTab === tab.id" :tabindex="activeTab === tab.id ? 0 : -1" @click="activeTab = tab.id">{{ tab.label }}</button>
             </div>
@@ -404,10 +405,12 @@ onBeforeUnmount(() => {
                 :current-user-id="currentUserId"
                 :can-remove-others="canRemoveContent"
                 :can-pin="canPinPosts"
+                :can-warn="canWarnMembers"
                 @retry="loadFeed"
                 @edit="handleEdit"
                 @delete="requestDelete"
                 @pin="togglePin"
+                @warn="warnTargetPost = $event"
               />
               <div v-if="nextCursor !== null && !postsLoading && !postsError" ref="feedEnd" class="feed-end" aria-hidden="true"></div>
               <p v-if="loadingMore" class="feed-status" role="status">Loading more posts…</p>
@@ -428,13 +431,9 @@ onBeforeUnmount(() => {
             </div>
 
             <div v-else-if="activeTab === 'contests'" role="tabpanel" aria-labelledby="tab-contests" class="contests-tab">
-              <ContestCatalog
-                :items="contests"
-                :columns="1"
-                :loading="contestsLoading"
-                :error="contestsError"
-                :editable-community-name="community.permissions?.includes('RUN_CONTESTS') ? community.name : ''"
-                @retry="loadCommunityContests"
+              <CommunityContests
+                :community-id="community.id"
+                :editable-community-name="community.membership?.permissions?.includes('RUN_CONTESTS') ? community.name : ''"
               />
             </div>
 
@@ -451,15 +450,15 @@ onBeforeUnmount(() => {
               <h2>Moderators</h2>
               <ul class="mods">
                 <li v-for="moderator in moderators" :key="moderator.userId">
-                  <Avatar :src="moderator.imageUrl" :name="moderator.name" :size="28" :round="true" :show-name="false" />
+                  <Avatar :src="moderator.imageUrl" :name="moderator.name" :user-id="moderator.userId" type="user" :size="28" :round="true" :show-name="false" />
                   {{ moderator.name }}
                   <svg v-if="moderator.isOwner" class="crown" viewBox="0 0 24 24" aria-label="Owner"><path d="M3 18 5 7l5 5 2-7 2 7 5-5 2 11z" /></svg>
                 </li>
               </ul>
             </section>
 
-            <RoleList :community-name="community.name" :members="members" :can-manage-members="canManageMembers" @members-changed="refreshMembers" />
-            <CommunitySideCards />
+            <RoleList :community-name="community.name" :members="members" :can-manage-members="canManageMembers" :can-warn-members="canWarnMembers" :can-ban-members="canBanMembers" @members-changed="refreshMembers" />
+            <CommunitySideCards :tags="communityTags" :error="communityTagsError" />
           </aside>
         </div>
       </template>
@@ -471,6 +470,10 @@ onBeforeUnmount(() => {
     v-model:open="composerOpen"
     :community-id="community.id"
     :post="editingPost"
+    :can-attach-files="canAttachFiles"
+    :members="members"
+    :community-name="community.name"
+    :can-mention-everyone="community.membership?.permissions?.includes('MENTION_EVERYONE') ?? false"
     @created="handleCreated"
     @updated="handleUpdated"
   />
@@ -494,6 +497,14 @@ onBeforeUnmount(() => {
       </button>
     </template>
   </BaseModal>
+
+  <PostWarnDialog
+    v-if="community"
+    :community-name="community.name"
+    :post="warnTargetPost"
+    @close="warnTargetPost = null"
+    @warned="handleWarned"
+  />
 
   <Transition name="toast">
     <div v-if="toast" class="toast" role="status">{{ toast }}</div>

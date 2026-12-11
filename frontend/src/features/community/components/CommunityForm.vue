@@ -1,7 +1,7 @@
 <script setup>
 import { computed, reactive, ref, useId } from 'vue'
 import TextField from '../../../components/common/TextField.vue'
-import ImageUploadField from './ImageUploadField.vue'
+import ImageUploadField from '../../../components/common/ImageUploadField.vue'
 
 const props = defineProps({
   initialValues: { type: Object, default: () => ({}) },
@@ -115,6 +115,8 @@ function handleSubmit() {
     <h3 class="section-label">Appearance</h3>
     <ImageUploadField v-model="values.imageUrl" label="Community image" purpose="IMAGE" :disabled="busy" @update:model-value="emit('edit')" />
     <ImageUploadField v-model="values.bannerUrl" label="Banner" purpose="BANNER" :disabled="busy" @update:model-value="emit('edit')" />
+
+    <slot name="after-banner" />
 
     <p v-if="formError" class="form-error" role="alert">{{ formError }}</p>
     <button v-if="!hideSubmit" type="submit" class="btn p" :disabled="busy || isShoutoutTooLong" :aria-busy="busy">

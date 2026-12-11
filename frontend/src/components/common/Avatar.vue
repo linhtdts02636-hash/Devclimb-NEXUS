@@ -4,6 +4,8 @@ import { computed, ref, watch } from 'vue'
 const props = defineProps({
   src: { type: String, default: '' },
   name: { type: String, default: '' },
+  // Định danh profile: URL người dùng luôn dựa trên user_id, không dựa trên tên hiển thị.
+  userId: { type: [Number, String], default: null },
   type: {
     type: String,
     default: 'community',
@@ -45,13 +47,14 @@ const showImage = computed(() => Boolean(props.src) && !failed.value)
 
 // Đường dẫn điều hướng của avatar: chuyển đến trang cộng đồng hoặc trang người dùng
 const routeTarget = computed(() => {
-  if (!props.clickable || !props.name?.trim()) return null
+  if (!props.clickable) return null
   if (props.to) return props.to
   if (props.type === 'community') {
-    return `/community/${encodeURIComponent(props.name.trim())}`
+    return props.name?.trim() ? `/community/${encodeURIComponent(props.name.trim())}` : null
   }
   if (props.type === 'user') {
-    return `/user/${encodeURIComponent(props.name.trim())}`
+    const userId = props.userId === null || props.userId === undefined ? '' : String(props.userId).trim()
+    return userId ? `/user/${encodeURIComponent(userId)}` : null
   }
   return null
 })

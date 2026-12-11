@@ -17,6 +17,7 @@ const route = useRoute()
         <li><RouterLink :to="{ path: '/', hash: '#judge' }">Judge</RouterLink></li>
         <li><RouterLink :to="{ path: '/', hash: '#compete' }">Compete</RouterLink></li>
         <li><RouterLink :to="{ path: '/', hash: '#communities' }">Communities</RouterLink></li>
+        <li><RouterLink :to="{ path: '/', hash: '#posts' }">Posts</RouterLink></li>
         <li><RouterLink :to="{ path: '/', hash: '#faq' }">FAQ</RouterLink></li>
       </ul>
       <div class="actions">
@@ -24,7 +25,7 @@ const route = useRoute()
         <!-- Đang ở trang đăng nhập thì không cần hai nút dẫn tới chính trang này. -->
         <template v-if="route.path !== '/login'">
           <RouterLink class="btn hide-on-phone" to="/login">Log in</RouterLink>
-          <RouterLink class="btn p" to="/login">Start climbing</RouterLink>
+          <RouterLink class="btn p" to="/login">Get started</RouterLink>
         </template>
       </div>
     </div>

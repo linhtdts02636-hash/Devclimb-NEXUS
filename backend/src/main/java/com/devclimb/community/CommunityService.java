@@ -12,14 +12,17 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
 
+import com.devclimb.admin.SystemWarnRepository;
 import com.devclimb.auth.AuthenticationService;
 import com.devclimb.common.config.R2Properties;
 import com.devclimb.common.exception.ApiException;
 import com.devclimb.common.exception.ErrorCode;
 import com.devclimb.common.security.AuthenticatedFirebaseUser;
+import com.devclimb.ctag.CtagService;
 import com.devclimb.role.CommunityAccessService;
 import com.devclimb.role.MemberRoleDTO;
 import com.devclimb.role.RoleService;
+import com.devclimb.upload.AttachmentCleanupService;
 import com.devclimb.upload.ImageUploadService;
 import com.devclimb.user.User;
 
@@ -31,6 +34,8 @@ public class CommunityService {
 	private static final int MAXIMUM_SHOUTOUT_LENGTH = 300;
 	private static final int MAXIMUM_LOOKUP_IDS = 20;
 	private static final Pattern VALID_NAME = Pattern.compile("[a-z0-9]+(-[a-z0-9]+)*");
+	// Trùng với đường dẫn cố định /api/communities/{mine,explore}, nên cộng đồng mang tên này sẽ không mở được bằng GET.
+	private static final Set<String> RESERVED_NAMES = Set.of("mine", "explore");
 
 	private final CommunityRepository communityRepository;
 	private final UserCommunityRepository userCommunityRepository;
@@ -38,16 +43,23 @@ public class CommunityService {
 	private final R2Properties r2Properties;
 	private final RoleService roleService;
 	private final CommunityAccessService communityAccessService;
+	private final AttachmentCleanupService attachmentCleanupService;
+	private final CtagService ctagService;
+	private final SystemWarnRepository systemWarnRepository;
 
 	public CommunityService(CommunityRepository communityRepository, UserCommunityRepository userCommunityRepository,
 			AuthenticationService authenticationService, R2Properties r2Properties, RoleService roleService,
-			CommunityAccessService communityAccessService) {
+			CommunityAccessService communityAccessService, AttachmentCleanupService attachmentCleanupService,
+			CtagService ctagService, SystemWarnRepository systemWarnRepository) {
 		this.communityRepository = communityRepository;
 		this.userCommunityRepository = userCommunityRepository;
 		this.authenticationService = authenticationService;
 		this.r2Properties = r2Properties;
 		this.roleService = roleService;
 		this.communityAccessService = communityAccessService;
+		this.attachmentCleanupService = attachmentCleanupService;
+		this.ctagService = ctagService;
+		this.systemWarnRepository = systemWarnRepository;
 	}
 
 	@Transactional
@@ -68,6 +80,10 @@ public class CommunityService {
 		}
 		userCommunityRepository.save(new UserCommunity(user.getId(), community.getId(), true));
 		roleService.assignOwnerRole(user.getId(), community.getId());
+		// Lưu tag chung transaction với community: tag lỗi thì không tạo community.
+		if (request.tags() != null) {
+			ctagService.replaceTags(community, request.tags());
+		}
 		return CommunityDTO.of(community, 1, true, true).withAllPermissions();
 	}
 
@@ -117,8 +133,11 @@ public class CommunityService {
 		}
 		community.update(cleanShoutout(request.shoutout()), request.isPublic(), cleanImageUrl(request.imageUrl()),
 				cleanImageUrl(request.bannerUrl()));
-		return CommunityDTO.of(community, userCommunityRepository.countByIdCommunityId(community.getId()), true, true)
-				.withAllPermissions();
+		if (request.tags() != null) {
+			ctagService.replaceTags(community, request.tags());
+		}
+		return CommunityDTO.of(community, userCommunityRepository.countByIdCommunityIdAndMemberTrue(community.getId()),
+				true, true).withAllPermissions();
 	}
 
 	// Link cũ dùng tên trước khi đổi sẽ không còn tìm thấy cộng đồng (quyết định có chủ đích: không lưu lịch sử tên).
@@ -145,9 +164,16 @@ public class CommunityService {
 			throw new ApiException(ErrorCode.DELETE_CONFIRMATION_MISMATCH);
 		}
 
-		Integer communityId = community.getId();
+		deleteWithData(community.getId());
+	}
+
+	// Dùng chung cho chủ cộng đồng tự xoá và quản trị viên nền tảng xoá.
+	@Transactional
+	public void deleteWithData(Integer communityId) {
+		attachmentCleanupService.removeFilesOfCommunity(communityId);
 		communityRepository.deleteAppealsOf(communityId);
 		communityRepository.deleteWarningsOf(communityId);
+		communityRepository.deleteCommunityWarningsOf(communityId);
 		communityRepository.deleteSubmissionsOf(communityId);
 		communityRepository.deleteAchievementsOf(communityId);
 		communityRepository.deleteContestsOf(communityId);
@@ -160,25 +186,39 @@ public class CommunityService {
 	public CommunityDTO join(AuthenticatedFirebaseUser firebaseUser, String name) {
 		User user = authenticationService.findCurrentUser(firebaseUser);
 		Community community = requireVisibleCommunity(name, user);
-		if (findMembership(user, community).isPresent()) {
-			throw new ApiException(ErrorCode.ALREADY_MEMBER);
-		}
 		// Cộng đồng riêng tư đã bị requireVisibleCommunity chặn, nên tới đây chắc chắn là cộng đồng công khai.
-		userCommunityRepository.save(new UserCommunity(user.getId(), community.getId(), false));
+		Optional<UserCommunity> existingMembership = findMembership(user, community);
+		if (existingMembership.isPresent()) {
+			UserCommunity membership = existingMembership.get();
+			if (membership.isBanned()) {
+				throw new ApiException(ErrorCode.USER_BANNED);
+			}
+			if (membership.isMember()) {
+				throw new ApiException(ErrorCode.ALREADY_MEMBER);
+			}
+			// Người từng rời hoặc bị kick: dòng cũ được giữ nên chỉ cần bật lại cờ thành viên.
+			membership.rejoin();
+			userCommunityRepository.save(membership);
+		} else {
+			userCommunityRepository.save(new UserCommunity(user.getId(), community.getId(), false));
+		}
 		roleService.assignDefaultRole(user.getId(), community.getId());
-		return CommunityDTO.of(community, userCommunityRepository.countByIdCommunityId(community.getId()), true, false);
+		return CommunityDTO.of(community, userCommunityRepository.countByIdCommunityIdAndMemberTrue(community.getId()), true, false);
 	}
 
 	@Transactional
 	public void leave(AuthenticatedFirebaseUser firebaseUser, String name) {
 		User user = authenticationService.findCurrentUser(firebaseUser);
 		Community community = requireVisibleCommunity(name, user);
-		UserCommunity membership = findMembership(user, community)
+		UserCommunity membership = findMembership(user, community).filter(UserCommunity::isMember)
 				.orElseThrow(() -> new ApiException(ErrorCode.NOT_A_MEMBER));
 		if (membership.isOwner()) {
 			throw new ApiException(ErrorCode.OWNER_CANNOT_LEAVE);
 		}
-		userCommunityRepository.delete(membership);
+		// Giữ dòng thành viên (lịch sử cảnh cáo, cờ ban) nhưng gỡ mọi vai trò.
+		membership.leave();
+		userCommunityRepository.save(membership);
+		roleService.clearRolesOf(user.getId(), community.getId());
 	}
 
 	private Optional<UserCommunity> findMembership(User user, Community community) {
@@ -189,7 +229,7 @@ public class CommunityService {
 	private Community requireVisibleCommunity(String name, User user) {
 		Community community = communityRepository.findByNameAndActiveTrue(name)
 				.orElseThrow(() -> new ApiException(ErrorCode.COMMUNITY_NOT_FOUND));
-		if (!community.isPublic() && findMembership(user, community).isEmpty()) {
+		if (!community.isPublic() && findMembership(user, community).filter(UserCommunity::isMember).isEmpty()) {
 			throw new ApiException(ErrorCode.COMMUNITY_NOT_FOUND);
 		}
 		return community;
@@ -198,16 +238,31 @@ public class CommunityService {
 	// Cùng quy tắc với requireVisibleCommunity nhưng chỉ tốn một truy vấn và không cần thực thể.
 	private CommunityDTO requireVisibleCommunityView(String name, User user) {
 		CommunityDTO community = communityRepository.findViewableByName(name, user.getId())
-				.orElseThrow(() -> new ApiException(ErrorCode.COMMUNITY_NOT_FOUND));
-		if (!community.isPublic() && !community.isMember()) {
+				.orElseThrow(() -> notFoundOrFrozen(name, user));
+		if (!community.isPublic() && !community.membership().isMember()) {
 			throw new ApiException(ErrorCode.COMMUNITY_NOT_FOUND);
 		}
 		return community;
 	}
 
+	// Cộng đồng bị đóng băng báo lý do cho thành viên và cho mọi người nếu nó công khai (tên đã công khai, và thông báo cũ vẫn trỏ tới);
+	// cộng đồng riêng tư vẫn trả "không tồn tại" cho người ngoài.
+	private ApiException notFoundOrFrozen(String name, User user) {
+		Optional<Community> frozenCommunity = communityRepository.findByName(name).filter(found -> !found.isActive());
+		if (frozenCommunity.isPresent() && (frozenCommunity.get().isPublic()
+				|| findMembership(user, frozenCommunity.get()).filter(UserCommunity::isMember).isPresent())) {
+			String message = systemWarnRepository.latestActiveReasonOfCommunity(frozenCommunity.get().getId())
+					.map(reason -> ErrorCode.COMMUNITY_BANNED.getMessage() + " Reason: " + reason)
+					.orElse(ErrorCode.COMMUNITY_BANNED.getMessage());
+			return new ApiException(ErrorCode.COMMUNITY_BANNED, message);
+		}
+		return new ApiException(ErrorCode.COMMUNITY_NOT_FOUND);
+	}
+
 	private Community requireOwnedCommunity(String name, User user) {
 		Community community = requireVisibleCommunity(name, user);
-		boolean isOwner = findMembership(user, community).map(UserCommunity::isOwner).orElse(false);
+		boolean isOwner = findMembership(user, community).filter(UserCommunity::isMember).map(UserCommunity::isOwner)
+				.orElse(false);
 		if (!isOwner) {
 			throw new ApiException(ErrorCode.COMMUNITY_FORBIDDEN);
 		}
@@ -219,6 +274,9 @@ public class CommunityService {
 		boolean hasValidLength = name.length() >= MINIMUM_NAME_LENGTH && name.length() <= MAXIMUM_NAME_LENGTH;
 		if (!hasValidLength || !VALID_NAME.matcher(name).matches()) {
 			throw new ApiException(ErrorCode.COMMUNITY_NAME_INVALID);
+		}
+		if (RESERVED_NAMES.contains(name)) {
+			throw new ApiException(ErrorCode.COMMUNITY_NAME_RESERVED);
 		}
 		return name;
 	}

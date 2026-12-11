@@ -1,7 +1,7 @@
 <script setup>
-import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import ContestCard from '../../features/contest/components/ContestCard.vue'
-import { formatContestCountdown, toContestCard } from '../../features/contest/contestMapper'
+import { toContestCard } from '../../features/contest/contestMapper'
 
 const props = defineProps({
   items: { type: Array, default: () => [] },
@@ -9,6 +9,10 @@ const props = defineProps({
   loading: { type: Boolean, default: false },
   error: { type: String, default: '' },
   placeholder: { type: String, default: 'Search contests...' },
+  emptyText: { type: String, default: 'No contests hosted by this community yet.' },
+  // Bật phân trang phía client theo định dạng footer của PuzzleCatalog
+  paginated: { type: Boolean, default: false },
+  defaultPageSize: { type: Number, default: 10 },
   // Tên cộng đồng mà người xem được phép chỉnh sửa cuộc thi; rỗng thì ẩn nút Edit
   editableCommunityName: { type: String, default: '' },
 })
@@ -16,6 +20,8 @@ const props = defineProps({
 const emit = defineEmits(['retry'])
 
 const searchQuery = ref('')
+const page = ref(0)
+const pageSize = ref(props.defaultPageSize)
 const now = ref(Date.now())
 let timer = null
 
@@ -30,29 +36,6 @@ onBeforeUnmount(() => {
   if (timer) window.clearInterval(timer)
 })
 
-// Chuyển đổi cuộc thi sang dạng thẻ hiển thị và tính toán countdown theo thời gian thực
-function resolveCard(contest, currentTimestamp) {
-  const card = toContestCard(contest)
-  card.countdown = formatContestCountdown(contest, currentTimestamp)
-
-  // Cập nhật trạng thái động nếu có mốc thời gian bắt đầu và kết thúc
-  const startTime = contest.startTime ? new Date(contest.startTime).getTime() : NaN
-  const endTime = contest.endTime ? new Date(contest.endTime).getTime() : NaN
-
-  if (Number.isFinite(endTime) && currentTimestamp >= endTime) {
-    card.status = 'CLOSED'
-    card.actionLabel = 'View Standings'
-  } else if (Number.isFinite(startTime) && currentTimestamp >= startTime) {
-    card.status = 'OPEN'
-    card.actionLabel = 'Join Contest'
-  } else if (Number.isFinite(startTime) && currentTimestamp < startTime) {
-    card.status = 'UPCOMING'
-    card.actionLabel = 'Register Now'
-  }
-
-  return card
-}
-
 // Lọc các cuộc thi theo từ khóa tìm kiếm (tiêu đề hoặc mô tả)
 const displayedContests = computed(() => {
   const list = Array.isArray(props.items) ? props.items : []
@@ -66,8 +49,32 @@ const displayedContests = computed(() => {
       })
     : list
 
-  return filtered.map((contest) => resolveCard(contest, now.value))
+  return filtered.map((contest) => toContestCard(contest, now.value))
 })
+
+watch(searchQuery, () => {
+  page.value = 0
+})
+
+const totalPages = computed(() => Math.max(1, Math.ceil(displayedContests.value.length / pageSize.value)))
+
+const visibleContests = computed(() => {
+  if (!props.paginated) return displayedContests.value
+  const start = page.value * pageSize.value
+  return displayedContests.value.slice(start, start + pageSize.value)
+})
+
+const rangeStart = computed(() => (visibleContests.value.length ? page.value * pageSize.value + 1 : 0))
+const rangeEnd = computed(() => page.value * pageSize.value + visibleContests.value.length)
+
+function onPageSizeChange() {
+  page.value = 0
+}
+
+function goToPage(target) {
+  if (target < 0 || target >= totalPages.value) return
+  page.value = target
+}
 </script>
 
 <template>
@@ -103,45 +110,94 @@ const displayedContests = computed(() => {
       </div>
     </section>
 
-    <!-- Trạng thái lỗi tải dữ liệu -->
-    <div v-if="error" class="empty" role="alert">
-      <p>{{ error }}</p>
-      <button class="action-btn" type="button" @click="emit('retry')">Try again</button>
-    </div>
-
-    <!-- Trạng thái Skeleton Shimmer (tuân thủ DESIGN.md: dùng shimmer thay vì spinner) -->
-    <div
-      v-else-if="loading && (!items || items.length === 0)"
-      class="contest-grid cols-1"
-      aria-busy="true"
-      aria-label="Loading contests"
-    >
-      <div v-for="n in 3" :key="n" class="skeleton-card">
-        <div class="skeleton-hero"></div>
-        <div class="skeleton-foot"></div>
+    <section class="table-card" aria-label="Contest list" :aria-busy="loading">
+      <!-- Trạng thái lỗi tải dữ liệu -->
+      <div v-if="error" class="empty" role="alert">
+        <p>{{ error }}</p>
+        <button class="action-btn" type="button" @click="emit('retry')">Try again</button>
       </div>
-    </div>
 
-    <!-- Trạng thái rỗng: cộng đồng chưa có cuộc thi nào -->
-    <div v-else-if="!items || items.length === 0" class="empty">
-      <p>No contests hosted by this community yet.</p>
-    </div>
+      <!-- Trạng thái Skeleton Shimmer (tuân thủ DESIGN.md: dùng shimmer thay vì spinner) -->
+      <div
+        v-else-if="loading && (!items || items.length === 0)"
+        class="contest-grid"
+        :class="`cols-${columns}`"
+        aria-busy="true"
+        aria-label="Loading contests"
+      >
+        <div v-for="n in (columns > 1 ? 4 : 3)" :key="n" class="skeleton-card">
+          <div class="skeleton-hero"></div>
+          <div class="skeleton-foot"></div>
+        </div>
+      </div>
 
-    <!-- Trạng thái rỗng: tìm kiếm không khớp kết quả nào -->
-    <div v-else-if="displayedContests.length === 0" class="empty">
-      <p>No contests match "{{ searchQuery }}".</p>
-      <button class="action-btn" type="button" @click="searchQuery = ''">Clear search</button>
-    </div>
+      <!-- Trạng thái rỗng: cộng đồng chưa có cuộc thi nào -->
+      <div v-else-if="!items || items.length === 0" class="empty">
+        <p>{{ emptyText }}</p>
+      </div>
 
-    <!-- Lưới hiển thị danh sách thẻ cuộc thi (mặc định 1 cột) -->
-    <div v-else class="contest-grid cols-1" :class="{ 'is-loading': loading }">
-      <ContestCard
-        v-for="contest in displayedContests"
-        :key="contest.id"
-        v-bind="contest"
-        :edit-to="editableCommunityName ? `/community/${editableCommunityName}/contests/${contest.id}/edit` : ''"
-      />
-    </div>
+      <!-- Trạng thái rỗng: tìm kiếm không khớp kết quả nào -->
+      <div v-else-if="displayedContests.length === 0" class="empty">
+        <p>No contests match "{{ searchQuery }}".</p>
+        <button class="action-btn" type="button" @click="searchQuery = ''">Clear search</button>
+      </div>
+
+      <!-- Lưới hiển thị danh sách thẻ cuộc thi -->
+      <div
+        v-else
+        class="contest-grid"
+        :class="[`cols-${columns}`, { 'is-loading': loading }]"
+      >
+        <ContestCard
+          v-for="contest in visibleContests"
+          :key="contest.id"
+          v-bind="contest"
+          :edit-to="editableCommunityName ? `/community/${editableCommunityName}/contests/${contest.id}/edit` : ''"
+        />
+      </div>
+
+      <slot name="footer" />
+
+      <div v-if="paginated" class="table-foot">
+        <div class="foot-left">
+          <span v-if="visibleContests.length">
+            Showing <strong>{{ rangeStart }}–{{ rangeEnd }}</strong> contests
+          </span>
+          <span v-else>No contests</span>
+          <span class="dot">•</span>
+          <label class="rows-control">
+            Rows:
+            <select v-model.number="pageSize" aria-label="Contests per page" @change="onPageSizeChange">
+              <option :value="10">10 / page</option>
+              <option :value="30">30 / page</option>
+              <option :value="50">50 / page</option>
+            </select>
+          </label>
+        </div>
+
+        <nav class="pager" aria-label="Contest page navigation">
+          <button
+            class="page-btn"
+            type="button"
+            aria-label="Previous page"
+            :disabled="page === 0 || loading"
+            @click="goToPage(page - 1)"
+          >
+            <svg class="pager-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="m15 6-6 6 6 6" /></svg>
+          </button>
+          <span class="page-status">Page {{ page + 1 }}</span>
+          <button
+            class="page-btn"
+            type="button"
+            aria-label="Next page"
+            :disabled="page + 1 >= totalPages || loading"
+            @click="goToPage(page + 1)"
+          >
+            <svg class="pager-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6" /></svg>
+          </button>
+        </nav>
+      </div>
+    </section>
   </div>
 </template>
 
@@ -286,19 +342,37 @@ const displayedContests = computed(() => {
   color: var(--tx);
 }
 
-/* Bố cục lưới thẻ cuộc thi */
+/* Bố cục lưới thẻ cuộc thi (giống PuzzleCatalog.vue) */
+.table-card {
+  overflow: hidden;
+  background: var(--s1);
+  border: 1px solid var(--line2);
+  border-radius: var(--r);
+}
+
 .contest-grid {
   display: grid;
   gap: var(--s-4);
   width: 100%;
+  padding: var(--s-4);
 }
 
 .contest-grid.cols-1 {
   grid-template-columns: 1fr;
 }
 
+.contest-grid.cols-2 {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
 .contest-grid.is-loading {
   opacity: 0.55;
+}
+
+@media (max-width: 760px) {
+  .contest-grid.cols-2 {
+    grid-template-columns: 1fr;
+  }
 }
 
 /* Thẻ Skeleton Shimmer khi đang tải */
@@ -340,9 +414,6 @@ const displayedContests = computed(() => {
   text-align: center;
   color: var(--tx2);
   font: 400 14px var(--f-head);
-  background: var(--s1);
-  border: 1px dashed var(--line2);
-  border-radius: var(--r);
 }
 
 .empty p {
@@ -370,5 +441,95 @@ const displayedContests = computed(() => {
 
 .action-btn:active {
   transform: translateY(1px);
+}
+
+.table-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s-3);
+  padding: var(--s-3) var(--s-4);
+  background: color-mix(in srgb, var(--s2) 70%, transparent);
+  border-top: 1px solid var(--line2);
+  font: 400 12px var(--f-head);
+  color: var(--tx2);
+}
+
+.foot-left {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s-2);
+}
+
+.foot-left strong {
+  font-weight: 500;
+  color: var(--tx);
+}
+
+.rows-control {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 11px;
+}
+
+.rows-control select {
+  padding: 2px 6px;
+  background: var(--s1);
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  font: 400 11px var(--f-head);
+  color: var(--tx);
+  outline: none;
+}
+
+.rows-control select:focus {
+  border-color: var(--ac);
+}
+
+.pager {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.page-status {
+  padding: 0 6px;
+  color: var(--tx);
+  font: 500 12px var(--f-head);
+}
+
+.page-btn {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  background: var(--s1);
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  font: 500 12px var(--f-head);
+  color: var(--tx2);
+  transition: background 0.15s var(--ease), color 0.15s var(--ease);
+}
+
+.page-btn:hover:not(:disabled) {
+  background: var(--s3);
+  color: var(--tx);
+}
+
+.page-btn:disabled {
+  opacity: 0.4;
+}
+
+.pager-ic {
+  width: 14px;
+  height: 14px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.75;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
 </style>

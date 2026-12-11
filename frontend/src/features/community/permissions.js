@@ -5,7 +5,9 @@ export const PERMISSIONS = [
   { id: 'CREATE_PUZZLES', label: 'Create puzzles', hint: 'Add problems to the community library.' },
   { id: 'RUN_CONTESTS', label: 'Run contests', hint: 'Create and edit contests.' },
   { id: 'MANAGE_MEMBERS', label: 'Manage members', hint: 'Assign roles and remove members.' },
-  { id: 'ATTACH_FILES', label: 'Attach files', hint: 'Attach files to posts.', comingSoon: true },
+  { id: 'ATTACH_FILES', label: 'Attach files', hint: 'Attach non-image files to posts. Anyone can attach images.' },
+  { id: 'WARN_MEMBERS', label: 'Warn members', hint: 'Warn members; too many warnings ban them.' },
+  { id: 'BAN_MEMBERS', label: 'Ban members', hint: 'Ban and unban members.' },
   { id: 'COMMENT', label: 'Comment', hint: 'Comment on posts.', comingSoon: true },
 ]
 

@@ -2,13 +2,15 @@
 import { computed, ref, watch } from 'vue'
 import Avatar from '../../../components/common/Avatar.vue'
 import { describeApiError } from '../../../config/apiClient'
-import { assignRole, fetchRoles, removeMember, unassignRole } from '../communityApi'
+import { assignRole, banMember, fetchRoles, removeMember, unassignRole, warnMember } from '../communityApi'
 import { describePermission } from '../permissions'
 
 const props = defineProps({
   communityName: { type: String, required: true },
   members: { type: Array, required: true },
   canManageMembers: { type: Boolean, default: false },
+  canWarnMembers: { type: Boolean, default: false },
+  canBanMembers: { type: Boolean, default: false },
 })
 const emit = defineEmits(['members-changed'])
 
@@ -34,6 +36,10 @@ const selectedRoleId = ref(null)
 const searchText = ref('')
 const memberToAdd = ref('')
 const actionError = ref('')
+const actionNotice = ref('')
+const warnTarget = ref(null)
+const warnContent = ref('')
+const warnDurationDays = ref(90)
 const isBusy = ref(false)
 let openerButton = null
 
@@ -63,6 +69,8 @@ function openRole(role, event) {
   searchText.value = ''
   memberToAdd.value = ''
   actionError.value = ''
+  actionNotice.value = ''
+  warnTarget.value = null
   dialogElement.value.showModal()
 }
 
@@ -74,6 +82,7 @@ function closeDialog() {
 async function runAction(action) {
   isBusy.value = true
   actionError.value = ''
+  actionNotice.value = ''
   try {
     await action()
     emit('members-changed')
@@ -97,6 +106,36 @@ function removeFromRole(member) {
 function removeFromCommunity(member) {
   if (!window.confirm(`Remove ${member.name} from this community?`)) return
   return runAction(() => removeMember(props.communityName, member.userId))
+}
+
+function startWarning(member) {
+  warnTarget.value = member
+  warnContent.value = ''
+  warnDurationDays.value = 90
+  actionError.value = ''
+}
+
+async function submitWarning() {
+  const member = warnTarget.value
+  if (!warnContent.value.trim()) {
+    actionError.value = 'Write the reason for the warning.'
+    return
+  }
+  await runAction(async () => {
+    const result = await warnMember(props.communityName, member.userId, {
+      content: warnContent.value.trim(),
+      durationDays: Number(warnDurationDays.value),
+    })
+    warnTarget.value = null
+    actionNotice.value = result.banned
+      ? `${member.name} was banned: ${result.activeWarns} warnings, limit ${result.maxWarns}.`
+      : `${member.name} warned (${result.activeWarns} of ${result.maxWarns} allowed).`
+  })
+}
+
+function banFromCommunity(member) {
+  if (!window.confirm(`Ban ${member.name} from this community? They cannot rejoin until unbanned.`)) return
+  return runAction(() => banMember(props.communityName, member.userId))
 }
 </script>
 
@@ -139,11 +178,26 @@ function removeFromCommunity(member) {
 
         <input v-model="searchText" type="search" placeholder="Search members" autocomplete="off" aria-label="Search members in this role" />
         <p v-if="actionError" class="dialog-error" role="alert">{{ actionError }}</p>
+        <p v-if="actionNotice" class="dialog-notice" role="status">{{ actionNotice }}</p>
+        <form v-if="warnTarget" class="warn-form" @submit.prevent="submitWarning">
+          <label for="warn-content">Warn {{ warnTarget.name }}</label>
+          <textarea id="warn-content" v-model="warnContent" maxlength="1000" rows="3" placeholder="Reason for the warning" :disabled="isBusy"></textarea>
+          <label for="warn-days">Expires after (days)</label>
+          <input id="warn-days" v-model="warnDurationDays" type="number" min="1" max="365" :disabled="isBusy" />
+          <div class="warn-buttons">
+            <button type="button" class="action" :disabled="isBusy" @click="warnTarget = null">Cancel</button>
+            <button type="submit" class="action danger" :disabled="isBusy">Send warning</button>
+          </div>
+        </form>
         <ul class="people">
           <li v-for="member in visibleHolders" :key="member.userId">
-            <Avatar :src="member.imageUrl" :name="member.name" :size="32" :round="true" :show-name="false" />
+            <Avatar :src="member.imageUrl" :name="member.name" :user-id="member.userId" type="user" :size="32" :round="true" :show-name="false" />
             <span class="person">{{ member.name }}</span>
             <small>since {{ dateFormat.format(new Date(member.joinedAt)) }}</small>
+            <template v-if="!member.isOwner">
+              <button v-if="canWarnMembers" type="button" class="action" :disabled="isBusy" @click="startWarning(member)">Warn</button>
+              <button v-if="canBanMembers" type="button" class="action danger" :disabled="isBusy" @click="banFromCommunity(member)">Ban</button>
+            </template>
             <template v-if="canManageMembers && !member.isOwner">
               <button v-if="isCustomRole" type="button" class="action" :disabled="isBusy" @click="removeFromRole(member)">Remove role</button>
               <button type="button" class="action danger" :disabled="isBusy" @click="removeFromCommunity(member)">Kick</button>
@@ -157,6 +211,43 @@ function removeFromCommunity(member) {
 </template>
 
 <style scoped>
+.dialog-notice {
+  margin: var(--s-2) var(--s-5) 0;
+  color: var(--ok, var(--tx2));
+  font-size: var(--t-sm);
+}
+
+.warn-form {
+  display: grid;
+  gap: var(--s-2);
+  margin: var(--s-3) var(--s-5);
+  padding: var(--s-3);
+  border: 1px solid var(--line2);
+  border-radius: var(--r-sm);
+  font-size: var(--t-sm);
+}
+
+.warn-form textarea,
+.warn-form input {
+  box-sizing: border-box;
+  width: 100%;
+  height: auto;
+  /* Ghi đè margin và height của luật `input` chung bên dưới, nếu không ô số bị lệch phải và tràn khỏi form. */
+  margin: 0;
+  padding: 8px 10px;
+  border: 1px solid var(--line2);
+  border-radius: var(--r-sm);
+  background: var(--bg);
+  color: var(--tx);
+  font: inherit;
+}
+
+.warn-buttons {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--s-2);
+}
+
 .card {
   padding: var(--s-4);
   background: var(--s1);

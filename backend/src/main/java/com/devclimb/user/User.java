@@ -34,7 +34,10 @@ public class User {
 	private String imageUrl;
 
 	@Column(name = "user_bio")
-	private String biography;
+	private String bio;
+
+	@Column(name = "user_banner")
+	private String bannerUrl;
 
 	@Column(name = "user_isactive", nullable = false)
 	private boolean active;
@@ -78,8 +81,12 @@ public class User {
 		return imageUrl;
 	}
 
-	public String getBiography() {
-		return biography;
+	public String getBio() {
+		return bio;
+	}
+
+	public String getBannerUrl() {
+		return bannerUrl;
 	}
 
 	public boolean isActive() {
@@ -88,5 +95,30 @@ public class User {
 
 	public Instant getCreatedAt() {
 		return createdAt;
+	}
+
+	// Khoá tài khoản: AuthenticationService từ chối mọi yêu cầu của người dùng không còn active.
+	public void ban() {
+		this.active = false;
+	}
+
+	public void unban() {
+		this.active = true;
+	}
+
+	public void setName(String name) {
+		this.name = name;
+	}
+
+	public void setImageUrl(String imageUrl) {
+		this.imageUrl = imageUrl;
+	}
+
+	public void setBio(String bio) {
+		this.bio = bio;
+	}
+
+	public void setBannerUrl(String bannerUrl) {
+		this.bannerUrl = bannerUrl;
 	}
 }

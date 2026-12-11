@@ -8,8 +8,10 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionTemplate;
 
+import com.devclimb.achievement.AchievementAwardService;
 import com.devclimb.auth.AuthenticationService;
 import com.devclimb.common.exception.ApiException;
 import com.devclimb.common.exception.ErrorCode;
@@ -18,10 +20,12 @@ import com.devclimb.judge0.Judge0Client;
 import com.devclimb.judge0.Judge0Exception;
 import com.devclimb.judge0.Judge0Testcase;
 import com.devclimb.judge0.Judge0TimeoutException;
+import com.devclimb.language.Language;
 import com.devclimb.language.PuzzleLanguage;
 import com.devclimb.language.PuzzleLanguageId;
 import com.devclimb.language.PuzzleLanguageRepository;
 import com.devclimb.puzzle.Puzzle;
+import com.devclimb.puzzle.PuzzleRepository;
 import com.devclimb.testcase.Testcase;
 import com.devclimb.testcase.TestcaseRepository;
 import com.devclimb.user.User;
@@ -41,9 +45,11 @@ public class SubmissionService {
 	private static final int LAST_RUNTIME_ERROR_STATUS_ID = 12;
 
 	private final PuzzleLanguageRepository puzzleLanguageRepository;
+	private final PuzzleRepository puzzleRepository;
 	private final TestcaseRepository testcaseRepository;
 	private final SubmissionRepository submissionRepository;
 	private final AuthenticationService authenticationService;
+	private final AchievementAwardService achievementAwardService;
 	private final SubmissionWrapper submissionWrapper;
 	private final Judge0Client judge0Client;
 	private final TransactionTemplate transactionTemplate;
@@ -51,21 +57,34 @@ public class SubmissionService {
 
 	public SubmissionService(
 			PuzzleLanguageRepository puzzleLanguageRepository,
+			PuzzleRepository puzzleRepository,
 			TestcaseRepository testcaseRepository,
 			SubmissionRepository submissionRepository,
 			AuthenticationService authenticationService,
+			AchievementAwardService achievementAwardService,
 			SubmissionWrapper submissionWrapper,
 			Judge0Client judge0Client,
 			PlatformTransactionManager transactionManager,
 			EntityManager entityManager) {
 		this.puzzleLanguageRepository = puzzleLanguageRepository;
+		this.puzzleRepository = puzzleRepository;
 		this.testcaseRepository = testcaseRepository;
 		this.submissionRepository = submissionRepository;
 		this.authenticationService = authenticationService;
+		this.achievementAwardService = achievementAwardService;
 		this.submissionWrapper = submissionWrapper;
 		this.judge0Client = judge0Client;
 		this.transactionTemplate = new TransactionTemplate(transactionManager);
 		this.entityManager = entityManager;
+	}
+
+	@Transactional(readOnly = true)
+	public List<SubmissionCardDTO> listForPuzzle(Integer puzzleId, AuthenticatedFirebaseUser firebaseUser) {
+		User user = authenticationService.findCurrentUser(firebaseUser);
+		if (!puzzleRepository.existsById(puzzleId)) {
+			throw new ApiException(ErrorCode.PUZZLE_NOT_FOUND);
+		}
+		return submissionRepository.findCardsByUserAndPuzzle(user.getId(), puzzleId);
 	}
 
 	public SubmissionResult submit(SubmitCodeRequest request, AuthenticatedFirebaseUser firebaseUser) {
@@ -119,6 +138,7 @@ public class SubmissionService {
 			return new SubmissionContext(
 					user.getId(),
 					puzzleLanguage.getPuzzle().getId(),
+					puzzleLanguage.getLanguage().getId(),
 					judge0LanguageId,
 					functionName,
 					judge0Testcases);
@@ -138,6 +158,7 @@ public class SubmissionService {
 		String firstStderr = "";
 		String firstStatusDescription = "";
 
+		int userLineCount = StacktraceSanitizer.countLines(sourceCode);
 		for (int index = 0; index < results.size(); index++) {
 			JsonNode result = results.get(index);
 			Judge0Testcase testcase = context.testcases().get(index);
@@ -145,8 +166,8 @@ public class SubmissionService {
 			int statusId = status.path("id").asInt();
 			String statusDescription = textField(status, "description");
 			String stdout = Judge0Client.decodeBase64(textField(result, "stdout"));
-			String stderr = Judge0Client.decodeBase64(textField(result, "stderr"));
-			String compileOutput = Judge0Client.decodeBase64(textField(result, "compile_output"));
+			String stderr = StacktraceSanitizer.sanitize(Judge0Client.decodeBase64(textField(result, "stderr")), userLineCount);
+			String compileOutput = StacktraceSanitizer.sanitize(Judge0Client.decodeBase64(textField(result, "compile_output")), userLineCount);
 			String time = textField(result, "time");
 			Long memory = result.path("memory").isNumber() ? result.path("memory").asLong() : null;
 
@@ -165,8 +186,12 @@ public class SubmissionService {
 				maximumMemory = Math.max(maximumMemory, memory);
 			}
 
-			boolean passed = statusId == ACCEPTED_STATUS_ID
-					&& stdout.trim().equals(testcase.expectedOutput().trim());
+			// PHP không phân biệt mảng rỗng và object rỗng nên [] khớp với {}.
+			boolean outputMatches = stdout.trim().equals(testcase.expectedOutput().trim())
+					|| (context.judge0LanguageId() == 98
+							&& testcase.expectedOutput().trim().equals("{}")
+							&& stdout.trim().equals("[]"));
+			boolean passed = statusId == ACCEPTED_STATUS_ID && outputMatches;
 			allPassed = allPassed && passed;
 			testResults.add(new SubmissionTestcaseResult(
 					index + 1,
@@ -228,8 +253,13 @@ public class SubmissionService {
 		return Objects.requireNonNull(transactionTemplate.execute(transactionStatus -> {
 			Puzzle puzzle = entityManager.getReference(Puzzle.class, context.puzzleId());
 			User user = entityManager.getReference(User.class, context.userId());
-			Submission submission = new Submission(puzzle, user, sourceCode, status, timeInMilliseconds);
-			return submissionRepository.save(submission).getId();
+			Language language = entityManager.getReference(Language.class, context.languageId());
+			Submission submission = new Submission(puzzle, user, language, sourceCode, status, timeInMilliseconds);
+			Integer submissionId = submissionRepository.saveAndFlush(submission).getId();
+			if (status == SubmissionStatus.ACCEPTED) {
+				achievementAwardService.awardForPuzzleSubmission(context.userId(), context.puzzleId());
+			}
+			return submissionId;
 		}), "Submission id is required.");
 	}
 
@@ -281,6 +311,7 @@ public class SubmissionService {
 	private record SubmissionContext(
 			Integer userId,
 			Integer puzzleId,
+			Integer languageId,
 			Integer judge0LanguageId,
 			String functionName,
 			List<Judge0Testcase> testcases) {

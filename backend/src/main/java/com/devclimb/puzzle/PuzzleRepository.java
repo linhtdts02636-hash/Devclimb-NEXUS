@@ -1,5 +1,6 @@
 package com.devclimb.puzzle;
 
+import java.time.Instant;
 import java.util.List;
 
 import org.springframework.data.domain.Pageable;
@@ -97,4 +98,15 @@ public interface PuzzleRepository extends JpaRepository<Puzzle, Integer> {
 			ORDER BY p.createdAt DESC NULLS LAST, p.id DESC
 			""")
 	List<Puzzle> findByCommunityId(@Param("communityId") Integer communityId);
+
+	// Đếm puzzle tạo trong khoảng ngày và thống kê phân bố độ khó cho biểu đồ.
+	@Query("select count(p) from Puzzle p where p.createdAt >= :from and p.createdAt < :to")
+	long countCreatedBetween(@Param("from") Instant from, @Param("to") Instant to);
+
+	@Query("select p.difficulty, count(p) from Puzzle p group by p.difficulty")
+	List<Object[]> countByDifficulty();
+
+	// Nạp sẵn community và author trong 1 câu SQL để tránh LazyInitializationException và N+1 khi chuyển sang DTO.
+	@Query("SELECT p FROM Puzzle p JOIN FETCH p.community JOIN FETCH p.author WHERE p.id IN :ids")
+	List<Puzzle> findAllWithCommunityAndAuthorByIdIn(@Param("ids") List<Integer> ids);
 }

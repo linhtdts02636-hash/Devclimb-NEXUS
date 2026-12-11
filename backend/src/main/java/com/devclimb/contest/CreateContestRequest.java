@@ -10,7 +10,7 @@ import jakarta.validation.constraints.Size;
 // Payload khi tạo mới một cuộc thi
 public record CreateContestRequest(
 		@NotBlank @Size(max = 250) String title,
-		@NotBlank String content,
+		@NotBlank @Size(max = 2000) String content,
 		String banner,
 		@NotNull Instant startTime,
 		@NotNull Instant endTime,

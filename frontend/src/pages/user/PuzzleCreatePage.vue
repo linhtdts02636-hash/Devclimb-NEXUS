@@ -5,12 +5,11 @@ import Avatar from '../../components/common/Avatar.vue'
 import UserNavbar from '../../components/layouts/user/UserNavbar.vue'
 import { describeApiError } from '../../config/apiClient'
 import { fetchCommunity } from '../../features/community/communityApi'
-import { createCodeEditor, getEditorLanguage } from '../../features/editor/codeEditor'
+import { EDITOR_LANGUAGES, createCodeEditor, getEditorLanguage } from '../../features/editor/codeEditor'
 import { DEFAULT_FUNCTION_HEADERS } from '../../features/editor/defaultHeaders'
 import { createPuzzle, fetchTags, invalidateTags } from '../../features/puzzle/puzzleApi'
 import { getBackendLanguageId } from '../../features/submission/submissionApi'
 
-const CREATE_LANGUAGE_IDS = ['python', 'java', 'javascript']
 const MAX_TAGS = 20
 const DIFFICULTY_OPTIONS = [
   { value: 'EASY', label: 'Easy', tone: 'easy' },
@@ -61,7 +60,7 @@ const headerEditors = new Map()
 const headerRefs = new Map()
 let testcaseSequence = 1
 
-const languageOptions = CREATE_LANGUAGE_IDS.map((languageId) => getEditorLanguage(languageId))
+const languageOptions = EDITOR_LANGUAGES
 const difficultyTone = computed(() => form.difficulty.toLowerCase())
 const difficultyLabel = computed(
   () => DIFFICULTY_OPTIONS.find((option) => option.value === form.difficulty)?.label ?? 'Medium',
@@ -103,7 +102,7 @@ async function loadCommunity() {
   try {
     const loaded = await fetchCommunity(route.params.name)
     community.value = loaded
-    if (!loaded.permissions?.includes('CREATE_PUZZLES')) {
+    if (!loaded.membership?.permissions?.includes('CREATE_PUZZLES')) {
       // Backend vẫn kiểm tra lại quyền này. Ẩn form ở client để người không
       // có quyền không mất thời gian điền một draft không thể gửi.
       communityStatus.value = 'blocked'
@@ -391,7 +390,7 @@ async function handleCreate() {
 
   const testsValid = validateTestcases()
   errors.title = titleMissing ? 'Title is required.' : ''
-  errors.content = contentMissing ? 'Problem statement is required.' : ''
+  errors.content = contentMissing ? 'Puzzle statement is required.' : ''
   languageError.value = languagesMissing ? 'Select at least one language.' : ''
   headerErrors.value = nextHeaderErrors
 
@@ -704,7 +703,7 @@ onBeforeUnmount(() => {
             </div>
 
             <div class="field">
-              <label for="puzzle-content">Problem statement</label>
+              <label for="puzzle-content">Puzzle statement</label>
               <textarea
                 id="puzzle-content"
                 v-model="form.content"
@@ -761,7 +760,7 @@ onBeforeUnmount(() => {
             <p v-if="languageError" class="field-error panel-error">{{ languageError }}</p>
 
             <div v-if="!selectedLanguages.length" class="empty-state">
-              No languages selected. Use the plus button above to add Python, Java, or JavaScript.
+              No languages selected. Use the plus button above to add a supported language.
             </div>
 
             <div v-else class="header-list">
@@ -1094,7 +1093,7 @@ onBeforeUnmount(() => {
 }
 
 .field-meta {
-  color: var(--tx3);
+  color: var(--tx2);
   font: 400 10px var(--f-mono);
 }
 
@@ -1117,7 +1116,7 @@ onBeforeUnmount(() => {
 
 .field input:not(.title-input)::placeholder,
 .field textarea::placeholder {
-  color: var(--tx3);
+  color: var(--tx2);
 }
 
 .field input:not(.title-input):focus,
@@ -1153,7 +1152,7 @@ onBeforeUnmount(() => {
 }
 
 .field input.title-input::placeholder {
-  color: var(--tx3);
+  color: var(--tx2);
 }
 
 .field input.title-input:focus {
@@ -1177,7 +1176,7 @@ onBeforeUnmount(() => {
 
 .field-hint {
   margin: 0;
-  color: var(--tx3);
+  color: var(--tx2);
   font: 400 11px var(--f-head);
 }
 
@@ -1446,7 +1445,7 @@ onBeforeUnmount(() => {
 }
 
 .menu input::placeholder {
-  color: var(--tx3);
+  color: var(--tx2);
 }
 
 .menu input:focus {
@@ -1503,7 +1502,7 @@ onBeforeUnmount(() => {
 .tag-count {
   flex: none;
   margin-left: auto;
-  color: var(--tx3);
+  color: var(--tx2);
   font-family: var(--f-mono);
   font-size: 11px;
   font-variant-numeric: tabular-nums;
@@ -1540,7 +1539,7 @@ onBeforeUnmount(() => {
 .menu-empty {
   margin: 0;
   padding: 8px 6px;
-  color: var(--tx3);
+  color: var(--tx2);
   font: 400 11px var(--f-head);
 }
 
@@ -1621,7 +1620,7 @@ onBeforeUnmount(() => {
 .header-editor {
   height: 148px;
   overflow: hidden;
-  background: var(--code-bg);
+  background: var(--editor-bg);
   border-top: 1px solid var(--line2);
 }
 
@@ -1675,7 +1674,7 @@ onBeforeUnmount(() => {
   min-width: 16px;
   height: 16px;
   padding: 0 4px;
-  color: var(--tx3);
+  color: var(--tx2);
   background: var(--s2);
   border-radius: 999px;
   font: 400 10px var(--f-mono);
@@ -1724,9 +1723,9 @@ onBeforeUnmount(() => {
   width: 100%;
   min-height: 56px;
   padding: 8px;
-  color: var(--code-tx);
-  background: var(--code-bg);
-  border: 0;
+  color: var(--editor-tx);
+  background: var(--editor-bg);
+  border: 1px solid var(--line);
   border-radius: 6px;
   font: 400 11px/1.55 var(--f-mono);
   outline: none;
@@ -1735,15 +1734,15 @@ onBeforeUnmount(() => {
 }
 
 .test-field::placeholder {
-  color: var(--syn-c);
+  color: var(--editor-syn-c);
 }
 
 .test-field:focus {
-  background: color-mix(in srgb, var(--code-bg) 88%, var(--s3));
+  background: color-mix(in srgb, var(--editor-bg) 88%, var(--s3));
 }
 
 .test-field.invalid {
-  background: color-mix(in srgb, var(--bad) 12%, var(--code-bg));
+  background: color-mix(in srgb, var(--bad) 12%, var(--editor-bg));
 }
 
 .create-panel {
@@ -1826,7 +1825,7 @@ onBeforeUnmount(() => {
 
 .status-metrics {
   overflow: hidden;
-  color: var(--tx3);
+  color: var(--tx2);
   font-size: 10px;
   text-overflow: ellipsis;
   white-space: nowrap;

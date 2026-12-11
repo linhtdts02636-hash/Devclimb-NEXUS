@@ -140,7 +140,7 @@ function openPuzzle() {
 
 .puzzle-card:hover,
 .puzzle-card:focus-visible {
-  border-color: var(--tx3);
+  border-color: var(--tx2);
 }
 
 .puzzle-card:focus-visible {
@@ -160,7 +160,7 @@ function openPuzzle() {
   font: 500 10px var(--f-head);
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: var(--tx3);
+  color: var(--tx2);
 }
 
 .puzzle-preview-text {
@@ -184,7 +184,7 @@ function openPuzzle() {
 .puzzle-date {
   flex: none;
   font: 400 11px var(--f-head);
-  color: var(--tx3);
+  color: var(--tx2);
 }
 
 .puzzle-title-row {
@@ -421,13 +421,13 @@ function openPuzzle() {
 }
 
 .puzzle-card.is-locked:hover .locked-question-circle {
-  border-color: var(--tx3);
+  border-color: var(--tx2);
   transform: scale(1.05);
 }
 
 .locked-question-mark {
   font: 700 28px/1 var(--f-mono);
-  color: var(--tx3);
+  color: var(--tx2);
   user-select: none;
 }
 
@@ -435,7 +435,7 @@ function openPuzzle() {
   font: 500 11px/1.4 var(--f-mono);
   letter-spacing: 0.04em;
   text-transform: uppercase;
-  color: var(--tx3);
+  color: var(--tx2);
   max-width: 220px;
 }
 

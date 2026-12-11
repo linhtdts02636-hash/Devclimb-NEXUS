@@ -1,14 +1,44 @@
 import { apiClient } from '../../config/apiClient'
 
 // Tiêu đề không bắt buộc; backend sẽ trim và lưu null nếu để trống.
-export async function createPost(communityId, { title, content }) {
-  const { data } = await apiClient.post(`/communities/${communityId}/posts`, { title, content })
+// attachments: [{ url, name, size }] đã được upload lên R2 bằng uploadPostAttachment.
+export async function createPost(communityId, { title, content, attachments = [] }) {
+  const { data } = await apiClient.post(`/communities/${communityId}/posts`, { title, content, attachments })
   return data
+}
+
+// Xin link ký sẵn rồi đẩy file thẳng lên R2. Backend chọn contentType theo đuôi file nên phải PUT đúng giá trị nó trả về.
+export async function uploadPostAttachment(communityId, file) {
+  const response = await apiClient.post('/uploads/post-attachment', {
+    communityId,
+    fileName: file.name,
+    contentType: file.type,
+    size: file.size,
+  })
+  const { uploadUrl, publicUrl, contentType } = response.data
+  // Dùng fetch thay vì apiClient vì link R2 đã tự mang chữ ký, không được gắn header Authorization của Firebase.
+  const uploadResponse = await fetch(uploadUrl, { method: 'PUT', headers: { 'Content-Type': contentType }, body: file })
+  if (!uploadResponse.ok) {
+    throw new Error(`Uploading ${file.name} failed.`)
+  }
+  return { url: publicUrl, name: file.name, size: file.size }
 }
 
 // Trả về { posts, nextCursor }. Truyền nextCursor của trang trước làm `before` để lấy trang kế; null nghĩa là đã hết bài.
 export async function getPosts(communityId, before = null) {
   const { data } = await apiClient.get(`/communities/${communityId}/posts`, { params: before === null ? {} : { before } })
+  return data
+}
+
+// Tạo bài thảo luận gắn với puzzle; backend để comm_id = null.
+export async function createPuzzlePost(puzzleId, { title, content }) {
+  const { data } = await apiClient.post(`/puzzles/${puzzleId}/posts`, { title, content })
+  return data
+}
+
+// Lấy danh sách thảo luận puzzle theo phân trang con trỏ (cuộn vô hạn).
+export async function getPuzzlePosts(puzzleId, before = null) {
+  const { data } = await apiClient.get(`/puzzles/${puzzleId}/posts`, { params: before === null ? {} : { before } })
   return data
 }
 
@@ -39,5 +69,11 @@ export async function setPostReaction(postId, type) {
 
 export async function removePostReaction(postId) {
   const { data } = await apiClient.delete(`/posts/${postId}/reaction`)
+  return data
+}
+
+// Một bài trong cộng đồng; dùng làm đích khi bấm vào thông báo.
+export async function getPost(postId) {
+  const { data } = await apiClient.get(`/posts/${postId}`)
   return data
 }
