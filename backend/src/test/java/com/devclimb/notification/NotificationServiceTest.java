@@ -18,6 +18,7 @@ import java.time.ZoneOffset;
 import java.util.List;
 import java.util.stream.IntStream;
 
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -29,6 +30,7 @@ import com.devclimb.auth.AuthenticationService;
 import com.devclimb.common.exception.ErrorCode;
 
 @ExtendWith(MockitoExtension.class)
+@Tag("unit")
 class NotificationServiceTest {
 
 	private static final int USER_ID = 7;

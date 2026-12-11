@@ -3,11 +3,13 @@ package com.devclimb.submission;
 import static com.devclimb.support.TestData.assertErrorCode;
 import static org.assertj.core.api.Assertions.assertThat;
 
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.springframework.core.io.DefaultResourceLoader;
 
 import com.devclimb.common.exception.ErrorCode;
 
+@Tag("unit")
 class FunctionHeaderAndWrapperTest {
 
 	private final SubmissionWrapper wrapper = new SubmissionWrapper(new DefaultResourceLoader());

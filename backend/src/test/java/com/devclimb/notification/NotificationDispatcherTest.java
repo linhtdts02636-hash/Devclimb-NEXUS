@@ -14,6 +14,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
@@ -25,6 +26,7 @@ import com.devclimb.community.CommunityRepository;
 import com.devclimb.user.UserRepository;
 
 @ExtendWith(MockitoExtension.class)
+@Tag("unit")
 class NotificationDispatcherTest {
 
 	private static final int ACTOR_ID = 1;

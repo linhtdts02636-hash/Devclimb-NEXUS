@@ -15,6 +15,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -51,6 +52,7 @@ import com.devclimb.upload.PostAttachmentUploadService;
 import com.devclimb.user.User;
 
 @ExtendWith(MockitoExtension.class)
+@Tag("unit")
 class PostServicePuzzleTest {
 
 	@Mock
@@ -228,6 +230,62 @@ class PostServicePuzzleTest {
 		assertThat(persisted.getTitle()).isNull();
 		assertThat(persisted.getContent()).isEqualTo("O(n) solution");
 		assertThat(created.id()).isEqualTo(301);
+		assertThat(created.communityId()).isNull();
+	}
+
+	@Test
+	void createForPuzzle_rejectsMentionsBecausePuzzleDiscussionsArePrivate() {
+		Puzzle puzzle = createPuzzle(5, publicCommunity);
+		when(puzzleRepository.findById(5)).thenReturn(Optional.of(puzzle));
+		when(submissionRepository.findCardsByUserAndPuzzle(1, 5)).thenReturn(List.of(
+				new SubmissionCardDTO(SubmissionStatus.ACCEPTED, 10, Instant.now(), "ok")));
+
+		assertThatThrownBy(() -> postService.createForPuzzle(firebaseUser, 5,
+				new CreatePostRequest("Hi", "cc @[Viewer](u:1)")))
+				.isInstanceOf(ApiException.class)
+				.extracting(ex -> ((ApiException) ex).getErrorCode())
+				.isEqualTo(ErrorCode.MENTION_NOT_SUPPORTED);
+		verify(postRepository, never()).save(any());
+	}
+
+	@Test
+	void createForPuzzle_withoutCommunityStoresPostAndSkipsRoleLookup() {
+		Puzzle puzzle = createPuzzle(6, null);
+		when(puzzleRepository.findById(6)).thenReturn(Optional.of(puzzle));
+		when(submissionRepository.findCardsByUserAndPuzzle(1, 6)).thenReturn(List.of(
+				new SubmissionCardDTO(SubmissionStatus.ACCEPTED, 10, Instant.now(), "ok")));
+		when(reactionService.summariesFor(any(), eq(1))).thenReturn(Map.of());
+		when(postRepository.save(any(Post.class))).thenAnswer(invocation -> {
+			Post saved = invocation.getArgument(0);
+			ReflectionTestUtils.setField(saved, "id", 302);
+			return saved;
+		});
+
+		PostDTO created = postService.createForPuzzle(firebaseUser, 6, new CreatePostRequest("Title", "Body"));
+
+		assertThat(created.communityId()).isNull();
+		verify(roleService, never()).displayRolesByMemberOf(any());
+	}
+
+	@Test
+	void createForPuzzle_privateCommunityMemberCanPost() {
+		Puzzle puzzle = createPuzzle(7, privateCommunity);
+		when(puzzleRepository.findById(7)).thenReturn(Optional.of(puzzle));
+		when(userCommunityRepository.existsByIdUserIdAndIdCommunityIdAndMemberTrue(1, 20)).thenReturn(true);
+		when(submissionRepository.findCardsByUserAndPuzzle(1, 7)).thenReturn(List.of(
+				new SubmissionCardDTO(SubmissionStatus.ACCEPTED, 10, Instant.now(), "ok")));
+		when(roleService.displayRolesByMemberOf(20)).thenReturn(Map.of());
+		when(reactionService.summariesFor(any(), eq(1))).thenReturn(Map.of());
+		when(postRepository.save(any(Post.class))).thenAnswer(invocation -> {
+			Post saved = invocation.getArgument(0);
+			ReflectionTestUtils.setField(saved, "id", 303);
+			return saved;
+		});
+
+		PostDTO created = postService.createForPuzzle(firebaseUser, 7, new CreatePostRequest("Title", "Body"));
+
+		assertThat(created.id()).isEqualTo(303);
+		// DTO của bài thảo luận puzzle luôn không gắn communityId, dù bài thuộc cộng đồng private.
 		assertThat(created.communityId()).isNull();
 	}
 

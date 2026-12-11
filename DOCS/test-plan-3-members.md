@@ -13,7 +13,7 @@
 | **Backend JaCoCo** | **62.69%** Instruction · **62.58%** Line · **56.11%** Branch | Các vùng **0%**: `com.devclimb.home` (662 dòng), `com.devclimb.ctag` (103 dòng), `com.devclimb.posttag` (32 dòng), hầu hết `*Controller` |
 | **Frontend UI (Vitest + Vue Test Utils)** | **124 / 129 pass** (38 / 40 file spec) | **2 file đang fail**: `HomePage.spec.js` (3 fail), `LandingPage.spec.js` (2 fail) |
 | **Frontend Coverage (V8)** | **46.64%** Stmts · **41.21%** Branch · **40.24%** Funcs · **48.54%** Lines | Các vùng rất thấp: `features/notification` (4.54%), `useHomeRecommendation.js` (2.17%), `homeApi.js` (0%), `userApi.js` (0%) |
-| **E2E (Selenium + TestNG)** | **0 test** | Chưa cấu hình `selenium-java` + `testng` |
+| **E2E (Selenium + TestNG)** | **7 test** (6 file) | Đã cấu hình `selenium-java` + `testng` (profile `-Pe2e`). `KH-E2E-01`, `KH-E2E-02`: **Fail** (10/12/2026); các test còn lại chưa chạy xác nhận trong đợt cập nhật này |
 | **Kafka Bridge (`kafka-bridge/`)** | **0 test** | 14 script Cypher + `render-connector-configs.mjs` chưa có kiểm thử |
 
 ---
@@ -73,7 +73,6 @@
 |---|---|---|
 | `KH-RC-01` | **Aiven PostgreSQL** | Mở kết nối JDBC, kiểm tra schema/enum cốt lõi (`users`, `community`, `notification`, `cache`, `post_tag`) và rollback/cleanup bản ghi test |
 | `KH-RC-02` | **Neo4j Aura** | Chạy Cypher đọc kiểm tra ràng buộc và khả năng truy vấn `:User`, `:Community`, `:Post`, `:Puzzle`, `:Tag`; xác minh không lỗi type/connection timeout |
-| `KH-RC-03` | **Kafka Bridge (`kafka-bridge`)** | Chạy `render-connector-configs.mjs` kiểm tra render JSON hợp lệ; đẩy 1 sự kiện test (hoặc kiểm tra luồng Postgres → Kafka → Neo4j) và xác nhận node `:Community`/`:Post`/`:User` có `id` kiểu số nguyên khớp PostgreSQL, sau đó xóa dữ liệu test |
 | `KH-RC-04` | **Cloudflare R2** | Upload 1 ảnh nhỏ test lên bucket R2, xác nhận HTTP GET public URL trả 200, sau đó xóa object vừa tạo |
 | `KH-RC-05` | **Firebase Auth** | Khởi tạo `FirebaseAuth` từ service account và verify token lỗi/hết hạn ném đúng `FirebaseAuthException` (không treo mạng) |
 
@@ -163,18 +162,35 @@
 
 ### 7.2. Lệnh chạy chuẩn hóa
 
+Mỗi class test JUnit mang đúng một `@Tag`: `unit`, `controller`, `integration` hoặc `real-connection`. Selenium + TestNG dùng nhóm TestNG `e2e`.
+
 ```powershell
-# 1. Backend Unit + Integration (sau khi đặt <skipTests>false</skipTests> trong backend/pom.xml)
 cd backend
+
+# 1. Backend mặc định = unit + controller + integration (real-connection và e2e không chạy)
 .\mvnw.cmd test jacoco:report
 
-# 2. Backend Real Connection Tests (chỉ chạy khi có đủ biến môi trường DB/Neo4j/R2/Judge0)
-.\mvnw.cmd test -Dgroups="real-connection"
+# 2. Chạy riêng từng nhóm
+.\mvnw.cmd test -Punit          # đơn vị, mock, không chạm mạng
+.\mvnw.cmd test -Pcontroller    # @WebMvcTest, filter và exception handler thật
+.\mvnw.cmd test -Pintegration   # luồng liên service (repository giả)
 
-# 3. Frontend UI Tests + Coverage
-cd frontend
-npm run test:coverage
+# 3. Real connection (Aiven, Neo4j Aura, R2, Firebase, Judge0); thiếu thông tin đăng nhập thì lỗi, không bỏ qua
+.\mvnw.cmd test -Preal-connection
 
-# 4. E2E Selenium + TestNG (sau khi thêm module/suite e2e)
-.\mvnw.cmd test -Dtest="*E2ETest"
+# 4. E2E Selenium + TestNG (cần frontend chạy ở http://localhost:5173, đổi bằng -De2e.baseUrl; không có thì test tự bỏ qua)
+.\mvnw.cmd test -Pe2e
+
+# 5. Một class hoặc một package
+.\mvnw.cmd test -Dtest=UploadControllerTest
+.\mvnw.cmd test "-Dtest=com.devclimb.integration.*Test"
+
+cd ../frontend
+
+# 6. Frontend Vitest
+npm test                  # tất cả
+npm run test:coverage     # kèm coverage
+npm run test:unit         # api, store, composable, util
+npm run test:components   # component .vue
+npm run test:pages        # trang
 ```

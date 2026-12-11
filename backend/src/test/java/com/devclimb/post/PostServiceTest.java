@@ -18,6 +18,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -50,6 +51,7 @@ import com.devclimb.upload.AttachmentCleanupService;
 import com.devclimb.upload.PostAttachmentUploadService;
 
 @ExtendWith(MockitoExtension.class)
+@Tag("unit")
 class PostServiceTest {
 
 	private static final int AUTHOR_ID = 1;
