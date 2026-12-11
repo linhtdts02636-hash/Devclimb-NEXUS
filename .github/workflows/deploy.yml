@@ -90,8 +90,11 @@ jobs:
           GHCR_USER: ${{ github.actor }}
           GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
+          # Kiểm tra key và id VM trước, để lỗi 401 hiện rõ thay vì bị che bởi các lệnh || true bên dưới.
+          daytona sandbox get "$SANDBOX_ID" > /dev/null
+          # Lệnh start trả lỗi 409 khi VM đang chạy sẵn, nên bỏ qua lỗi này.
           daytona sandbox start "$SANDBOX_ID" || true
-          daytona sandbox wait "$SANDBOX_ID" --status running || true
+          daytona sandbox wait "$SANDBOX_ID" --for running
           daytona sandbox exec "$SANDBOX_ID" --timeout 20m -- bash -c "
             set -e
             bash /opt/devclimb/vm-start.sh
