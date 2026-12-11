@@ -112,7 +112,7 @@ jobs:
             --env BACKEND_IMAGE="$BACKEND_IMAGE" --env FRONTEND_IMAGE="$FRONTEND_IMAGE" \
             -- bash -c '
               set -e
-              tar -xf /tmp/deploy.tar -C /opt/devclimb
+              tar --no-same-owner -xf /tmp/deploy.tar -C /opt/devclimb
               bash /opt/devclimb/vm-start.sh
               echo "$GHCR_TOKEN" | docker login ghcr.io -u "$GHCR_USER" --password-stdin
               cd /opt/devclimb
