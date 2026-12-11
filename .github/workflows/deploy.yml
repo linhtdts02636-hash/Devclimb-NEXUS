@@ -71,13 +71,23 @@ jobs:
     needs: images
     runs-on: ubuntu-latest
     steps:
+      - name: Install Daytona CLI
+        run: |
+          curl -fsSL -o daytona https://github.com/daytona/clients/releases/download/v2.11.0/daytona-linux-amd64
+          sudo install -m 755 daytona /usr/local/bin/daytona
       - name: Run release.sh on the VM
         env:
-          VM_HOST: ${{ secrets.VM_HOST }}
-          VM_USER: ${{ secrets.VM_USER }}
-          VM_SSH_KEY: ${{ secrets.VM_SSH_KEY }}
+          DAYTONA_API_KEY: ${{ secrets.DAYTONA_API_KEY }}
+          SANDBOX_ID: ${{ secrets.DAYTONA_SANDBOX_ID }}
+          GHCR_USER: ${{ github.actor }}
+          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          install -m 600 /dev/null key
-          printf '%s\n' "$VM_SSH_KEY" > key
-          ssh -i key -o StrictHostKeyChecking=accept-new "$VM_USER@$VM_HOST" \
-            "cd /opt/devclimb && ./release.sh '${{ needs.images.outputs.backend }}' '${{ needs.images.outputs.frontend }}'"
+          daytona sandbox start "$SANDBOX_ID" || true
+          daytona sandbox wait "$SANDBOX_ID" --status running || true
+          daytona sandbox exec "$SANDBOX_ID" --timeout 20m -- bash -c "
+            set -e
+            /opt/devclimb/vm-start.sh
+            echo '$GHCR_TOKEN' | docker login ghcr.io -u '$GHCR_USER' --password-stdin
+            cd /opt/devclimb
+            ./release.sh '${{ needs.images.outputs.backend }}' '${{ needs.images.outputs.frontend }}'
+          "
