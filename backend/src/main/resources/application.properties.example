@@ -40,3 +40,10 @@ r2.access-key-id=
 r2.secret-access-key=
 r2.bucket=
 r2.public-base-url=
+
+# Triển khai: xử lý nốt các request đang chạy trước khi dừng, và chỉ mở các endpoint kiểm tra sức khoẻ
+server.shutdown=graceful
+spring.lifecycle.timeout-per-shutdown-phase=30s
+management.endpoints.web.exposure.include=health
+management.endpoint.health.probes.enabled=true
+management.endpoint.health.show-details=never

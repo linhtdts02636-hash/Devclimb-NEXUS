@@ -1,0 +1,26 @@
+{
+	# Cloudflare lo phần TLS; Caddy chỉ nhận HTTP thường từ tunnel.
+	auto_https off
+}
+
+:80 {
+	# Endpoint kiểm tra sức khoẻ chỉ dành cho công cụ deploy trên VM, không mở ra internet.
+	handle /actuator/* {
+		respond 404
+	}
+
+	# release.sh ghi lại upstreams.caddy để chuyển lưu lượng giữa backend blue và green.
+	handle /api/* {
+		import /etc/caddy/conf.d/upstreams.caddy
+	}
+
+	handle {
+		encode zstd gzip
+		# Vite đặt tên file theo mã băm nội dung, file đổi thì URL đổi, nên có thể cache một năm.
+		@hashed path /assets/*
+		header @hashed Cache-Control "public, max-age=31536000, immutable"
+		root * /srv
+		try_files {path} /index.html
+		file_server
+	}
+}

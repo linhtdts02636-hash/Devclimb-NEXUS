@@ -81,6 +81,10 @@ public interface NotificationRepository extends JpaRepository<Notification, Inte
 	@Query("update Notification n set n.read = true where n.recipientId = :recipientId and n.read = false")
 	int markAllRead(@Param("recipientId") Integer recipientId);
 
+	// Khoá theo giao dịch của PostgreSQL: khi hai phiên bản backend chạy chồng nhau lúc phát hành, chỉ một bên chạy job.
+	@Query(value = "SELECT pg_try_advisory_xact_lock(:lockKey)", nativeQuery = true)
+	boolean tryLockForScheduledJob(@Param("lockKey") long lockKey);
+
 	// Dùng để không gửi thông báo like lần thứ hai cho cùng một bài.
 	@Query("""
 			select count(n) > 0 from Notification n
