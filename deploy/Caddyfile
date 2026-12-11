@@ -1,22 +1,22 @@
 {
-	# Cloudflare terminates TLS; Caddy only sees plain HTTP from the tunnel.
+	# Cloudflare lo phần TLS; Caddy chỉ nhận HTTP thường từ tunnel.
 	auto_https off
 }
 
 :80 {
-	# Health probes are for the deploy tooling on the VM, never for the internet.
+	# Endpoint kiểm tra sức khoẻ chỉ dành cho công cụ deploy trên VM, không mở ra internet.
 	handle /actuator/* {
 		respond 404
 	}
 
-	# upstreams.caddy is rewritten by release.sh to move traffic between the blue and green backends.
+	# release.sh ghi lại upstreams.caddy để chuyển lưu lượng giữa backend blue và green.
 	handle /api/* {
 		import /etc/caddy/conf.d/upstreams.caddy
 	}
 
 	handle {
 		encode zstd gzip
-		# Vite names these files by content hash, so a changed file always gets a new URL and can be cached for a year.
+		# Vite đặt tên file theo mã băm nội dung, file đổi thì URL đổi, nên có thể cache một năm.
 		@hashed path /assets/*
 		header @hashed Cache-Control "public, max-age=31536000, immutable"
 		root * /srv

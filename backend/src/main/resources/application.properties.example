@@ -41,7 +41,7 @@ r2.secret-access-key=
 r2.bucket=
 r2.public-base-url=
 
-# Deployment: finish in-flight requests before stopping, and expose only the health probes
+# Triển khai: xử lý nốt các request đang chạy trước khi dừng, và chỉ mở các endpoint kiểm tra sức khoẻ
 server.shutdown=graceful
 spring.lifecycle.timeout-per-shutdown-phase=30s
 management.endpoints.web.exposure.include=health

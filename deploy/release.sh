@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
-# Blue-green release with a gradual traffic shift. Run on the VM from /opt/devclimb.
+# Phát hành blue-green, chuyển lưu lượng dần dần. Chạy trên VM trong /opt/devclimb.
 #   ./release.sh <backend-image> [frontend-image]
-# Environment: CANARY_STEPS (default "10 50"), CANARY_PAUSE seconds between steps (default 60).
+# Biến môi trường: CANARY_STEPS (mặc định "10 50"), CANARY_PAUSE là số giây nghỉ giữa các bước (mặc định 60).
 set -euo pipefail
 
 cd "$(dirname "$0")"

@@ -1,4 +1,4 @@
-# Run from /opt/devclimb. Image tags and the tunnel token live in /opt/devclimb/.env (see .env.example).
+# Chạy trong /opt/devclimb. Tag image và token tunnel nằm ở /opt/devclimb/.env (xem .env.example).
 services:
   caddy:
     image: ${FRONTEND_IMAGE}

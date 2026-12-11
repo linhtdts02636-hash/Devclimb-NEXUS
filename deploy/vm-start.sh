@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Run on the VM after every start or resume. The VM has no systemd, so nothing else starts Docker.
+# Chạy trên VM sau mỗi lần bật hoặc đánh thức. VM không có systemd nên không có gì khác tự khởi động Docker.
 set -euo pipefail
 
 if ! docker info >/dev/null 2>&1; then

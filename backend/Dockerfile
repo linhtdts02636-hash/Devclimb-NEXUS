@@ -2,7 +2,7 @@ FROM eclipse-temurin:21-jdk AS build
 WORKDIR /build
 COPY .mvn .mvn
 COPY mvnw pom.xml ./
-# Windows checkouts can leave CRLF line endings that break the wrapper script on Linux.
+# Checkout trên Windows có thể để lại xuống dòng CRLF làm hỏng script mvnw trên Linux.
 RUN sed -i 's/\r$//' mvnw && chmod +x mvnw && ./mvnw -q -B dependency:go-offline
 COPY src src
 RUN ./mvnw -q -B -DskipTests -Djacoco.skip=true package

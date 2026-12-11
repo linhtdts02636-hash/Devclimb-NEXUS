@@ -3,7 +3,7 @@ WORKDIR /app
 COPY package.json package-lock.json ./
 RUN npm ci
 COPY . .
-# Firebase web keys are public by design, but they differ per project, so they come in as build arguments.
+# Khoá web của Firebase vốn công khai, nhưng mỗi project một khác, nên truyền vào qua build argument.
 ARG VITE_FIREBASE_API_KEY
 ARG VITE_FIREBASE_AUTH_DOMAIN
 ARG VITE_FIREBASE_PROJECT_ID
