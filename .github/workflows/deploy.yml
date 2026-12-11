@@ -9,6 +9,11 @@ permissions:
   contents: read
   packages: write
 
+# Hai lần phát hành cùng lúc sẽ tranh nhau .env, active và upstreams.caddy trên VM. Chạy lần lượt, không huỷ lần đang chạy.
+concurrency:
+  group: deploy
+  cancel-in-progress: false
+
 jobs:
   test:
     runs-on: ubuntu-latest
@@ -79,6 +84,7 @@ jobs:
     needs: images
     runs-on: ubuntu-latest
     steps:
+      - uses: actions/checkout@v4
       - name: Install Daytona CLI
         run: |
           curl -fsSL -o daytona https://github.com/daytona/clients/releases/download/v2.11.0/daytona-linux-amd64
@@ -89,16 +95,26 @@ jobs:
           SANDBOX_ID: ${{ secrets.DAYTONA_SANDBOX_ID }}
           GHCR_USER: ${{ github.actor }}
           GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          BACKEND_IMAGE: ${{ needs.images.outputs.backend }}
+          FRONTEND_IMAGE: ${{ needs.images.outputs.frontend }}
         run: |
           # Kiểm tra key và id VM trước, để lỗi 401 hiện rõ thay vì bị che bởi các lệnh || true bên dưới.
           daytona sandbox get "$SANDBOX_ID" > /dev/null
           # Lệnh start trả lỗi 409 khi VM đang chạy sẵn, nên bỏ qua lỗi này.
           daytona sandbox start "$SANDBOX_ID" || true
           daytona sandbox wait "$SANDBOX_ID" --for running
-          daytona sandbox exec "$SANDBOX_ID" --timeout 20m -- bash -c "
-            set -e
-            bash /opt/devclimb/vm-start.sh
-            echo '$GHCR_TOKEN' | docker login ghcr.io -u '$GHCR_USER' --password-stdin
-            cd /opt/devclimb
-            bash release.sh '${{ needs.images.outputs.backend }}' '${{ needs.images.outputs.frontend }}'
-          "
+          # Đưa bản mới nhất của các file deploy lên VM, nếu không các sửa đổi trong repo không bao giờ có hiệu lực ở đó.
+          # Chỉ gửi 4 file này, không đụng tới .env, active và conf.d là trạng thái riêng của VM.
+          tar -cf - -C deploy Caddyfile docker-compose.yml release.sh vm-start.sh | daytona sandbox cp - "$SANDBOX_ID:/tmp/deploy.tar"
+          # Token và tên image đi qua biến môi trường, không ghép vào chuỗi lệnh.
+          daytona sandbox exec "$SANDBOX_ID" --timeout 20m \
+            --env GHCR_USER="$GHCR_USER" --env GHCR_TOKEN="$GHCR_TOKEN" \
+            --env BACKEND_IMAGE="$BACKEND_IMAGE" --env FRONTEND_IMAGE="$FRONTEND_IMAGE" \
+            -- bash -c '
+              set -e
+              tar -xf /tmp/deploy.tar -C /opt/devclimb
+              bash /opt/devclimb/vm-start.sh
+              echo "$GHCR_TOKEN" | docker login ghcr.io -u "$GHCR_USER" --password-stdin
+              cd /opt/devclimb
+              bash release.sh "$BACKEND_IMAGE" "$FRONTEND_IMAGE"
+            '

@@ -11,5 +11,8 @@ if ! docker info >/dev/null 2>&1; then
 fi
 
 cd /opt/devclimb
-[ -f active ] && docker compose up -d
+# Chỉ bật màu đang phục vụ. Bật cả hai sẽ kéo image giữ chỗ của màu chưa dùng, hoặc bật lại màu cũ đã dừng sau khi phát hành.
+if [ -f active ]; then
+  docker compose up -d "backend-$(cat active)" caddy cloudflared
+fi
 echo "egress ip: $(curl -s -m 8 https://api.ipify.org)"
