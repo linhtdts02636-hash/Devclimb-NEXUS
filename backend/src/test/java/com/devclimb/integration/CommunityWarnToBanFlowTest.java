@@ -115,7 +115,8 @@ class CommunityWarnToBanFlowTest {
 		});
 		when(communityWarnRepository.countByCommunityIdAndUserIdAndEndDateAfter(anyInt(), anyInt(), any(Instant.class)))
 				.thenAnswer(call -> warns.stream()
-						.filter(warn -> warn.getUserId().equals(call.<Integer>getArgument(1))
+						.filter(warn -> warn.getCommunityId().equals(call.<Integer>getArgument(0))
+								&& warn.getUserId().equals(call.<Integer>getArgument(1))
 								&& warn.getEndDate().isAfter(call.<Instant>getArgument(2)))
 						.count());
 
@@ -260,6 +261,21 @@ class CommunityWarnToBanFlowTest {
 				now.minusSeconds(86400L * 30)));
 
 		var result = warnService.warn(ownerLogin, "algorithms", MEMBER_ID, new WarnRequest("Fresh", 30));
+
+		assertThat(result.activeWarns()).isEqualTo(1);
+		assertThat(result.banned()).isFalse();
+		assertThat(membershipOf(MEMBER_ID).isMember()).isTrue();
+	}
+
+	@Test
+	void warningsFromAnotherCommunityDoNotCountTowardsTheLimit() {
+		Instant now = Instant.now();
+		for (int index = 0; index < 5; index++) {
+			warns.add(new CommunityWarn(MEMBER_ID, OWNER_ID, COMMUNITY_ID + 1, "Elsewhere " + index, now,
+					now.plusSeconds(86400L * 30)));
+		}
+
+		var result = warnService.warn(ownerLogin, "algorithms", MEMBER_ID, new WarnRequest("Here", 30));
 
 		assertThat(result.activeWarns()).isEqualTo(1);
 		assertThat(result.banned()).isFalse();

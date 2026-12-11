@@ -6,7 +6,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doThrow;
-import static org.mockito.Mockito.reset;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
@@ -65,7 +64,6 @@ class ModerationControllerTest {
 	void givenSignedInUser() {
 		WebMvcSupport.acceptValidTokenAndRejectExpiredOne(firebaseAuth);
 		mockMvc = WebMvcSupport.mockMvcWithFirebaseFilter(webApplicationContext, firebaseAuth);
-		reset(warnService, banService, warnLimitService);
 	}
 
 	private static WarnDTO warnDto(int id, long activeWarns, int maxWarns, boolean banned) {
@@ -100,7 +98,7 @@ class ModerationControllerTest {
 	}
 
 	@Test
-	void warningWithAnEmptyTooLongOrInvalidDurationIsABadRequest() throws Exception {
+	void aWarningRejectedByTheServiceAnswersBadRequestWithItsCode() throws Exception {
 		when(warnService.warn(any(), any(), any(), eq(new WarnRequest("  ", null, null))))
 				.thenThrow(new ApiException(ErrorCode.WARN_CONTENT_EMPTY));
 		when(warnService.warn(any(), any(), any(), eq(new WarnRequest("x", 400, null))))
@@ -209,7 +207,7 @@ class ModerationControllerTest {
 	}
 
 	@Test
-	void anOutOfRangeMaxWarnsIsABadRequestAndANonOwnerIsForbidden() throws Exception {
+	void aMaxWarnsChangeRejectedByTheServiceAnswersItsStatusAndCode() throws Exception {
 		when(warnLimitService.changeLimit(any(), any(), eq(new ChangeMaxWarnsRequest(0, null))))
 				.thenThrow(new ApiException(ErrorCode.MAX_WARNS_INVALID));
 		when(warnLimitService.changeLimit(any(), any(), eq(new ChangeMaxWarnsRequest(5, null))))
