@@ -74,6 +74,15 @@ public class Community {
 		this.maxWarns = maxWarns;
 	}
 
+	// Đóng băng cộng đồng: mọi truy vấn đọc đều lọc theo active nên cộng đồng biến mất khỏi tìm kiếm và danh sách.
+	public void ban() {
+		this.active = false;
+	}
+
+	public void unban() {
+		this.active = true;
+	}
+
 	public void rename(String newName) {
 		this.name = newName;
 	}

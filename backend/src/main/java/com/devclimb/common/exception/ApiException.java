@@ -9,6 +9,12 @@ public class ApiException extends RuntimeException {
 		this.errorCode = errorCode;
 	}
 
+	// Dùng khi thông báo cần kèm chi tiết riêng, ví dụ lý do tài khoản bị khoá.
+	public ApiException(ErrorCode errorCode, String message) {
+		super(message);
+		this.errorCode = errorCode;
+	}
+
 	public ErrorCode getErrorCode() {
 		return errorCode;
 	}

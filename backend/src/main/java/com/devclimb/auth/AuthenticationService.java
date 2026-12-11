@@ -10,6 +10,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
 
+import com.devclimb.admin.SystemWarnRepository;
 import com.devclimb.common.exception.ApiException;
 import com.devclimb.common.exception.ErrorCode;
 import com.devclimb.common.security.AuthenticatedFirebaseUser;
@@ -32,10 +33,12 @@ public class AuthenticationService {
 	private static final Pattern REPEATED_WHITESPACE = Pattern.compile("\\s+");
 
 	private final UserRepository userRepository;
+	private final SystemWarnRepository systemWarnRepository;
 	private final SecureRandom randomNumberGenerator = new SecureRandom();
 
-	public AuthenticationService(UserRepository userRepository) {
+	public AuthenticationService(UserRepository userRepository, SystemWarnRepository systemWarnRepository) {
 		this.userRepository = userRepository;
+		this.systemWarnRepository = systemWarnRepository;
 	}
 
 	@Transactional
@@ -56,6 +59,16 @@ public class AuthenticationService {
 		return user;
 	}
 
+	// Mọi thao tác quản trị nền tảng bắt đầu bằng lời gọi này.
+	@Transactional(readOnly = true)
+	public User findCurrentAdmin(AuthenticatedFirebaseUser firebaseUser) {
+		User user = findCurrentUser(firebaseUser);
+		if (!user.isAdmin()) {
+			throw new ApiException(ErrorCode.ADMIN_REQUIRED);
+		}
+		return user;
+	}
+
 	private void requireVerifiedEmail(AuthenticatedFirebaseUser firebaseUser) {
 		if (firebaseUser.signedInWithPassword() && !firebaseUser.emailVerified()) {
 			throw new ApiException(ErrorCode.EMAIL_NOT_VERIFIED);
@@ -64,7 +77,11 @@ public class AuthenticationService {
 
 	private void requireActiveAccount(User user) {
 		if (!user.isActive()) {
-			throw new ApiException(ErrorCode.ACCOUNT_DISABLED);
+			// Lý do nằm ở cảnh cáo mới nhất còn hiệu lực của quản trị viên; tài khoản bị khoá bằng tay thì không có lý do.
+			String message = systemWarnRepository.latestActiveReasonOfUser(user.getId())
+					.map(reason -> ErrorCode.ACCOUNT_DISABLED.getMessage() + " Reason: " + reason)
+					.orElse(ErrorCode.ACCOUNT_DISABLED.getMessage());
+			throw new ApiException(ErrorCode.ACCOUNT_DISABLED, message);
 		}
 	}
 

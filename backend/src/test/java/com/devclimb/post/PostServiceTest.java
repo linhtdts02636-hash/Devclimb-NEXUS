@@ -183,6 +183,26 @@ class PostServiceTest {
 	}
 
 	@Test
+	void openingAPostInAFrozenPublicCommunityExplainsItIsFrozen() {
+		community.ban();
+		Post existing = new Post(user(AUTHOR_ID), community, null, "plain");
+		when(postRepository.findById(100)).thenReturn(Optional.of(existing));
+
+		assertErrorCode(() -> postService.get(firebaseUser(), 100), ErrorCode.COMMUNITY_BANNED);
+	}
+
+	@Test
+	void openingAPostInAFrozenPrivateCommunityLooksMissing() {
+		Community hidden = community(11, "hidden", false, 3);
+		hidden.ban();
+		Post existing = new Post(user(AUTHOR_ID), hidden, null, "plain");
+		when(postRepository.findById(101)).thenReturn(Optional.of(existing));
+		org.mockito.Mockito.lenient().when(communityRepository.findById(11)).thenReturn(Optional.of(hidden));
+
+		assertErrorCode(() -> postService.get(firebaseUser(), 101), ErrorCode.COMMUNITY_NOT_FOUND);
+	}
+
+	@Test
 	void editingAPostCannotAddAMentionThatCreatingWouldReject() {
 		Post existing = new Post(user(AUTHOR_ID), community, null, "plain");
 		ReflectionTestUtils.setField(existing, "id", 100);

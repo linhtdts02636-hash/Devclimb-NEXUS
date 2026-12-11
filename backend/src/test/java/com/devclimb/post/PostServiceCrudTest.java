@@ -558,9 +558,20 @@ class PostServiceCrudTest {
 		verifyNoInteractions(postAttachmentUploadService);
 	}
 
+	// Cộng đồng bị quản trị viên khoá: công khai thì báo rõ lý do bị khoá, riêng tư vẫn giấu như không tồn tại.
 	@Test
-	void create_inactiveCommunityIsRejected() {
+	void create_inactivePublicCommunityIsReportedAsBanned() {
 		Community inactive = community(COMMUNITY_ID, "old", true, 3);
+		ReflectionTestUtils.setField(inactive, "active", false);
+		when(communityRepository.findById(COMMUNITY_ID)).thenReturn(Optional.of(inactive));
+
+		assertErrorCode(() -> postService.create(firebaseUser(), COMMUNITY_ID,
+				new CreatePostRequest("Title", "Body", null)), ErrorCode.COMMUNITY_BANNED);
+	}
+
+	@Test
+	void create_inactivePrivateCommunityStaysHidden() {
+		Community inactive = community(COMMUNITY_ID, "old", false, 3);
 		ReflectionTestUtils.setField(inactive, "active", false);
 		when(communityRepository.findById(COMMUNITY_ID)).thenReturn(Optional.of(inactive));
 

@@ -57,6 +57,7 @@ public interface PostRepository extends JpaRepository<Post, Integer> {
 			from Post p
 			left join p.community c
 			where p.author.id = :userId and p.parent is null and p.id < :beforeId
+				and (c is null or c.active = true)
 			order by p.id desc
 			""")
 	List<PostDTO> findUserPosts(@Param("userId") Integer userId, @Param("beforeId") Integer beforeId,

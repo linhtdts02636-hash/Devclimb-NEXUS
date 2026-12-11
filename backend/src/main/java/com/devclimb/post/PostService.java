@@ -421,9 +421,13 @@ public class PostService {
 	}
 
 	private Community findActiveCommunity(Integer communityId) {
-		return communityRepository.findById(communityId)
-				.filter(Community::isActive)
+		Community community = communityRepository.findById(communityId)
 				.orElseThrow(() -> new ApiException(ErrorCode.COMMUNITY_NOT_FOUND));
+		if (!community.isActive()) {
+			// Thông báo cũ vẫn trỏ vào cộng đồng bị đóng băng; cộng đồng công khai báo rõ lý do, riêng tư vẫn giấu.
+			throw new ApiException(community.isPublic() ? ErrorCode.COMMUNITY_BANNED : ErrorCode.COMMUNITY_NOT_FOUND);
+		}
+		return community;
 	}
 
 	private Puzzle findPuzzle(Integer puzzleId) {

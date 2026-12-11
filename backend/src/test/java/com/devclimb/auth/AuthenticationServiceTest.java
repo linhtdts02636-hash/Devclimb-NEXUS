@@ -3,6 +3,7 @@ package com.devclimb.auth;
 import static com.devclimb.support.TestData.assertErrorCode;
 import static com.devclimb.support.TestData.user;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.never;
@@ -20,10 +21,12 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.test.util.ReflectionTestUtils;
 
+import com.devclimb.common.exception.ApiException;
 import com.devclimb.common.exception.ErrorCode;
 import com.devclimb.common.security.AuthenticatedFirebaseUser;
 import com.devclimb.user.User;
 import com.devclimb.user.UserRepository;
+import com.devclimb.admin.SystemWarnRepository;
 
 @ExtendWith(MockitoExtension.class)
 @Tag("unit")
@@ -31,6 +34,8 @@ class AuthenticationServiceTest {
 
 	@Mock
 	private UserRepository userRepository;
+	@Mock
+	private SystemWarnRepository systemWarnRepository;
 
 	@InjectMocks
 	private AuthenticationService authenticationService;
@@ -77,6 +82,34 @@ class AuthenticationServiceTest {
 		assertErrorCode(
 				() -> authenticationService.signIn(firebaseUser("u@example.com", "Climber", null, true, "password")),
 				ErrorCode.ACCOUNT_DISABLED);
+	}
+
+	@Test
+	void signIn_disabledUserSeesTheLatestBanReason() {
+		User disabled = user(7);
+		ReflectionTestUtils.setField(disabled, "active", false);
+		when(userRepository.findByFirebaseUid("uid-1")).thenReturn(Optional.of(disabled));
+		when(systemWarnRepository.latestActiveReasonOfUser(7)).thenReturn(Optional.of("Posting scams"));
+
+		assertThatThrownBy(
+				() -> authenticationService.signIn(firebaseUser("u@example.com", "Climber", null, true, "password")))
+				.isInstanceOfSatisfying(ApiException.class, exception -> {
+					assertThat(exception.getErrorCode()).isEqualTo(ErrorCode.ACCOUNT_DISABLED);
+					assertThat(exception.getMessage()).endsWith("Reason: Posting scams");
+				});
+	}
+
+	@Test
+	void findCurrentAdmin_rejectsRegularUsersAndAcceptsAdmins() {
+		User regular = user(4);
+		when(userRepository.findByFirebaseUid("uid-1")).thenReturn(Optional.of(regular));
+		assertErrorCode(
+				() -> authenticationService.findCurrentAdmin(firebaseUser("u@example.com", "U", null, true, "password")),
+				ErrorCode.ADMIN_REQUIRED);
+
+		ReflectionTestUtils.setField(regular, "admin", true);
+		assertThat(authenticationService
+				.findCurrentAdmin(firebaseUser("u@example.com", "U", null, true, "password"))).isSameAs(regular);
 	}
 
 	@Test

@@ -22,8 +22,13 @@ export const router = createRouter({
     { path: '/user/:id', name: 'user-profile', component: () => import('../pages/user/UserProfilePage.vue'), meta: { requiresAuth: true } },
     { path: '/notifications', name: 'notifications', component: () => import('../pages/user/NotificationsPage.vue'), meta: { requiresAuth: true } },
     { path: '/resources/:slug', component: () => import('../pages/user/ResourcePage.vue'), meta: { requiresAuth: true } },
-    // Trang admin chỉ còn Overview. Khi truy cập URL, authGuard kiểm tra quyền (user_isadmin = true).
+    // Trang admin: authGuard kiểm tra quyền (user_isadmin = true). Posts/Puzzles/Submissions chưa có backend nên dùng trang báo chưa có.
+    { path: '/admin/posts', name: 'admin-posts', component: () => import('../pages/admin/AdminPlaceholderPage.vue'), meta: { requiresAdmin: true, adminTitle: 'Posts' } },
+    { path: '/admin/puzzles', name: 'admin-puzzles', component: () => import('../pages/admin/AdminPlaceholderPage.vue'), meta: { requiresAdmin: true, adminTitle: 'Puzzles' } },
+    { path: '/admin/submissions', name: 'admin-submissions', component: () => import('../pages/admin/AdminPlaceholderPage.vue'), meta: { requiresAdmin: true, adminTitle: 'Submissions' } },
     { path: '/admin', name: 'admin', component: () => import('../pages/admin/AdminPage.vue'), meta: { requiresAdmin: true } },
+    { path: '/admin/users', name: 'admin-users', component: () => import('../pages/admin/AdminUsersPage.vue'), meta: { requiresAdmin: true } },
+    { path: '/admin/communities', name: 'admin-communities', component: () => import('../pages/admin/AdminCommunitiesPage.vue'), meta: { requiresAdmin: true } },
     { path: '/contest', redirect: '/contest/1' },
     { path: '/contests/new', redirect: '/communities' },
     { path: '/community/:name/contests/new', name: 'contest-create', component: () => import('../pages/user/ContestCreatePage.vue'), meta: { requiresAuth: true } },

@@ -21,7 +21,9 @@ public class GlobalExceptionHandler {
 
 	@ExceptionHandler(ApiException.class)
 	public ResponseEntity<ApiErrorResponse> handleApiException(ApiException exception) {
-		return respondWith(exception.getErrorCode());
+		ErrorCode errorCode = exception.getErrorCode();
+		return ResponseEntity.status(errorCode.getHttpStatus())
+				.body(new ApiErrorResponse(errorCode.name(), exception.getMessage()));
 	}
 
 	@ExceptionHandler(DataIntegrityViolationException.class)

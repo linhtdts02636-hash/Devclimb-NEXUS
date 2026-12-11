@@ -12,6 +12,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
 
+import com.devclimb.admin.SystemWarnRepository;
 import com.devclimb.auth.AuthenticationService;
 import com.devclimb.common.config.R2Properties;
 import com.devclimb.common.exception.ApiException;
@@ -44,11 +45,12 @@ public class CommunityService {
 	private final CommunityAccessService communityAccessService;
 	private final AttachmentCleanupService attachmentCleanupService;
 	private final CtagService ctagService;
+	private final SystemWarnRepository systemWarnRepository;
 
 	public CommunityService(CommunityRepository communityRepository, UserCommunityRepository userCommunityRepository,
 			AuthenticationService authenticationService, R2Properties r2Properties, RoleService roleService,
 			CommunityAccessService communityAccessService, AttachmentCleanupService attachmentCleanupService,
-			CtagService ctagService) {
+			CtagService ctagService, SystemWarnRepository systemWarnRepository) {
 		this.communityRepository = communityRepository;
 		this.userCommunityRepository = userCommunityRepository;
 		this.authenticationService = authenticationService;
@@ -57,6 +59,7 @@ public class CommunityService {
 		this.communityAccessService = communityAccessService;
 		this.attachmentCleanupService = attachmentCleanupService;
 		this.ctagService = ctagService;
+		this.systemWarnRepository = systemWarnRepository;
 	}
 
 	@Transactional
@@ -161,7 +164,12 @@ public class CommunityService {
 			throw new ApiException(ErrorCode.DELETE_CONFIRMATION_MISMATCH);
 		}
 
-		Integer communityId = community.getId();
+		deleteWithData(community.getId());
+	}
+
+	// Dùng chung cho chủ cộng đồng tự xoá và quản trị viên nền tảng xoá.
+	@Transactional
+	public void deleteWithData(Integer communityId) {
 		attachmentCleanupService.removeFilesOfCommunity(communityId);
 		communityRepository.deleteAppealsOf(communityId);
 		communityRepository.deleteWarningsOf(communityId);
@@ -230,11 +238,25 @@ public class CommunityService {
 	// Cùng quy tắc với requireVisibleCommunity nhưng chỉ tốn một truy vấn và không cần thực thể.
 	private CommunityDTO requireVisibleCommunityView(String name, User user) {
 		CommunityDTO community = communityRepository.findViewableByName(name, user.getId())
-				.orElseThrow(() -> new ApiException(ErrorCode.COMMUNITY_NOT_FOUND));
+				.orElseThrow(() -> notFoundOrFrozen(name, user));
 		if (!community.isPublic() && !community.membership().isMember()) {
 			throw new ApiException(ErrorCode.COMMUNITY_NOT_FOUND);
 		}
 		return community;
+	}
+
+	// Cộng đồng bị đóng băng báo lý do cho thành viên và cho mọi người nếu nó công khai (tên đã công khai, và thông báo cũ vẫn trỏ tới);
+	// cộng đồng riêng tư vẫn trả "không tồn tại" cho người ngoài.
+	private ApiException notFoundOrFrozen(String name, User user) {
+		Optional<Community> frozenCommunity = communityRepository.findByName(name).filter(found -> !found.isActive());
+		if (frozenCommunity.isPresent() && (frozenCommunity.get().isPublic()
+				|| findMembership(user, frozenCommunity.get()).filter(UserCommunity::isMember).isPresent())) {
+			String message = systemWarnRepository.latestActiveReasonOfCommunity(frozenCommunity.get().getId())
+					.map(reason -> ErrorCode.COMMUNITY_BANNED.getMessage() + " Reason: " + reason)
+					.orElse(ErrorCode.COMMUNITY_BANNED.getMessage());
+			return new ApiException(ErrorCode.COMMUNITY_BANNED, message);
+		}
+		return new ApiException(ErrorCode.COMMUNITY_NOT_FOUND);
 	}
 
 	private Community requireOwnedCommunity(String name, User user) {
