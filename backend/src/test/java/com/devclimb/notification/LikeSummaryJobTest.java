@@ -2,6 +2,8 @@ package com.devclimb.notification;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyLong;
+import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -34,6 +36,7 @@ class LikeSummaryJobTest {
 	@BeforeEach
 	void setUp() {
 		job = new LikeSummaryJob(notificationRepository, notificationPublisher, Clock.fixed(NOW, ZoneOffset.UTC));
+		lenient().when(notificationRepository.tryLockForScheduledJob(anyLong())).thenReturn(true);
 	}
 
 	@Test
@@ -71,6 +74,17 @@ class LikeSummaryJobTest {
 
 		job.sendSummaries();
 
+		verify(notificationPublisher, never()).publish(any());
+	}
+
+	// Hai phiên bản backend chạy chồng nhau khi phát hành: bên không giữ được khoá không được gửi gì.
+	@Test
+	void doesNothingWhenAnotherInstanceHoldsTheJobLock() {
+		when(notificationRepository.tryLockForScheduledJob(anyLong())).thenReturn(false);
+
+		job.sendSummaries();
+
+		verify(notificationRepository, never()).findPostsReadyForLikeSummary(any(), any());
 		verify(notificationPublisher, never()).publish(any());
 	}
 }

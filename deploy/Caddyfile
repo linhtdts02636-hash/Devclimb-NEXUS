@@ -1,0 +1,23 @@
+{
+	# Cloudflare terminates TLS; Caddy only sees plain HTTP from the tunnel.
+	auto_https off
+}
+
+:80 {
+	# Health probes are for the deploy tooling on the VM, never for the internet.
+	handle /actuator/* {
+		respond 404
+	}
+
+	# upstreams.caddy is rewritten by release.sh to move traffic between the blue and green backends.
+	handle /api/* {
+		import /etc/caddy/conf.d/upstreams.caddy
+	}
+
+	handle {
+		encode zstd gzip
+		root * /srv
+		try_files {path} /index.html
+		file_server
+	}
+}

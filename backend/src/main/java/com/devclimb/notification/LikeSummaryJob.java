@@ -20,6 +20,7 @@ public class LikeSummaryJob {
 	// Chỉ xét bài từ 7 đến 31 giờ tuổi: bài cũ hơn đã qua giờ cần báo, tránh bắn hàng loạt thông báo cho bài cũ
 	// ngay lần chạy đầu tiên sau khi triển khai.
 	private static final Duration PROCESSING_WINDOW = Duration.ofHours(24);
+	private static final long JOB_LOCK_KEY = 7_001L;
 
 	private final NotificationRepository notificationRepository;
 	private final NotificationPublisher notificationPublisher;
@@ -36,6 +37,9 @@ public class LikeSummaryJob {
 	@Transactional(readOnly = true)
 	public void sendSummaries() {
 		try {
+			if (!notificationRepository.tryLockForScheduledJob(JOB_LOCK_KEY)) {
+				return;
+			}
 			Instant olderThan = clock.instant().minus(SUMMARY_DELAY);
 			List<Object[]> rows = notificationRepository.findPostsReadyForLikeSummary(olderThan,
 					olderThan.minus(PROCESSING_WINDOW));
