@@ -198,7 +198,10 @@ function handleChildDelete(replyItem) {
 
         <div class="comment-thread__actions">
           <!-- Reaction cho comment gốc. -->
-          <CommentReaction :summary="comment.reaction" @react="(reactionType) => emit('react', { commentId: comment.id, reactionType })" />
+          <CommentReaction
+            :reaction="comment.reaction"
+            @toggle="(reactionType) => emit('react', { commentId: comment.id, reactionType })"
+          />
           <button type="button" class="comment-thread__action" @click="toggleReply">Reply</button>
           <template v-if="isOwner">
             <button type="button" class="comment-thread__action" @click="startEdit">Edit</button>
@@ -259,10 +262,14 @@ function handleChildDelete(replyItem) {
               @submit="(payload) => saveChildEdit(reply, payload)"
               @cancel="cancelChildEdit(reply)"
             />
-      <!-- Replies cấp 2 render phẳng (không lồng tiếp CommentThread). -->
+            <!-- Nội dung reply cấp 2; trước đây thiếu nên reply chỉ hiện tên và thời gian. -->
+            <p v-else class="comment-thread__content">{{ reply.content }}</p>
 
             <div class="comment-thread__actions">
-              <CommentReaction :summary="reply.reaction" @react="(reactionType) => emit('react', { commentId: reply.id, reactionType })" />
+              <CommentReaction
+                :reaction="reply.reaction"
+                @toggle="(reactionType) => emit('react', { commentId: reply.id, reactionType })"
+              />
               <button type="button" class="comment-thread__action" @click="toggleChildReply(reply.id)">Reply</button>
               <template v-if="isOwnerOf(reply)">
                 <button type="button" class="comment-thread__action" @click="startChildEdit(reply)">Edit</button>

@@ -75,7 +75,8 @@ public class CommentService {
 		requireMembership(author, community.getId());
 
 		String content = requireContent(request == null ? null : request.content());
-		validateMentions(author, community.getId(), content);
+		Mentions mentions = Mentions.parse(content);
+		validateMentions(author, community.getId(), mentions);
 
 		Post parent = rootPost;
 		Integer parentCommentId = null;
@@ -89,6 +90,9 @@ public class CommentService {
 		}
 
 		Post saved = postRepository.save(Post.comment(author, community, parent, content));
+		// Thông báo sau khi lưu để người nhận chỉ thấy sự kiện khi giao dịch thành công.
+		Post replyTarget = parentCommentId == null ? null : parent;
+		publishNewCommentNotifications(author, rootPost, community.getId(), replyTarget, mentions);
 		CommentDTO dto = new CommentDTO(saved.getId(), rootPost.getId(), parentCommentId, AuthorDTO.of(saved.getAuthor()),
 				saved.getContent(), saved.getCreatedAt(), saved.getUpdatedAt(), ReactionSummaryDTO.empty(), 0, replyTo);
 		return withAuthorRoles(List.of(dto), community.getId()).get(0);
@@ -155,13 +159,17 @@ public class CommentService {
 		}
 		requireMembership(user, community.getId());
 
+		Mentions previousMentions = Mentions.parse(comment.getContent());
 		String content = requireContent(request == null ? null : request.content());
-		validateMentions(user, community.getId(), content);
+		Mentions mentions = Mentions.parse(content);
+		validateMentions(user, community.getId(), mentions);
 
 		// Không đánh dấu chỉnh sửa nếu nội dung không đổi.
 		if (!content.equals(comment.getContent())) {
 			comment.updateCommentContent(content);
 			comment = postRepository.save(comment);
+			// Chỉ báo mention mới thêm khi sửa, tránh gửi lại thông báo cho người đã được nhắc trước đó.
+			publishMentionNotifications(user, rootPost, community.getId(), mentions, previousMentions);
 		}
 
 		CommentDTO dto = toCommentDTO(comment, rootPost.getId(), resolveReplyTo(comment, rootPost));
@@ -388,8 +396,7 @@ public class CommentService {
 	}
 
 	// Tái dùng rule mention của post cho comment trong cùng community.
-	private void validateMentions(User author, Integer communityId, String content) {
-		Mentions mentions = Mentions.parse(content);
+	private void validateMentions(User author, Integer communityId, Mentions mentions) {
 		if (mentions.isEmpty()) {
 			return;
 		}
@@ -407,6 +414,55 @@ public class CommentService {
 				throw new ApiException(ErrorCode.MENTION_TARGET_INVALID);
 			}
 		}
+	}
+
+	// Thông báo khi tạo comment/reply: người được mention và tác giả comment cha.
+	private void publishNewCommentNotifications(User author, Post rootPost, Integer communityId, Post replyTarget,
+			Mentions mentions) {
+		publishMentionNotifications(author, rootPost, communityId, mentions, null);
+		// @everyone đã phủ toàn bộ thành viên nên không cần báo riêng cho tác giả comment cha.
+		if (mentions.everyone() || replyTarget == null) {
+			return;
+		}
+		Integer parentAuthorId = replyTarget.getAuthor().getId();
+		boolean isOwnComment = parentAuthorId.equals(author.getId());
+		boolean alreadyMentioned = mentions.userIds().contains(parentAuthorId);
+		if (!isOwnComment && !alreadyMentioned) {
+			notificationPublisher.publish(NotificationEvent.toUsers(NotificationKind.COMMENT_REPLY,
+					author.getId(), List.of(parentAuthorId), communityId, rootPost.getId(), null));
+		}
+	}
+
+	// Phát thông báo mention; previousMentions = null nghĩa là comment mới nên mọi mention đều là mới.
+	private void publishMentionNotifications(User author, Post rootPost, Integer communityId, Mentions mentions,
+			Mentions previousMentions) {
+		if (mentions.everyone()) {
+			boolean alreadyPublished = previousMentions != null && previousMentions.everyone();
+			if (!alreadyPublished) {
+				notificationPublisher.publish(NotificationEvent.mention(NotificationKind.MENTION_EVERYONE,
+						author.getId(), List.of(), true, List.of(), List.of(), communityId, rootPost.getId()));
+			}
+			return;
+		}
+
+		List<Integer> previousUserIds = previousMentions == null ? List.of() : previousMentions.userIdList();
+		List<Integer> newUserIds = idsAddedIn(mentions.userIdList(), previousUserIds);
+		if (!newUserIds.isEmpty()) {
+			notificationPublisher.publish(NotificationEvent.mention(NotificationKind.COMMENT_MENTION,
+					author.getId(), newUserIds, false, List.of(), List.of(), communityId, rootPost.getId()));
+		}
+
+		List<Integer> previousRoleIds = previousMentions == null ? List.of() : previousMentions.roleIdList();
+		List<Integer> newRoleIds = idsAddedIn(mentions.roleIdList(), previousRoleIds);
+		if (!newRoleIds.isEmpty()) {
+			notificationPublisher.publish(NotificationEvent.mention(NotificationKind.MENTION_ROLE, author.getId(),
+					List.of(), false, newRoleIds, mentions.userIdList(), communityId, rootPost.getId()));
+		}
+	}
+
+	// Giữ thứ tự xuất hiện trong nội dung và loại bỏ id đã được thông báo trước đó.
+	private static List<Integer> idsAddedIn(List<Integer> ids, List<Integer> previousIds) {
+		return ids.stream().filter(id -> !previousIds.contains(id)).toList();
 	}
 
 	private int normalizeLimit(Integer limit) {

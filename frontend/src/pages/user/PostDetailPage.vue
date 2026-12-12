@@ -191,7 +191,10 @@ async function handleLoadMoreReplies({ commentId }) {
 
   try {
     const current = findCommentById(comments.value, commentId)
-    const after = current?.replies?.length ? current.replies[current.replies.length - 1].id : null
+    // Ưu tiên cursor server trả về. Nếu reply mới được chèn vào cuối mảng, id cuối mảng
+    // không còn là mốc phân trang nên chỉ dùng làm fallback khi cursor null.
+    const fallbackAfterId = current?.replies?.length ? current.replies[current.replies.length - 1].id : null
+    const after = current?.nextRepliesCursor ?? (current?.repliesLoaded ? fallbackAfterId : null)
     const page = await getCommentReplies(commentId, { after, limit: 4 })
     const newReplies = normalizeCommentList(page?.items)
     comments.value = updateCommentTree(comments.value, commentId, (comment) => {
@@ -300,7 +303,7 @@ function focusCommentComposer() {
 }
 
 watch(
-  () => route.params.id,
+  () => route.params.postId,
   () => {
     comments.value = []
     commentsNextCursor.value = null
@@ -308,7 +311,8 @@ watch(
     postError.value = ""
     commentsError.value = ""
     commentDraft.value = ""
-    loadPost()
+    // Route đổi bài phải tải lại cả post lẫn comment; trước đây chỉ loadPost nên danh sách comment luôn trống.
+    reloadPageData()
   },
   { immediate: true },
 )

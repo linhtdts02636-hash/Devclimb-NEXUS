@@ -1,6 +1,7 @@
 package com.devclimb.reaction;
 
 import static com.devclimb.support.TestData.assertErrorCode;
+import static com.devclimb.support.TestData.community;
 import static com.devclimb.support.TestData.firebaseUser;
 import static com.devclimb.support.TestData.user;
 import static org.assertj.core.api.Assertions.assertThat;
@@ -72,6 +73,8 @@ class ReactionServiceTest {
 		when(authenticationService.findCurrentUser(any())).thenReturn(viewer);
 		Post rootPost = mock(Post.class);
 		when(rootPost.getParent()).thenReturn(null);
+		// Bài gốc hợp lệ phải thuộc một cộng đồng; mock phải trả community để qua bước kiểm tra.
+		when(rootPost.getCommunity()).thenReturn(community(1, "algorithms", true, 3));
 		when(postRepository.findById(10)).thenReturn(Optional.of(rootPost));
 
 		when(reactionRepository.countByPostIds(List.of(10)))
@@ -93,6 +96,18 @@ class ReactionServiceTest {
 		ReactionSummaryDTO removed = reactionService.removeReaction(firebaseUser(), 10);
 		verify(reactionRepository).deleteByPostAndUser(10, 5);
 		assertThat(removed.myReaction()).isNull();
+	}
+
+	@Test
+	void setReaction_rejectsRootPostWithoutCommunity() {
+		when(authenticationService.findCurrentUser(any())).thenReturn(viewer);
+		Post rootPost = mock(Post.class);
+		when(rootPost.getParent()).thenReturn(null);
+		when(postRepository.findById(10)).thenReturn(Optional.of(rootPost));
+
+		assertErrorCode(
+				() -> reactionService.setReaction(firebaseUser(), 10, new SetReactionRequest(ReactionType.LIKE)),
+				ErrorCode.POST_NOT_FOUND);
 	}
 
 	@Test
