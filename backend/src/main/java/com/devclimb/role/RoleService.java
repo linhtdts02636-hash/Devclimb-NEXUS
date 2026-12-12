@@ -10,6 +10,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Function;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
@@ -46,6 +47,10 @@ public class RoleService {
 			})
 			.thenComparing(Comparator.comparingInt((Role role) -> role.getPermissions().size()).reversed())
 			.thenComparing(role -> role.getName().toLowerCase(Locale.ROOT));
+
+	// Owner và Member là dữ liệu cố định, không ai sửa được qua API (chỉ vai trò tuỳ chỉnh mới sửa được),
+	// nên giữ trong bộ nhớ để mỗi lần xem danh sách vai trò bớt 4 truy vấn tới DB ở xa.
+	private final Map<String, Role> systemRoleCache = new ConcurrentHashMap<>();
 
 	private final RoleRepository roleRepository;
 	private final UserCommunityRoleRepository userCommunityRoleRepository;
@@ -275,8 +280,17 @@ public class RoleService {
 	}
 
 	private Role findSystemRole(String roleName) {
-		return roleRepository.findByNameIgnoreCase(roleName).orElseThrow(() -> new IllegalStateException(
+		String cacheKey = roleName.toLowerCase(Locale.ROOT);
+		Role cached = systemRoleCache.get(cacheKey);
+		if (cached != null) {
+			return cached;
+		}
+		Role loaded = roleRepository.findByNameIgnoreCase(roleName).orElseThrow(() -> new IllegalStateException(
 				"System role '" + roleName + "' is missing. Run DOCS/migrations/community-roles.sql."));
+		// Quyền của vai trò nạp EAGER nên đã có sẵn khi entity tách khỏi phiên.
+		loaded.getPermissions().size();
+		systemRoleCache.put(cacheKey, loaded);
+		return loaded;
 	}
 
 	private Integer findOwnerUserId(Integer communityId) {

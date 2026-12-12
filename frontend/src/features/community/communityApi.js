@@ -65,9 +65,19 @@ export async function leaveCommunity(name) {
   await apiClient.delete(`${communityPath(name)}/members/me`)
 }
 
-export async function fetchRoles(name) {
-  const response = await apiClient.get(`${communityPath(name)}/roles`)
-  return response.data
+// Trang cộng đồng có nhiều thành phần cùng cần danh sách vai trò. Máy chủ mất khoảng 2 giây cho mỗi lần gọi,
+// nên các lần gọi trùng nhau đang chạy dở dùng chung một yêu cầu. Xong là xoá, lần sau luôn lấy dữ liệu mới.
+const rolesRequestsInFlight = new Map()
+
+export function fetchRoles(name) {
+  const pending = rolesRequestsInFlight.get(name)
+  if (pending) return pending
+  const request = apiClient
+    .get(`${communityPath(name)}/roles`)
+    .then((response) => response.data)
+    .finally(() => rolesRequestsInFlight.delete(name))
+  rolesRequestsInFlight.set(name, request)
+  return request
 }
 
 export async function createRole(name, role) {
