@@ -1,0 +1,375 @@
+<!DOCTYPE html>
+
+<html class="dark" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Profile &amp; Account Settings — DevClimb Nexus</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500;600&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "background": "#131312",
+            "inverse-surface": "#e5e2e0",
+            "primary-fixed": "#dbe1ff",
+            "surface-container-high": "#2a2a29",
+            "surface-tint": "#b4c5ff",
+            "outline-variant": "#434653",
+            "surface-dim": "#131312",
+            "tertiary-fixed-dim": "#5ade97",
+            "on-error": "#690005",
+            "on-primary-fixed": "#00174c",
+            "primary-fixed-dim": "#b4c5ff",
+            "surface": "#131312",
+            "surface-bright": "#3a3938",
+            "on-secondary-fixed": "#1c1c1a",
+            "surface-container-lowest": "#0e0e0d",
+            "secondary-fixed-dim": "#c8c6c3",
+            "surface-variant": "#353533",
+            "on-tertiary-fixed-variant": "#00522f",
+            "on-surface-variant": "#c4c6d5",
+            "surface-container-highest": "#353533",
+            "tertiary-container": "#17ae6c",
+            "on-error-container": "#ffdad6",
+            "on-surface": "#e5e2e0",
+            "on-background": "#e5e2e0",
+            "error-container": "#93000a",
+            "secondary": "#c8c6c3",
+            "error": "#ffb4ab",
+            "secondary-container": "#474744",
+            "on-secondary": "#31302e",
+            "outline": "#8e909e",
+            "secondary-fixed": "#e5e2de",
+            "on-tertiary-fixed": "#002110",
+            "primary-container": "#6f93ff",
+            "tertiary": "#5ade97",
+            "primary": "#b4c5ff",
+            "tertiary-fixed": "#78fbb1",
+            "on-primary-fixed-variant": "#063ea7",
+            "on-tertiary": "#00391f",
+            "surface-container-low": "#1c1c1a",
+            "inverse-on-surface": "#31302f",
+            "on-primary-container": "#002979",
+            "on-secondary-container": "#b7b5b1",
+            "on-tertiary-container": "#00391f",
+            "on-secondary-fixed-variant": "#474744",
+            "on-primary": "#002979",
+            "surface-container": "#20201e",
+            "inverse-primary": "#2f57c0"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          "spacing": {
+            "space-sm": "8px",
+            "margin": "16px",
+            "space-lg": "16px",
+            "space-md": "12px",
+            "space-xs": "4px",
+            "margin-desktop": "32px",
+            "gutter": "16px",
+            "gutter-desktop": "20px",
+            "space-xl": "24px"
+          },
+          "fontFamily": {
+            "body-md": ["Inter"],
+            "body-sm": ["Inter"],
+            "display": ["Inter"],
+            "mono-data": ["JetBrains Mono"],
+            "mono-label": ["JetBrains Mono"],
+            "mono-lg": ["JetBrains Mono"],
+            "headline-sm": ["Inter"],
+            "headline-lg": ["Inter"],
+            "body-lg": ["Inter"],
+            "mono-md": ["JetBrains Mono"]
+          },
+          "fontSize": {
+            "body-md": ["13px", { "lineHeight": "19px", "letterSpacing": "-0.005em", "fontWeight": "400" }],
+            "body-sm": ["12px", { "lineHeight": "17px", "letterSpacing": "0em", "fontWeight": "400" }],
+            "display": ["32px", { "lineHeight": "38px", "letterSpacing": "-0.03em", "fontWeight": "600" }],
+            "mono-data": ["13px", { "lineHeight": "18px", "letterSpacing": "-0.01em", "fontWeight": "500" }],
+            "mono-label": ["11px", { "lineHeight": "14px", "letterSpacing": "0.06em", "fontWeight": "500" }],
+            "mono-lg": ["14px", { "lineHeight": "20px", "letterSpacing": "-0.01em", "fontWeight": "400" }],
+            "headline-sm": ["18px", { "lineHeight": "24px", "letterSpacing": "-0.015em", "fontWeight": "600" }],
+            "headline-lg": ["24px", { "lineHeight": "30px", "letterSpacing": "-0.02em", "fontWeight": "600" }],
+            "body-lg": ["15px", { "lineHeight": "22px", "letterSpacing": "-0.01em", "fontWeight": "400" }],
+            "mono-md": ["12px", { "lineHeight": "16px", "letterSpacing": "0em", "fontWeight": "400" }]
+          }
+        }
+      }
+    }
+  </script>
+<style>
+    .node-grid-bg {
+      background-image:
+        radial-gradient(rgba(180, 197, 255, 0.16) 1px, transparent 1px),
+        linear-gradient(to right, rgba(67, 70, 83, 0.18) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(67, 70, 83, 0.18) 1px, transparent 1px);
+      background-size: 24px 24px, 24px 24px, 24px 24px;
+      background-position: -1px -1px, 0 0, 0 0;
+    }
+  </style>
+</head>
+<body class="bg-background text-on-background font-body-md text-body-md antialiased min-h-screen">
+<!-- TopNavBar (Shared Component) -->
+<header class="sticky top-0 z-40 w-full bg-surface dark:bg-surface border-b border-outline-variant dark:border-outline-variant">
+<div class="flex justify-between items-center w-full max-w-7xl mx-auto px-8 h-14">
+<div class="flex items-center gap-8">
+<a class="font-headline-sm text-headline-sm text-on-surface dark:text-on-surface tracking-tight flex items-center gap-2" href="#">
+<span class="w-2 h-2 rounded-full bg-primary-container"></span>
+<span>DevClimb Nexus</span>
+</a>
+<nav aria-label="Main navigation" class="hidden md:flex items-center gap-6">
+<a class="text-on-surface-variant dark:text-on-surface-variant hover:text-on-surface dark:hover:text-on-surface hover:bg-surface-container-high dark:hover:bg-surface-container-high px-2 py-1 rounded transition-colors duration-150 font-body-md text-body-md" href="#">Arena</a>
+<a class="text-on-surface-variant dark:text-on-surface-variant hover:text-on-surface dark:hover:text-on-surface hover:bg-surface-container-high dark:hover:bg-surface-container-high px-2 py-1 rounded transition-colors duration-150 font-body-md text-body-md" href="#">Problems</a>
+<a class="text-on-surface-variant dark:text-on-surface-variant hover:text-on-surface dark:hover:text-on-surface hover:bg-surface-container-high dark:hover:bg-surface-container-high px-2 py-1 rounded transition-colors duration-150 font-body-md text-body-md" href="#">Contests</a>
+<a class="text-on-surface-variant dark:text-on-surface-variant hover:text-on-surface dark:hover:text-on-surface hover:bg-surface-container-high dark:hover:bg-surface-container-high px-2 py-1 rounded transition-colors duration-150 font-body-md text-body-md" href="#">Leaderboard</a>
+<a class="text-on-surface-variant dark:text-on-surface-variant hover:text-on-surface dark:hover:text-on-surface hover:bg-surface-container-high dark:hover:bg-surface-container-high px-2 py-1 rounded transition-colors duration-150 font-body-md text-body-md" href="#">Community</a>
+</nav>
+</div>
+<div class="flex items-center gap-3">
+<div class="hidden sm:flex items-center relative">
+<span class="material-symbols-outlined text-on-surface-variant text-[16px] absolute left-2.5 pointer-events-none">search</span>
+<input class="h-8 w-52 pl-8 pr-3 bg-surface-container-low border border-outline-variant rounded-lg font-body-sm text-body-sm text-on-surface placeholder:text-outline focus:outline-none focus:border-primary-container focus:ring-0 transition-colors duration-150" placeholder="Search problems, users..." type="text"/>
+</div>
+<button aria-label="Toggle theme" class="h-8 w-8 flex items-center justify-center rounded-lg text-on-surface-variant dark:text-on-surface-variant hover:text-on-surface dark:hover:text-on-surface hover:bg-surface-container-high dark:hover:bg-surface-container-high transition-colors duration-150" type="button">
+<span class="material-symbols-outlined text-[18px]">dark_mode</span>
+</button>
+<button aria-label="User profile avatar" class="h-8 px-2.5 flex items-center gap-2 rounded-lg bg-surface-container border border-outline-variant hover:bg-surface-container-high transition-colors duration-150" type="button">
+<span class="w-5 h-5 rounded bg-primary-container/20 border border-primary-container/40 flex items-center justify-center font-mono-label text-mono-label text-primary">AT</span>
+<span class="font-mono-md text-mono-md text-on-surface hidden lg:inline">usr_904x · Div 1 · 2,410</span>
+</button>
+</div>
+</div>
+</header>
+<!-- Main Centered Container -->
+<main class="max-w-[960px] mx-auto px-6 py-8">
+<!-- Page Header -->
+<div class="flex flex-col sm:flex-row sm:items-end justify-between gap-3 mb-6">
+<div>
+<div class="font-mono-label text-mono-label text-outline mb-1.5">SETTINGS / @USR_904X</div>
+<h1 class="font-headline-lg text-headline-lg text-on-surface">Profile &amp; Account Settings</h1>
+</div>
+<div class="font-mono-label text-mono-label text-outline bg-surface-container-low border border-outline-variant px-2.5 py-1 rounded">
+        [ SAMPLE DATA FOR ILLUSTRATION ]
+      </div>
+</div>
+<!-- 40px Hairline Tab Bar -->
+<div aria-label="Settings sections" class="h-10 border-b border-outline-variant/50 flex items-center gap-6 mb-6 overflow-x-auto" role="tablist">
+<button class="tab-btn h-10 flex items-center font-body-md text-body-md font-medium text-on-surface border-b-2 border-primary-container whitespace-nowrap transition-colors duration-150" data-tab="profile" type="button">
+        Profile
+      </button>
+<button class="tab-btn h-10 flex items-center font-body-md text-body-md text-on-surface-variant hover:text-on-surface border-b-2 border-transparent whitespace-nowrap transition-colors duration-150" data-tab="security" type="button">
+        Account &amp; Security
+      </button>
+<button class="tab-btn h-10 flex items-center font-body-md text-body-md text-on-surface-variant hover:text-on-surface border-b-2 border-transparent whitespace-nowrap transition-colors duration-150" data-tab="status" type="button">
+        Account Status
+      </button>
+<button class="tab-btn h-10 flex items-center font-body-md text-body-md text-on-surface-variant hover:text-on-surface border-b-2 border-transparent whitespace-nowrap transition-colors duration-150" data-tab="danger" type="button">
+        Danger Zone
+      </button>
+</div>
+<div class="space-y-6">
+<!-- 1. Profile Section -->
+<section class="bg-surface-container-low border border-outline-variant rounded-xl overflow-hidden" id="section-profile">
+<div class="h-11 px-5 border-b border-outline-variant/60 flex items-center justify-between">
+<h2 class="font-headline-sm text-headline-sm text-on-surface">Public Profile</h2>
+<span class="font-mono-label text-mono-label text-outline">ID: USR_904X</span>
+</div>
+<div class="p-5 space-y-6">
+<!-- Banner & Avatar Editor -->
+<div>
+<div class="relative h-[140px] w-full rounded-lg bg-surface-container-lowest border border-outline-variant node-grid-bg overflow-hidden flex items-start justify-end p-3 gap-2">
+<button class="h-8 px-3 rounded-lg bg-surface-container border border-outline-variant hover:bg-surface-container-high font-body-md text-body-md font-medium text-on-surface transition-colors duration-150" type="button">
+                Change Banner
+              </button>
+<button class="h-8 px-3 rounded-lg bg-surface-container-lowest/80 hover:bg-surface-container-high font-body-md text-body-md text-on-surface-variant hover:text-on-surface transition-colors duration-150" type="button">
+                Remove
+              </button>
+</div>
+<div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4 -mt-10 px-4">
+<div class="flex items-end gap-4">
+<div class="w-20 h-20 rounded-xl bg-surface-container border-2 border-surface-container-low outline outline-1 outline-outline-variant flex items-center justify-center font-mono-lg text-mono-lg font-semibold text-primary shrink-0">
+                  AT_904
+                </div>
+<div class="pb-1">
+<div class="flex items-center gap-2.5">
+<button class="h-8 px-3 rounded-lg bg-surface-container border border-outline-variant hover:bg-surface-container-high font-body-md text-body-md font-medium text-on-surface transition-colors duration-150" type="button">
+                      Upload Avatar
+                    </button>
+</div>
+<p class="font-body-sm text-body-sm text-outline mt-1.5">PNG, JPG up to 2MB</p>
+</div>
+</div>
+</div>
+</div>
+<!-- Form Fields -->
+<form class="space-y-4 pt-2" onsubmit="event.preventDefault();">
+<div>
+<label class="block font-mono-label text-mono-label text-on-surface-variant mb-1.5" for="display-name">DISPLAY NAME</label>
+<input class="w-full max-w-md h-9 px-3 bg-surface-container-lowest border border-outline-variant rounded-lg font-body-md text-body-md text-on-surface focus:outline-none focus:border-primary-container focus:ring-0 transition-colors duration-150" id="display-name" type="text" value="Alex Thorne"/>
+</div>
+<div>
+<div class="flex items-center justify-between max-w-[64ch] mb-1.5">
+<label class="font-mono-label text-mono-label text-on-surface-variant" for="bio-input">BIO</label>
+<span class="font-mono-label text-mono-label text-outline" id="bio-counter">112 / 160</span>
+</div>
+<textarea class="w-full max-w-[64ch] p-3 bg-surface-container-lowest border border-outline-variant rounded-lg font-body-md text-body-md text-on-surface focus:outline-none focus:border-primary-container focus:ring-0 transition-colors duration-150 resize-none" id="bio-input" maxlength="160" rows="3">Systems engineer focused on distributed consensus, low-latency C++ engines, and competitive graph algorithms.</textarea>
+</div>
+<div class="pt-2">
+<button class="h-8 px-4 rounded-lg bg-primary-container text-on-primary-container font-body-md text-body-md font-medium hover:opacity-90 transition-opacity duration-150" type="submit">
+                Save Profile
+              </button>
+</div>
+</form>
+</div>
+</section>
+<!-- 2. Account & Security Section -->
+<section class="bg-surface-container-low border border-outline-variant rounded-xl overflow-hidden" id="section-security">
+<div class="h-11 px-5 border-b border-outline-variant/60 flex items-center justify-between">
+<h2 class="font-headline-sm text-headline-sm text-on-surface">Account &amp; Security</h2>
+<span class="font-mono-label text-mono-label text-outline">AUTH_POLICY: STRICT</span>
+</div>
+<div class="divide-y divide-outline-variant/50">
+<!-- Email Address Row -->
+<div class="p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+<div>
+<div class="font-mono-label text-mono-label text-on-surface-variant mb-1">EMAIL ADDRESS</div>
+<div class="flex items-center gap-2.5 flex-wrap">
+<span class="font-mono-data text-mono-data text-on-surface">alex.thorne@devclimb.io</span>
+<span class="h-5 px-2 rounded-full bg-tertiary/10 border border-tertiary/25 text-tertiary font-mono-label text-mono-label inline-flex items-center">
+                  VERIFIED
+                </span>
+</div>
+</div>
+<button class="h-8 px-3 rounded-lg bg-surface-container border border-outline-variant hover:bg-surface-container-high font-body-md text-body-md font-medium text-on-surface transition-colors duration-150 self-start sm:self-auto" type="button">
+              Change Email
+            </button>
+</div>
+<!-- Password Row -->
+<div class="p-5">
+<div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+<div>
+<div class="font-mono-label text-mono-label text-on-surface-variant mb-1">PASSWORD</div>
+<div class="font-mono-data text-mono-data text-on-surface-variant">••••••••••••••••••••</div>
+</div>
+<button class="h-8 px-3 rounded-lg bg-surface-container border border-outline-variant hover:bg-surface-container-high font-body-md text-body-md font-medium text-on-surface transition-colors duration-150 self-start sm:self-auto" id="toggle-password-btn" type="button">
+                Change Password
+              </button>
+</div>
+<form class="mt-5 pt-5 border-t border-outline-variant/50 space-y-4 max-w-md" id="password-form" onsubmit="event.preventDefault();">
+<div>
+<label class="block font-mono-label text-mono-label text-on-surface-variant mb-1.5" for="current-password">CURRENT PASSWORD</label>
+<input class="w-full h-9 px-3 bg-surface-container-lowest border border-outline-variant rounded-lg font-body-md text-body-md text-on-surface placeholder:text-outline focus:outline-none focus:border-primary-container focus:ring-0 transition-colors duration-150" id="current-password" placeholder="Enter current password" type="password"/>
+</div>
+<div>
+<label class="block font-mono-label text-mono-label text-on-surface-variant mb-1.5" for="new-password">NEW PASSWORD</label>
+<input class="w-full h-9 px-3 bg-surface-container-lowest border border-outline-variant rounded-lg font-body-md text-body-md text-on-surface placeholder:text-outline focus:outline-none focus:border-primary-container focus:ring-0 transition-colors duration-150" id="new-password" placeholder="Minimum 12 characters" type="password"/>
+</div>
+<div>
+<label class="block font-mono-label text-mono-label text-on-surface-variant mb-1.5" for="confirm-password">CONFIRM NEW PASSWORD</label>
+<input class="w-full h-9 px-3 bg-surface-container-lowest border border-outline-variant rounded-lg font-body-md text-body-md text-on-surface placeholder:text-outline focus:outline-none focus:border-primary-container focus:ring-0 transition-colors duration-150" id="confirm-password" placeholder="Re-enter new password" type="password"/>
+</div>
+<div class="pt-1">
+<button class="h-8 px-4 rounded-lg bg-primary-container text-on-primary-container font-body-md text-body-md font-medium hover:opacity-90 transition-opacity duration-150" type="submit">
+                  Update Password
+                </button>
+</div>
+</form>
+</div>
+</div>
+</section>
+<!-- 3. Account Status & Warnings Section -->
+<section class="bg-surface-container-low border border-outline-variant rounded-xl overflow-hidden" id="section-status">
+<div class="h-11 px-5 border-b border-outline-variant/60 flex items-center justify-between">
+<h2 class="font-headline-sm text-headline-sm text-on-surface">Account Status &amp; Warnings</h2>
+<span class="h-5 px-2.5 rounded-full bg-tertiary/10 border border-tertiary/25 text-tertiary font-mono-label text-mono-label inline-flex items-center">
+            GOOD STANDING
+          </span>
+</div>
+<div class="p-5 border-b border-outline-variant/50 grid grid-cols-2 sm:grid-cols-3 gap-4">
+<div class="p-3 rounded-lg bg-surface-container-lowest border border-outline-variant/60">
+<div class="font-mono-label text-mono-label text-outline mb-1">ACTIVE WARNINGS</div>
+<div class="font-mono-data text-mono-data text-on-surface">0 Active Warnings</div>
+</div>
+<div class="p-3 rounded-lg bg-surface-container-lowest border border-outline-variant/60">
+<div class="font-mono-label text-mono-label text-outline mb-1">CONTEST STRIKES</div>
+<div class="font-mono-data text-mono-data text-on-surface">0 Strikes</div>
+</div>
+</div>
+<div class="px-5 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+<p class="font-body-md text-body-md text-on-surface-variant">No active warnings or moderation notices on this account.</p>
+<span class="font-mono-label text-mono-label text-outline shrink-0">Last checked: 2025-05-12 14:02 UTC</span>
+</div>
+</section>
+<!-- 4. Danger Zone Section -->
+<section class="bg-surface-container-low border border-error/40 rounded-xl overflow-hidden" id="section-danger">
+<div class="h-11 px-5 border-b border-error/25 flex items-center justify-between">
+<h2 class="font-headline-sm text-headline-sm text-error">Danger Zone</h2>
+<span class="font-mono-label text-mono-label text-error/80">IRREVERSIBLE</span>
+</div>
+<div class="p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+<div class="max-w-xl">
+<h3 class="font-body-md text-body-md font-medium text-on-surface mb-1">Delete Account</h3>
+<p class="font-body-sm text-body-sm text-on-surface-variant">
+              Permanently delete your DevClimb Nexus profile, submission history, and contest ratings. This action cannot be undone.
+            </p>
+</div>
+<button class="h-8 px-4 rounded-lg bg-transparent border border-error/50 text-error hover:bg-error/10 font-body-md text-body-md font-medium transition-colors duration-150 shrink-0 self-start sm:self-auto" type="button">
+            Delete Account
+          </button>
+</div>
+</section>
+</div>
+</main>
+<script>
+    // Live Bio Character Counter
+    const bioInput = document.getElementById('bio-input');
+    const bioCounter = document.getElementById('bio-counter');
+    if (bioInput && bioCounter) {
+      const updateCounter = () => {
+        bioCounter.textContent = `${bioInput.value.length} / 160`;
+      };
+      updateCounter();
+      bioInput.addEventListener('input', updateCounter);
+    }
+
+    // Tab Navigation Highlight & Smooth Scroll
+    const tabButtons = document.querySelectorAll('.tab-btn');
+    tabButtons.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        tabButtons.forEach((b) => {
+          b.classList.remove('text-on-surface', 'font-medium', 'border-primary-container');
+          b.classList.add('text-on-surface-variant', 'border-transparent');
+        });
+        btn.classList.remove('text-on-surface-variant', 'border-transparent');
+        btn.classList.add('text-on-surface', 'font-medium', 'border-primary-container');
+
+        const targetId = `section-${btn.getAttribute('data-tab')}`;
+        const targetEl = document.getElementById(targetId);
+        if (targetEl) {
+          targetEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+      });
+    });
+
+    // Toggle Password Form
+    const togglePwdBtn = document.getElementById('toggle-password-btn');
+    const pwdForm = document.getElementById('password-form');
+    if (togglePwdBtn && pwdForm) {
+      togglePwdBtn.addEventListener('click', () => {
+        pwdForm.classList.toggle('hidden');
+      });
+    }
+  </script>
+</body></html>

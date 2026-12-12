@@ -83,6 +83,9 @@ public enum ErrorCode {
 	MENTION_NOT_ALLOWED(HttpStatus.FORBIDDEN, "You do not have permission to mention everyone or a role in this community."),
 	MENTION_TARGET_INVALID(HttpStatus.BAD_REQUEST, "You can only mention people who are members of this community."),
 	MENTION_NOT_SUPPORTED(HttpStatus.BAD_REQUEST, "Mentions are not available here."),
+	EMAIL_IN_USE(HttpStatus.CONFLICT, "This email address is already used by another account."),
+	CANNOT_DEACTIVATE_COMMUNITY_OWNER(HttpStatus.CONFLICT,
+			"Transfer or delete the communities you own before deactivating your account."),
 	INTERNAL_ERROR(HttpStatus.INTERNAL_SERVER_ERROR, "Something went wrong on our side. Try again in a moment.");
 
 	private final HttpStatus httpStatus;
