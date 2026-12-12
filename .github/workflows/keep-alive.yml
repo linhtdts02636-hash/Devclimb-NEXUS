@@ -1,0 +1,47 @@
+name: keep-alive
+
+# VM Daytona có đồng hồ 24 giờ rồi tự tạm dừng. Mỗi 6 giờ workflow này dời đồng hồ đi 24 giờ,
+# bật lại VM nếu đã dừng, rồi kiểm tra web còn sống. Nếu web chết thì job đỏ để GitHub báo mail.
+on:
+  schedule:
+    - cron: "17 */6 * * *"
+  workflow_dispatch:
+
+concurrency:
+  group: keep-alive
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  keep-alive:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Install Daytona CLI
+        run: |
+          curl -fsSL -o daytona https://github.com/daytona/clients/releases/download/v2.11.0/daytona-linux-amd64
+          sudo install -m 755 daytona /usr/local/bin/daytona
+      - name: Extend VM lifetime and make sure the stack is up
+        env:
+          DAYTONA_API_KEY: ${{ secrets.DAYTONA_API_KEY }}
+          SANDBOX_ID: ${{ secrets.DAYTONA_SANDBOX_ID }}
+        run: |
+          daytona sandbox get "$SANDBOX_ID" > /dev/null
+          # Lệnh start trả lỗi 409 khi VM đang chạy sẵn, nên bỏ qua lỗi này.
+          daytona sandbox start "$SANDBOX_ID" || true
+          daytona sandbox wait "$SANDBOX_ID" --for running
+          daytona sandbox update "$SANDBOX_ID" --lifecycle-timeout 24h --on-lifecycle-timeout pause
+          # vm-start.sh chỉ bật dockerd và các container của màu đang chạy nếu chúng chưa chạy, nên chạy lại an toàn.
+          daytona sandbox exec "$SANDBOX_ID" --timeout 10m -- bash /opt/devclimb/vm-start.sh
+      - name: Check the public site
+        run: |
+          # Chờ tunnel kết nối lại sau khi VM vừa được bật.
+          for attempt in $(seq 1 30); do
+            code=$(curl -s -o /dev/null -m 15 -w '%{http_code}' https://nexus.devclimb.online/ || true)
+            [ "$code" = "200" ] && { echo "web 200 sau $attempt lần thử"; exit 0; }
+            sleep 10
+          done
+          echo "web không trả 200 (lần cuối: $code)"
+          exit 1
