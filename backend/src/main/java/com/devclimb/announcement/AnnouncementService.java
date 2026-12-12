@@ -1,0 +1,222 @@
+package com.devclimb.announcement;
+
+import java.time.Duration;
+import java.time.Instant;
+import java.util.List;
+import java.util.Objects;
+import java.util.regex.Pattern;
+
+import org.springframework.data.domain.PageRequest;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import com.devclimb.auth.AuthenticationService;
+import com.devclimb.common.exception.ApiException;
+import com.devclimb.common.exception.ErrorCode;
+import com.devclimb.common.security.AuthenticatedFirebaseUser;
+import com.devclimb.post.AuthorDTO;
+import com.devclimb.user.User;
+
+import jakarta.persistence.EntityManager;
+import jakarta.persistence.Query;
+
+@Service
+public class AnnouncementService {
+
+	// Thông báo chỉ nằm trên ribbon 7 ngày kể từ lần tạo/sửa gần nhất.
+	private static final Duration RIBBON_WINDOW = Duration.ofDays(7);
+	private static final int MAXIMUM_PINNED = 5;
+	private static final int MAXIMUM_TITLE_LENGTH = 255;
+	private static final int SUMMARY_LENGTH = 200;
+	private static final int DEFAULT_PAGE_SIZE = 20;
+	private static final int MAXIMUM_PAGE_SIZE = 50;
+	// Khóa tư vấn dùng chung cho mọi giao dịch ghim/bỏ ghim để tránh vượt giới hạn 5 khi nhiều admin thao tác cùng lúc.
+	private static final long PIN_LOCK_KEY = 7_312_026_121_212L;
+	private static final Pattern REPEATED_WHITESPACE = Pattern.compile("\\s+");
+
+	private final AnnouncementRepository announcementRepository;
+	private final AuthenticationService authenticationService;
+	private final EntityManager entityManager;
+
+	public AnnouncementService(AnnouncementRepository announcementRepository,
+			AuthenticationService authenticationService, EntityManager entityManager) {
+		this.announcementRepository = announcementRepository;
+		this.authenticationService = authenticationService;
+		this.entityManager = entityManager;
+	}
+
+	@Transactional(readOnly = true)
+	public AnnouncementPageDTO list(Integer page, Integer size) {
+		int requestedPage = page == null ? 0 : page;
+		int requestedSize = size == null ? DEFAULT_PAGE_SIZE : size;
+		if (requestedPage < 0 || requestedSize < 1 || requestedSize > MAXIMUM_PAGE_SIZE) {
+			throw new ApiException(ErrorCode.INVALID_REQUEST);
+		}
+
+		List<AnnouncementSummaryDTO> items = announcementRepository
+				.findPage(PageRequest.of(requestedPage, requestedSize)).stream()
+				.map(this::toSummary)
+				.toList();
+		long total = announcementRepository.count();
+		long pinnedCount = announcementRepository.countByPinnedTrue();
+		boolean hasMore = (long) (requestedPage + 1) * requestedSize < total;
+		return new AnnouncementPageDTO(items, requestedPage, requestedSize, total, hasMore, pinnedCount);
+	}
+
+	@Transactional(readOnly = true)
+	public AnnouncementDTO get(Integer announcementId) {
+		return toDTO(findAnnouncement(announcementId));
+	}
+
+	@Transactional(readOnly = true)
+	public List<AnnouncementRibbonDTO> ribbon() {
+		Instant cutoff = Instant.now().minus(RIBBON_WINDOW);
+		return announcementRepository.findRibbon(cutoff).stream()
+				.map(announcement -> new AnnouncementRibbonDTO(announcement.getId(), announcement.getTitle(),
+						announcement.getType(), announcement.effectiveAt()))
+				.toList();
+	}
+
+	@Transactional
+	public AnnouncementDTO create(AuthenticatedFirebaseUser firebaseUser, CreateAnnouncementRequest request) {
+		User author = requirePlatformAdmin(firebaseUser);
+		Announcement announcement = new Announcement(author, validateTitle(request.title()),
+				validateContent(request.content()), validateType(request.type()));
+		return toDTO(announcementRepository.save(announcement));
+	}
+
+	@Transactional
+	public AnnouncementDTO update(AuthenticatedFirebaseUser firebaseUser, Integer announcementId,
+			UpdateAnnouncementRequest request) {
+		requirePlatformAdmin(firebaseUser);
+		Announcement announcement = findAnnouncement(announcementId);
+		String title = validateTitle(request.title());
+		String content = validateContent(request.content());
+		AnnouncementType type = validateType(request.type());
+
+		// Không đánh dấu "đã sửa" nếu nội dung gửi lên không thay đổi.
+		if (!Objects.equals(announcement.getTitle(), title)
+				|| !Objects.equals(announcement.getContent(), content)
+				|| announcement.getType() != type) {
+			announcement.update(title, content, type, Instant.now());
+			announcementRepository.save(announcement);
+		}
+		return toDTO(announcement);
+	}
+
+	@Transactional
+	public AnnouncementDTO pin(AuthenticatedFirebaseUser firebaseUser, Integer announcementId) {
+		requirePlatformAdmin(firebaseUser);
+		// Khóa trước khi đếm để hai admin bấm ghim cùng lúc không cùng thấy còn chỗ.
+		lockPinChanges();
+		Announcement announcement = findAnnouncement(announcementId);
+		if (!announcement.isPinned()) {
+			if (announcementRepository.countByPinnedTrue() >= MAXIMUM_PINNED) {
+				throw new ApiException(ErrorCode.ANNOUNCEMENT_PIN_LIMIT_REACHED);
+			}
+			announcement.pin();
+			announcementRepository.save(announcement);
+		}
+		return toDTO(announcement);
+	}
+
+	@Transactional
+	public AnnouncementDTO unpin(AuthenticatedFirebaseUser firebaseUser, Integer announcementId) {
+		requirePlatformAdmin(firebaseUser);
+		// Bỏ ghim cũng khóa để không chen giữa lúc admin khác đang kiểm tra giới hạn.
+		lockPinChanges();
+		Announcement announcement = findAnnouncement(announcementId);
+		if (announcement.isPinned()) {
+			announcement.unpin();
+			announcementRepository.save(announcement);
+		}
+		return toDTO(announcement);
+	}
+
+	@Transactional
+	public AnnouncementDeleteResult delete(AuthenticatedFirebaseUser firebaseUser, Integer announcementId) {
+		requirePlatformAdmin(firebaseUser);
+		Announcement announcement = findAnnouncement(announcementId);
+		// Tìm tb cũ hơn liền kề trước khi xóa để frontend biết tb nào thay thế trong luồng mới nhất -> cũ nhất.
+		Integer nextAnnouncementId = announcementRepository
+				.findOlder(announcement.getCreatedAt(), announcement.getId(), PageRequest.of(0, 1)).stream()
+				.findFirst()
+				.map(Announcement::getId)
+				.orElse(null);
+		announcementRepository.delete(announcement);
+		return new AnnouncementDeleteResult(nextAnnouncementId);
+	}
+
+	private User requirePlatformAdmin(AuthenticatedFirebaseUser firebaseUser) {
+		if (firebaseUser == null) {
+			throw new ApiException(ErrorCode.MISSING_TOKEN);
+		}
+		User user = authenticationService.findCurrentUser(firebaseUser);
+		if (!user.isAdmin()) {
+			throw new ApiException(ErrorCode.PLATFORM_ADMIN_REQUIRED);
+		}
+		return user;
+	}
+
+	private void lockPinChanges() {
+		Query lockQuery = entityManager.createNativeQuery("select pg_advisory_xact_lock(:lockKey)");
+		lockQuery.setParameter("lockKey", PIN_LOCK_KEY);
+		lockQuery.getSingleResult();
+	}
+
+	private Announcement findAnnouncement(Integer announcementId) {
+		return announcementRepository.findById(announcementId)
+				.orElseThrow(() -> new ApiException(ErrorCode.ANNOUNCEMENT_NOT_FOUND));
+	}
+
+	private String validateTitle(String rawTitle) {
+		if (rawTitle == null) {
+			throw new ApiException(ErrorCode.ANNOUNCEMENT_TITLE_INVALID);
+		}
+		String title = rawTitle.strip();
+		if (title.isEmpty() || title.codePointCount(0, title.length()) > MAXIMUM_TITLE_LENGTH) {
+			throw new ApiException(ErrorCode.ANNOUNCEMENT_TITLE_INVALID);
+		}
+		return title;
+	}
+
+	private String validateContent(String rawContent) {
+		if (rawContent == null) {
+			throw new ApiException(ErrorCode.ANNOUNCEMENT_CONTENT_INVALID);
+		}
+		String content = rawContent.strip();
+		if (content.isEmpty()) {
+			throw new ApiException(ErrorCode.ANNOUNCEMENT_CONTENT_INVALID);
+		}
+		return content;
+	}
+
+	private AnnouncementType validateType(AnnouncementType type) {
+		if (type == null) {
+			throw new ApiException(ErrorCode.ANNOUNCEMENT_TYPE_INVALID);
+		}
+		return type;
+	}
+
+	private AnnouncementSummaryDTO toSummary(Announcement announcement) {
+		return new AnnouncementSummaryDTO(announcement.getId(), announcement.getTitle(),
+				summarize(announcement.getContent()), announcement.getType(), AuthorDTO.of(announcement.getAuthor()),
+				announcement.getCreatedAt(), announcement.getUpdatedAt(), announcement.isPinned());
+	}
+
+	private AnnouncementDTO toDTO(Announcement announcement) {
+		return new AnnouncementDTO(announcement.getId(), announcement.getTitle(), announcement.getContent(),
+				announcement.getType(), AuthorDTO.of(announcement.getAuthor()), announcement.getCreatedAt(),
+				announcement.getUpdatedAt(), announcement.isPinned());
+	}
+
+	// Gộp mọi khoảng trắng/xuống dòng thành một dấu cách và cắt an toàn theo code point.
+	private String summarize(String content) {
+		String flattened = REPEATED_WHITESPACE.matcher(content).replaceAll(" ").strip();
+		if (flattened.codePointCount(0, flattened.length()) <= SUMMARY_LENGTH) {
+			return flattened;
+		}
+		int endIndex = flattened.offsetByCodePoints(0, SUMMARY_LENGTH);
+		return flattened.substring(0, endIndex).stripTrailing() + "…";
+	}
+}

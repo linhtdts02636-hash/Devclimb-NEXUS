@@ -21,6 +21,8 @@ export const router = createRouter({
     { path: '/community/:name/settings', component: () => import('../pages/user/CommunitySettingsPage.vue'), meta: { requiresAuth: true } },
     { path: '/user/:id', name: 'user-profile', component: () => import('../pages/user/UserProfilePage.vue'), meta: { requiresAuth: true } },
     { path: '/notifications', name: 'notifications', component: () => import('../pages/user/NotificationsPage.vue'), meta: { requiresAuth: true } },
+    // Trang changelog công khai: khách chưa đăng nhập vẫn xem được thông báo và ribbon.
+    { path: '/announcements', name: 'announcements', component: () => import('../pages/common/AnnouncementPage.vue') },
     { path: '/resources/:slug', component: () => import('../pages/user/ResourcePage.vue'), meta: { requiresAuth: true } },
     // Trang admin chỉ còn Overview. Khi truy cập URL, authGuard kiểm tra quyền (user_isadmin = true).
     { path: '/admin', name: 'admin', component: () => import('../pages/admin/AdminPage.vue'), meta: { requiresAdmin: true } },

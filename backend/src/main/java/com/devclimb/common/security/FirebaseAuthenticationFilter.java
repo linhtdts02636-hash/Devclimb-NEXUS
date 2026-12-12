@@ -2,6 +2,7 @@ package com.devclimb.common.security;
 
 import java.io.IOException;
 import java.util.Map;
+import java.util.regex.Pattern;
 
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpMethod;
@@ -23,6 +24,7 @@ public class FirebaseAuthenticationFilter extends OncePerRequestFilter {
 	public static final String AUTHENTICATED_USER_ATTRIBUTE = "authenticatedFirebaseUser";
 
 	private static final String PUBLIC_SUBMISSION_PATH = ""; // For testing, if you don't want to go through auth to test an API, put it here
+	private static final Pattern PUBLIC_ANNOUNCEMENT_DETAIL_PATH = Pattern.compile("/api/announcements/\\d+/?");
 	private static final String BEARER_PREFIX = "Bearer ";
 	private static final boolean CHECK_REVOKED = true;
 	private static final String FIREBASE_CLAIM = "firebase";
@@ -39,7 +41,20 @@ public class FirebaseAuthenticationFilter extends OncePerRequestFilter {
 		String servletPath = request.getServletPath();
 		return HttpMethod.OPTIONS.matches(request.getMethod())
 				|| PUBLIC_SUBMISSION_PATH.equals(servletPath)
-				|| (PUBLIC_SUBMISSION_PATH + "/").equals(servletPath);
+				|| (PUBLIC_SUBMISSION_PATH + "/").equals(servletPath)
+				|| isPublicAnnouncementRead(request, servletPath);
+	}
+
+	// Chỉ mở công khai các GET của announcement; POST/PUT/PATCH/DELETE vẫn phải qua xác thực Firebase.
+	private boolean isPublicAnnouncementRead(HttpServletRequest request, String servletPath) {
+		if (!HttpMethod.GET.matches(request.getMethod())) {
+			return false;
+		}
+		return "/api/announcements".equals(servletPath)
+				|| "/api/announcements/".equals(servletPath)
+				|| "/api/announcements/ribbon".equals(servletPath)
+				|| "/api/announcements/ribbon/".equals(servletPath)
+				|| PUBLIC_ANNOUNCEMENT_DETAIL_PATH.matcher(servletPath).matches();
 	}
 
 	@Override
