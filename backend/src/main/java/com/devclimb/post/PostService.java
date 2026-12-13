@@ -327,7 +327,7 @@ public class PostService {
 				: Map.of();
 		List<PostDTO> enriched = page.stream()
 				.map(post -> post.withReaction(reactions.get(post.id()))
-						.withTags(tagsByPost.getOrDefault(post.id(), List.of())))
+						.withTags(tagsFor(tagsByPost, post.id())))
 				.toList();
 		return new PostPageDTO(enriched, nextCursor);
 	}
@@ -360,8 +360,15 @@ public class PostService {
 				.map(post -> withAttachments(post, attachmentsByPost.getOrDefault(post.id(), List.of()))
 						.withAuthorRole(displayRoles.get(post.author().userId()))
 						.withReaction(reactions.get(post.id()))
-						.withTags(tagsByPost.getOrDefault(post.id(), List.of())))
+						.withTags(tagsFor(tagsByPost, post.id())))
 				.toList();
+	}
+
+	private List<String> tagsFor(Map<Integer, List<String>> tagsByPost, Integer postId) {
+		if (postId == null || tagsByPost.isEmpty()) {
+			return List.of();
+		}
+		return tagsByPost.getOrDefault(postId, List.of());
 	}
 
 	// Ảnh đi vào images (giữ dạng link), mọi loại còn lại đi vào files.
