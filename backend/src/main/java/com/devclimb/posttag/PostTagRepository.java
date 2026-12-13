@@ -20,4 +20,16 @@ public interface PostTagRepository extends JpaRepository<PostTag, Integer> {
 			ON CONFLICT (tag_name) DO NOTHING
 			""", nativeQuery = true)
 	void insertIfAbsent(@Param("name") String name);
+
+	// Đếm số bài viết đang dùng từng tag (tối đa 10 tag khớp từ khóa, sắp xếp giảm dần theo số lượt dùng).
+	@Query(value = """
+			SELECT t.tag_id, t.tag_name, COUNT(pt.post_id)
+			FROM tag t
+			LEFT JOIN post_tag pt ON pt.tag_id = t.tag_id
+			WHERE LOWER(t.tag_name) LIKE :pattern ESCAPE '\\'
+			GROUP BY t.tag_id, t.tag_name
+			ORDER BY COUNT(pt.post_id) DESC, t.tag_name ASC
+			LIMIT 10
+			""", nativeQuery = true)
+	List<Object[]> findTagUsage(@Param("pattern") String pattern);
 }

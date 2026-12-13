@@ -485,7 +485,7 @@ watch(() => route.params.id, loadProfile, { immediate: true })
             />
           </span>
 
-          <button v-if="isOwnProfile" type="button" class="btn" @click="editOpen = true">
+          <button v-if="isOwnProfile" type="button" class="btn" @click="router.push('/settings')">
             Edit Profile
           </button>
           <span v-else class="follow-actions">

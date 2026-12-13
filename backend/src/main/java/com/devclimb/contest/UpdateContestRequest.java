@@ -12,7 +12,7 @@ import jakarta.validation.constraints.Size;
 // Payload khi cập nhật thông tin cuộc thi ở chế độ chỉnh sửa
 public record UpdateContestRequest(
 		@NotBlank @Size(max = 250) String title,
-		@NotBlank @Size(max = 2000) String content,
+		@NotBlank @Size(max = 5000) String content,
 		String banner,
 		@NotNull Instant startTime,
 		@NotNull Instant endTime,

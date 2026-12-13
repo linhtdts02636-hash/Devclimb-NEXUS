@@ -19,6 +19,8 @@ import {
   toContestPuzzleCard,
 } from '../../features/contest/contestMapper'
 import { useAuthStore } from '../../stores/authStore'
+import { isRichHtml, sanitizeRichHtml } from '../../utils/sanitizeRichHtml'
+import '../../styles/richText.css'
 
 const route = useRoute()
 const router = useRouter()
@@ -396,7 +398,12 @@ const filteredLeaderboard = computed(() => {
           <p v-if="joinError" class="join-error-msg">{{ joinError }}</p>
           <div v-if="contest.description || contest.achievement" class="hero-foot-main" :class="{ 'has-achievement': Boolean(contest.achievement) }">
             <ExpandableText v-if="contest.description" :text="contest.description" :max-height="168">
-              <p class="contest-description">{{ contest.description }}</p>
+              <div
+                v-if="isRichHtml(contest.description)"
+                class="contest-description rich-content"
+                v-html="sanitizeRichHtml(contest.description)"
+              ></div>
+              <p v-else class="contest-description">{{ contest.description }}</p>
             </ExpandableText>
             <div v-else></div>
 

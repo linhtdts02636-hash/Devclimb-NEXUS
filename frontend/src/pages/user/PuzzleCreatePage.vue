@@ -2,6 +2,7 @@
 import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import Avatar from '../../components/common/Avatar.vue'
+import RichTextEditor from '../../components/common/RichTextEditor.vue'
 import UserNavbar from '../../components/layouts/user/UserNavbar.vue'
 import { describeApiError } from '../../config/apiClient'
 import { fetchCommunity } from '../../features/community/communityApi'
@@ -379,7 +380,9 @@ async function handleCreate() {
   syncHeaderEditors()
 
   const titleMissing = !form.title.trim()
-  const contentMissing = !form.content.trim()
+  const contentHtml = form.content || ''
+  const contentPlain = contentHtml.replace(/<[^>]*>/g, ' ').replace(/&nbsp;/gi, ' ').trim()
+  const contentMissing = !contentPlain && !/<img\b/i.test(contentHtml)
   const languagesMissing = selectedLanguages.value.length === 0
   const nextHeaderErrors = {}
   for (const languageId of selectedLanguages.value) {
@@ -703,16 +706,15 @@ onBeforeUnmount(() => {
             </div>
 
             <div class="field">
-              <label for="puzzle-content">Puzzle statement</label>
-              <textarea
-                id="puzzle-content"
+              <label>Puzzle statement</label>
+              <RichTextEditor
                 v-model="form.content"
-                class="statement-input"
-                rows="12"
+                type="puzzle"
+                :show-title="false"
                 placeholder="Describe the input, output, and constraints..."
-                :aria-invalid="errors.content ? 'true' : undefined"
-                @input="errors.content = ''"
-              ></textarea>
+                :disabled="isCreating"
+                @update:model-value="errors.content = ''"
+              />
               <p v-if="errors.content" class="field-error">{{ errors.content }}</p>
             </div>
           </div>
@@ -1723,8 +1725,8 @@ onBeforeUnmount(() => {
   width: 100%;
   min-height: 56px;
   padding: 8px;
-  color: var(--editor-tx);
-  background: var(--editor-bg);
+  color: var(--tx);
+  background: var(--s2);
   border: 1px solid var(--line);
   border-radius: 6px;
   font: 400 11px/1.55 var(--f-mono);
@@ -1734,15 +1736,15 @@ onBeforeUnmount(() => {
 }
 
 .test-field::placeholder {
-  color: var(--editor-syn-c);
+  color: var(--tx2);
 }
 
 .test-field:focus {
-  background: color-mix(in srgb, var(--editor-bg) 88%, var(--s3));
+  background: var(--s3);
 }
 
 .test-field.invalid {
-  background: color-mix(in srgb, var(--bad) 12%, var(--editor-bg));
+  background: color-mix(in srgb, var(--bad) 10%, var(--s2));
 }
 
 .create-panel {

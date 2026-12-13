@@ -4,6 +4,7 @@ import { useRoute } from 'vue-router'
 import PostCard from '../../components/common/PostCard.vue'
 import UserNavbar from '../../components/layouts/user/UserNavbar.vue'
 import { describeApiError } from '../../config/apiClient'
+import PostComposerModal from '../../features/post/components/PostComposerModal.vue'
 import { getPost } from '../../features/post/postApi'
 import { useAuthStore } from '../../stores/authStore'
 
@@ -12,6 +13,18 @@ const authStore = useAuthStore()
 const post = ref(null)
 const isLoading = ref(true)
 const errorMessage = ref('')
+const composerOpen = ref(false)
+const editingPost = ref(null)
+
+function handleEdit(targetPost) {
+  editingPost.value = targetPost
+  composerOpen.value = true
+}
+
+function handleUpdated(updated) {
+  if (!post.value) return
+  post.value = { ...post.value, ...updated }
+}
 
 onMounted(async () => {
   try {
@@ -35,9 +48,17 @@ onMounted(async () => {
       :post="post"
       :images="post.images ?? []"
       :files="post.files ?? []"
+      :tags="post.tags ?? []"
       :current-user-id="authStore.profile?.id ?? null"
+      @edit="handleEdit"
     />
   </main>
+
+  <PostComposerModal
+    v-model:open="composerOpen"
+    :post="editingPost"
+    @updated="handleUpdated"
+  />
 </template>
 
 <style scoped>

@@ -3,6 +3,7 @@ import { describe, expect, it, vi, beforeEach, afterEach } from 'vitest'
 import { mount, flushPromises } from '@vue/test-utils'
 import { setActivePinia, createPinia } from 'pinia'
 import PostComposerModal from '../PostComposerModal.vue'
+import RichTextEditor from '../../../../components/common/RichTextEditor.vue'
 
 const mocks = vi.hoisted(() => ({
   createPost: vi.fn(),
@@ -53,13 +54,9 @@ setActivePinia(createPinia())
 
 // Mock module mentions: các hàm gợi ý @mention (không dùng trong test này).
 vi.mock('../../mentions', () => ({
-  buildAutoMentions: vi.fn(() => []),
-  displayToTokens: vi.fn((text) => text),
-  findMentionAtCaret: vi.fn(() => null),
+  suggestMentions: vi.fn(() => []),
   findActiveMention: vi.fn(() => null),
   formatMentionToken: vi.fn((c) => `@${c.name}`),
-  mentionDisplayOf: vi.fn((c) => c.name),
-  suggestMentions: vi.fn(() => []),
   tokensToDisplay: vi.fn((text) => ({ text, mentions: [] })),
 }))
 
@@ -102,15 +99,18 @@ describe('PostComposerModal', () => {
   // Tạo bài trong cộng đồng: gọi createPost với communityId, tiêu đề, nội dung, attachments.
   it('tạo bài trong cộng đồng: gọi createPost và phát sinh created', async () => {
     const wrapper = mountModal()
-    await wrapper.find('#post-title').setValue('Tiêu đề')
-    await wrapper.find('#post-content').setValue('Nội dung bài')
+    await flushPromises()
+    const rte = wrapper.findComponent(RichTextEditor)
+    await wrapper.find('[data-test="rte-title-input"]').setValue('Tiêu đề')
+    rte.vm.$emit('update:modelValue', '<p>Nội dung bài</p>')
+    await wrapper.vm.$nextTick()
 
     wrapper.find('form').trigger('submit')
     await flushPromises()
 
     expect(mockedCreatePost).toHaveBeenCalledWith(10, {
       title: 'Tiêu đề',
-      content: 'Nội dung bài',
+      content: '<p>Nội dung bài</p>',
       attachments: [],
     })
     expect(wrapper.emitted('created')).toBeTruthy()
@@ -119,15 +119,18 @@ describe('PostComposerModal', () => {
   // Tạo bài puzzle: gọi createPuzzlePost, không gọi uploadPostAttachment (puzzle không upload file qua composer này).
   it('tạo bài puzzle: gọi createPuzzlePost, không gọi uploadPostAttachment', async () => {
     const wrapper = mountModal({ communityId: null, puzzleId: 5 })
-    await wrapper.find('#post-title').setValue('Puzzle')
-    await wrapper.find('#post-content').setValue('Giải')
+    await flushPromises()
+    const rte = wrapper.findComponent(RichTextEditor)
+    await wrapper.find('[data-test="rte-title-input"]').setValue('Puzzle')
+    rte.vm.$emit('update:modelValue', '<p>Giải</p>')
+    await wrapper.vm.$nextTick()
 
     wrapper.find('form').trigger('submit')
     await flushPromises()
 
     expect(mockedCreatePuzzlePost).toHaveBeenCalledWith(5, {
       title: 'Puzzle',
-      content: 'Giải',
+      content: '<p>Giải</p>',
     })
     expect(mockedUploadPostAttachment).not.toHaveBeenCalled()
     expect(wrapper.emitted('created')).toBeTruthy()
@@ -136,17 +139,20 @@ describe('PostComposerModal', () => {
   // Chỉnh sửa bài: gọi updatePost với postId và dữ liệu mới, phát sinh updated.
   it('chỉnh sửa bài: gọi updatePost và phát sinh updated', async () => {
     const wrapper = mountModal({
-      post: { id: 3, title: 'Cũ', content: 'Cũ content' },
+      post: { id: 3, title: 'Cũ', content: '<p>Cũ content</p>' },
     })
-    await wrapper.find('#post-title').setValue('Mới')
-    await wrapper.find('#post-content').setValue('Mới content')
+    await flushPromises()
+    const rte = wrapper.findComponent(RichTextEditor)
+    await wrapper.find('[data-test="rte-title-input"]').setValue('Mới')
+    rte.vm.$emit('update:modelValue', '<p>Mới content</p>')
+    await wrapper.vm.$nextTick()
 
     wrapper.find('form').trigger('submit')
     await flushPromises()
 
     expect(mockedUpdatePost).toHaveBeenCalledWith(3, {
       title: 'Mới',
-      content: 'Mới content',
+      content: '<p>Mới content</p>',
     })
     expect(wrapper.emitted('updated')).toBeTruthy()
   })
@@ -154,7 +160,10 @@ describe('PostComposerModal', () => {
   // Nội dung trống: hiện thông báo lỗi và không gọi API.
   it('nội dung trống hiện lỗi và không gọi API', async () => {
     const wrapper = mountModal()
-    await wrapper.find('#post-content').setValue('')
+    await flushPromises()
+    const rte = wrapper.findComponent(RichTextEditor)
+    rte.vm.$emit('update:modelValue', '<p></p>')
+    await wrapper.vm.$nextTick()
     wrapper.find('form').trigger('submit')
     await flushPromises()
 
@@ -167,8 +176,11 @@ describe('PostComposerModal', () => {
   it('lỗi API hiển thị composer__error', async () => {
     mockedCreatePost.mockRejectedValue(new Error('boom'))
     const wrapper = mountModal()
-    await wrapper.find('#post-title').setValue('T')
-    await wrapper.find('#post-content').setValue('C')
+    await flushPromises()
+    const rte = wrapper.findComponent(RichTextEditor)
+    await wrapper.find('[data-test="rte-title-input"]').setValue('T')
+    rte.vm.$emit('update:modelValue', '<p>C</p>')
+    await wrapper.vm.$nextTick()
     wrapper.find('form').trigger('submit')
     await flushPromises()
     await wrapper.vm.$nextTick()
@@ -194,18 +206,19 @@ describe('PostComposerModal', () => {
   // Mở modal ở chế độ edit: điền form từ dữ liệu post cũ.
   it('mở modal ở chế độ edit điền form từ post', async () => {
     const wrapper = mountModal({
-      post: { id: 9, title: 'Old title', content: 'Old content' },
+      post: { id: 9, title: 'Old title', content: '<p>Old content</p>' },
     })
     await flushPromises()
     await wrapper.vm.$nextTick()
-    expect(wrapper.find('#post-title').element.value).toBe('Old title')
-    expect(wrapper.find('#post-content').element.value).toBe('Old content')
+    const rte = wrapper.findComponent(RichTextEditor)
+    expect(wrapper.find('[data-test="rte-title-input"]').element.value).toBe('Old title')
+    expect(rte.props('modelValue')).toBe('<p>Old content</p>')
     expect(wrapper.find('.composer__context').text()).toContain('Edit')
   })
 
   // Nút Post bị disable khi chưa có nội dung (canSubmit = false).
   it('nút Post bị disable khi chưa có nội dung', () => {
     const wrapper = mountModal()
-    expect(wrapper.find('button.btn--primary').attributes('disabled')).toBeDefined()
+    expect(wrapper.find('button[type="submit"].p').attributes('disabled')).toBeDefined()
   })
 })

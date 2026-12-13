@@ -96,4 +96,25 @@ class ContestControllerTest {
 				.andExpect(status().isForbidden())
 				.andExpect(jsonPath("$.code").value("COMMUNITY_FORBIDDEN"));
 	}
+
+	// Giới hạn nội dung cuộc thi tối đa 5000 ký tự khớp với RichTextEditor type="puzzle".
+	@Test
+	void createContestRejectsContentOver5000Characters() throws Exception {
+		String overLimit = "a".repeat(5001);
+		String body = """
+				{
+				  "communityId": 1,
+				  "title": "Weekly 2",
+				  "content": "%s",
+				  "startTime": "2026-12-20T10:00:00Z",
+				  "endTime": "2026-12-20T12:00:00Z"
+				}
+				""".formatted(overLimit);
+
+		mockMvc.perform(post("/api/contests")
+						.requestAttr(FirebaseAuthenticationFilter.AUTHENTICATED_USER_ATTRIBUTE, TestData.firebaseUser())
+						.contentType(MediaType.APPLICATION_JSON)
+						.content(body))
+				.andExpect(status().isBadRequest());
+	}
 }

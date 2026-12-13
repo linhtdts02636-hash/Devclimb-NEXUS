@@ -470,4 +470,19 @@ class PostServiceTest {
 
 		verify(attachmentRepository).findByPostIdInOrderByIdAsc(List.of(100, 101));
 	}
+
+	@Test
+	void createAccepts2000CharacterContentAndRejects2001Characters() {
+		// Biên độ dài nội dung bài viết: 2000 ký tự hợp lệ, 2001 ký tự bị từ chối với POST_CONTENT_TOO_LONG.
+		givenActiveMember();
+		givenSavedPostGetsAnId();
+
+		String maxAllowed = "a".repeat(2000);
+		PostDTO saved = postService.create(firebaseUser(), COMMUNITY_ID, new CreatePostRequest("Title", maxAllowed, null));
+		assertThat(saved.content()).hasSize(2000);
+
+		String tooLong = "a".repeat(2001);
+		assertErrorCode(() -> postService.create(firebaseUser(), COMMUNITY_ID, new CreatePostRequest("Title", tooLong, null)),
+				ErrorCode.POST_CONTENT_TOO_LONG);
+	}
 }
