@@ -1,6 +1,6 @@
 <script setup>
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
-import { useRoute } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import PostCard from '../../components/common/PostCard.vue'
 import UserNavbar from '../../components/layouts/user/UserNavbar.vue'
 import CommunitySidebar from '../../features/community/components/CommunitySidebar.vue'
@@ -19,6 +19,7 @@ import ReportDialog from '../../features/report/components/ReportDialog.vue'
 import { useAuthStore } from '../../stores/authStore'
 
 const route = useRoute()
+const router = useRouter()
 const authStore = useAuthStore()
 const displayName = computed(() => authStore.profile?.name || 'Khoa')
 
@@ -107,6 +108,13 @@ function showToast(message) {
   toastTimer = window.setTimeout(() => {
     toast.value = ''
   }, 4000)
+}
+
+// Điều hướng sang trang chi tiết bài post khi bấm nút Comment từ Home feed.
+function openPostComments(post) {
+  if (!post?.id) return
+  const communityName = post.communityName || post.community?.name || 'community'
+  router.push({ name: 'community-post', params: { name: communityName, postId: String(post.id) } })
 }
 
 const loadMoreSentinel = ref(null)
@@ -211,6 +219,8 @@ onBeforeUnmount(() => {
                   can-report
                   @report="reportPost"
                   @edit="handleEdit"
+                  :comment-count="Number(block.item.post.commentCount || block.item.commentCount || 0)"
+                  @comment="openPostComments({ ...block.item.post, communityName: block.item.communityName || '' })"
                 />
                 <ClearGlassBreakdown
                   v-if="isDebugMode"

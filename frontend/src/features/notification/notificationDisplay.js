@@ -3,6 +3,8 @@ const CATEGORY_OF_KIND = {
   MENTION: 'activity',
   MENTION_EVERYONE: 'activity',
   MENTION_ROLE: 'activity',
+  COMMENT_REPLY: 'activity',
+  COMMENT_MENTION: 'activity',
   FOLLOW: 'activity',
   POST_LIKES: 'activity',
   NEW_POST: 'content',
@@ -19,6 +21,7 @@ const CATEGORY_OF_KIND = {
 
 const ICON_PATHS = {
   mention: 'M16 12a4 4 0 1 1-8 0 4 4 0 0 1 8 0zm0 0v1.5a2.5 2.5 0 0 0 5 0V12a9 9 0 1 0-3.5 7.1',
+  reply: 'M9 17l-5-5 5-5M4 12h9a7 7 0 0 1 7 7',
   follow: 'M15 19v-1a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v1M8.5 10a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM19 8v6M22 11h-6',
   likes: 'M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.5A4 4 0 0 1 19 10c0 5.6-7 10-7 10z',
   post: 'M5 4h14v16H5zM8 9h8M8 13h8M8 17h5',
@@ -33,6 +36,8 @@ const ICON_OF_KIND = {
   MENTION: 'mention',
   MENTION_EVERYONE: 'mention',
   MENTION_ROLE: 'mention',
+  COMMENT_REPLY: 'reply',
+  COMMENT_MENTION: 'mention',
   FOLLOW: 'follow',
   POST_LIKES: 'likes',
   NEW_POST: 'post',

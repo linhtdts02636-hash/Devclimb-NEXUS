@@ -49,7 +49,7 @@ public class ReactionService {
 	public ReactionSummaryDTO removeReaction(AuthenticatedFirebaseUser firebaseUser, Integer postId) {
 		User user = authenticationService.findCurrentUser(firebaseUser);
 		requireReactablePost(postId);
-		// Xoá idempotent: không có reaction thì vẫn trả về summary bình thường.
+		// XoA� idempotent: khA'ng cA3 reaction thA� v���n tr��� v��? summary bA�nh th����?ng.
 		reactionRepository.deleteByPostAndUser(postId, user.getId());
 		return summaryFor(postId, user.getId());
 	}
@@ -82,12 +82,46 @@ public class ReactionService {
 		}));
 	}
 
-	// Reaction chỉ áp dụng cho bài post gốc; comment/reply cũng là post nhưng có parent nên bị từ chối.
+	// Cho phép reaction cho:
+	// - Post gốc trong cộng đồng (hành vi cũ, vẫn giữ nguyên)
+	// - Comment/reply thuộc cây comment của post gốc cộng đồng (Phase 2)
+	// Chặn các case không hợp lệ như puzzle post/comment, dữ liệu orphan, hoặc parent không thuộc cùng community.
 	private void requireReactablePost(Integer postId) {
 		Post post = postRepository.findById(postId)
 				.orElseThrow(() -> new ApiException(ErrorCode.POST_NOT_FOUND));
-		if (post.getParent() != null) {
+
+		// Post gốc cộng đồng: hợp lệ (giữ hành vi cũ).
+		if (post.getParent() == null) {
+			if (post.getCommunity() == null || post.getPuzzle() != null) {
+				throw new ApiException(ErrorCode.POST_NOT_FOUND);
+			}
+			return;
+		}
+
+		// Comment/reply: phải thuộc community post tree, không thuộc puzzle discussion.
+		Post root = resolveRootPost(post);
+		boolean validCommentTree = post.getCommunity() != null
+				&& post.getPuzzle() == null
+				&& root.getParent() == null
+				&& root.getCommunity() != null
+				&& root.getPuzzle() == null
+				&& root.getCommunity().getId().equals(post.getCommunity().getId());
+		if (!validCommentTree) {
 			throw new ApiException(ErrorCode.POST_NOT_FOUND);
 		}
+	}
+
+	// Đi ngược lên parent để tìm root post. Có chặn vòng lặp để tránh treo nếu dữ liệu bị lỗi.
+	private Post resolveRootPost(Post post) {
+		Post current = post;
+		int guard = 0;
+		while (current.getParent() != null) {
+			current = current.getParent();
+			guard++;
+			if (guard > 200) {
+				throw new ApiException(ErrorCode.POST_NOT_FOUND);
+			}
+		}
+		return current;
 	}
 }

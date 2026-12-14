@@ -17,7 +17,7 @@ const props = defineProps({
   followedUsers: { type: Object, default: () => ({}) },
 })
 
-const emit = defineEmits(['toggle-follow', 'toggle-join'])
+const emit = defineEmits(['toggle-follow', 'toggle-join', 'comment'])
 
 const puzzleProps = () => toHomePuzzleCard(props.item)
 const postProps = () => toHomePostCard(props.item)
@@ -27,7 +27,13 @@ const communityProps = () => toHomeCommunityCard(props.item, props.isJoined)
 
 <template>
   <PuzzleCard v-if="item.type === 'puzzle'" v-bind="puzzleProps()" />
-  <PostCard v-else-if="item.type === 'post'" :post="postProps()" />
+  <PostCard
+    v-else-if="item.type === 'post'"
+    :post="postProps()"
+    :community-name="item.communityName || item.comm || ''"
+    :comment-count="Number(item.commentCount || postProps().commentCount || 0)"
+    @comment="emit('comment', { ...postProps(), communityName: item.communityName || item.comm || '' })"
+  />
   <ContestCard v-else-if="item.type === 'contest'" v-bind="contestProps()" />
   <PrototypeCommunityCard
     v-else-if="item.type === 'community'"
