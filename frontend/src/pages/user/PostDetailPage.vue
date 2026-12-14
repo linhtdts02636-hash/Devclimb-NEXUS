@@ -5,6 +5,7 @@ import PostCard from '../../components/common/PostCard.vue'
 import UserNavbar from '../../components/layouts/user/UserNavbar.vue'
 import { describeApiError } from '../../config/apiClient'
 import { mentionsToPlainText } from '../../features/post/mentions'
+import PostComposerModal from '../../features/post/components/PostComposerModal.vue'
 import { getPost } from '../../features/post/postApi'
 import ReportDialog from '../../features/report/components/ReportDialog.vue'
 import { useAuthStore } from '../../stores/authStore'
@@ -35,6 +36,19 @@ onBeforeUnmount(() => {
   if (toastTimer) window.clearTimeout(toastTimer)
 })
 
+const composerOpen = ref(false)
+const editingPost = ref(null)
+
+function handleEdit(targetPost) {
+  editingPost.value = targetPost
+  composerOpen.value = true
+}
+
+function handleUpdated(updated) {
+  if (!post.value) return
+  post.value = { ...post.value, ...updated }
+}
+
 onMounted(async () => {
   try {
     post.value = await getPost(route.params.postId)
@@ -57,15 +71,23 @@ onMounted(async () => {
       :post="post"
       :images="post.images ?? []"
       :files="post.files ?? []"
+      :tags="post.tags ?? []"
       :current-user-id="authStore.profile?.id ?? null"
       can-report
       @report="reportPost"
+      @edit="handleEdit"
     />
     <ReportDialog :target="reportTarget" @close="reportTarget = null" @reported="showToast" />
     <Transition name="toast">
       <div v-if="toast" class="toast" role="status">{{ toast }}</div>
     </Transition>
   </main>
+
+  <PostComposerModal
+    v-model:open="composerOpen"
+    :post="editingPost"
+    @updated="handleUpdated"
+  />
 </template>
 
 <style scoped>

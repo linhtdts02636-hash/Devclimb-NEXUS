@@ -77,3 +77,11 @@ export async function getPost(postId) {
   const { data } = await apiClient.get(`/posts/${postId}`)
   return data
 }
+
+// Tìm tối đa 10 thẻ bài viết (#tag) khớp từ khóa kèm số lượt sử dụng.
+export async function fetchPostTags(search = '') {
+  const { data } = await apiClient.get('/post-tags', {
+    params: search ? { search } : undefined,
+  })
+  return data
+}

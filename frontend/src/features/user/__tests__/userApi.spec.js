@@ -17,6 +17,8 @@ vi.mock('../../../config/apiClient', () => ({
 }))
 
 import {
+  deactivateMyAccount,
+  fetchMyWarnings,
   fetchUserContests,
   fetchUserOverview,
   fetchUserPosts,
@@ -25,6 +27,7 @@ import {
   followUser,
   searchUsers,
   unfollowUser,
+  updateMyEmail,
   updateMyProfile,
 } from '../userApi'
 
@@ -71,5 +74,14 @@ describe('userApi', () => {
 
     await unfollowUser(8)
     expect(mocks.delete).toHaveBeenCalledWith('/users/8/follow')
+
+    await fetchMyWarnings()
+    expect(mocks.get).toHaveBeenCalledWith('/users/me/warnings')
+
+    await updateMyEmail('new@example.com')
+    expect(mocks.patch).toHaveBeenCalledWith('/users/me/email', { email: 'new@example.com' })
+
+    await deactivateMyAccount()
+    expect(mocks.post).toHaveBeenCalledWith('/users/me/deactivate')
   })
 })

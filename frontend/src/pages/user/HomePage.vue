@@ -12,6 +12,7 @@ import UserCarousel from '../../features/home/components/UserCarousel.vue'
 import { fetchHomeSidebar } from '../../features/home/homeApi'
 import { useHomeRecommendation } from '../../features/home/useHomeRecommendation'
 import { mentionsToPlainText } from '../../features/post/mentions'
+import PostComposerModal from '../../features/post/components/PostComposerModal.vue'
 import PuzzleCard from '../../features/puzzle/components/PuzzleCard.vue'
 import { toPuzzleCard } from '../../features/puzzle/puzzleMapper'
 import ReportDialog from '../../features/report/components/ReportDialog.vue'
@@ -54,6 +55,22 @@ watch(
 function applySeed() {
   if (loading.value) return
   loadInitial(seedInput.value)
+}
+
+const composerOpen = ref(false)
+const editingPost = ref(null)
+
+function handleEdit(targetPost) {
+  editingPost.value = targetPost
+  composerOpen.value = true
+}
+
+function handleUpdated(updated) {
+  feedStream.value = feedStream.value.map((block) =>
+    block.kind === 'post' && block.item.post?.id === updated.id
+      ? { ...block, item: { ...block.item, post: { ...block.item.post, ...updated } } }
+      : block,
+  )
 }
 
 const sidebarLoading = ref(true)
@@ -193,6 +210,7 @@ onBeforeUnmount(() => {
                   :current-user-id="authStore.profile?.id ?? null"
                   can-report
                   @report="reportPost"
+                  @edit="handleEdit"
                 />
                 <ClearGlassBreakdown
                   v-if="isDebugMode"
@@ -246,6 +264,11 @@ onBeforeUnmount(() => {
     <Transition name="toast">
       <div v-if="toast" class="toast" role="status">{{ toast }}</div>
     </Transition>
+    <PostComposerModal
+      v-model:open="composerOpen"
+      :post="editingPost"
+      @updated="handleUpdated"
+    />
   </div>
 </template>
 

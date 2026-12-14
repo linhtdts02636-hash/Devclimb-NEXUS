@@ -1,11 +1,14 @@
 <script setup>
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
+import { useRouter } from 'vue-router'
 import Avatar from './Avatar.vue'
 import MentionText from '../../features/post/components/MentionText.vue'
 import PostFiles from '../../features/post/components/PostFiles.vue'
 import PostImages from '../../features/post/components/PostImages.vue'
 import Reaction from '../../features/post/components/Reaction.vue'
 import { formatFullDate, formatRelativeTime } from '../../composables/useRelativeTime'
+import { isRichHtml, sanitizeRichHtml } from '../../utils/sanitizeRichHtml'
+import '../../styles/richText.css'
 
 const props = defineProps({
   post: {
@@ -67,6 +70,14 @@ defineEmits(['edit', 'delete', 'pin', 'warn', 'report'])
 
 const menuOpen = ref(false)
 const rootElement = ref(null)
+const router = useRouter()
+
+function handleRichContentClick(event) {
+  const link = event.target?.closest?.('a.mention[href^="/user/"]')
+  if (!link || !router?.push) return
+  event.preventDefault()
+  router.push(link.getAttribute('href'))
+}
 
 function closeMenuOnOutsideClick(event) {
   if (!rootElement.value?.contains(event.target)) menuOpen.value = false
@@ -103,6 +114,8 @@ const canWarnAuthor = computed(() => props.canWarn && !isAuthor.value)
 const canReportPost = computed(() => props.canReport && !isAuthor.value)
 const hasActions = computed(() => canDelete.value || props.canPin || canWarnAuthor.value || canReportPost.value)
 const authorRole = computed(() => props.post.author?.role ?? null)
+const isRichContent = computed(() => isRichHtml(props.post.content))
+const sanitizedRichContent = computed(() => (isRichContent.value ? sanitizeRichHtml(props.post.content) : ''))
 </script>
 
 <template>
@@ -141,7 +154,10 @@ const authorRole = computed(() => props.post.author?.role ?? null)
     </header>
 
     <h2 v-if="post.title" class="post__title">{{ post.title }}</h2>
-    <p v-if="post.content || tags?.length" class="post__content">
+    <div v-if="isRichContent" class="post__content">
+      <div class="rich-content" v-html="sanitizedRichContent" @click="handleRichContentClick"></div>
+    </div>
+    <p v-else-if="post.content || tags?.length" class="post__content">
       <MentionText v-if="post.content" :content="post.content" />
       <span v-if="tags?.length" class="post__tags">
         <span v-for="tag in tags" :key="tag" class="post__tag">#{{ tag }}</span>

@@ -23,6 +23,7 @@ export const router = createRouter({
     { path: '/community/:name/posts/:postId', name: 'community-post', component: () => import('../pages/user/PostDetailPage.vue'), meta: { requiresAuth: true } },
     { path: '/community/:name/settings', component: () => import('../pages/user/CommunitySettingsPage.vue'), meta: { requiresAuth: true } },
     { path: '/user/:id', name: 'user-profile', component: () => import('../pages/user/UserProfilePage.vue'), meta: { requiresAuth: true } },
+    { path: '/settings', name: 'user-settings', component: () => import('../pages/user/UserSettingsPage.vue'), meta: { requiresAuth: true } },
     { path: '/notifications', name: 'notifications', component: () => import('../pages/user/NotificationsPage.vue'), meta: { requiresAuth: true } },
     { path: '/resources/:slug', component: () => import('../pages/user/ResourcePage.vue'), meta: { requiresAuth: true } },
     // Trang admin: authGuard kiểm tra quyền (user_isadmin = true). Posts/Puzzles/Submissions chưa có backend nên dùng trang báo chưa có.

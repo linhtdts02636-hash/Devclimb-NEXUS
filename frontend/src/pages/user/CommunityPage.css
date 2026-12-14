@@ -341,3 +341,23 @@ h1 {
   color: var(--tx2);
   font-size: 14px;
 }
+
+
+/* Trình soạn thảo bài viết nội tuyến ở đầu tab Posts */
+.inline-composer {
+  margin-bottom: var(--s-2);
+}
+
+.inline-composer__foot {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--s-3);
+  padding: 0 var(--s-4) var(--s-3);
+}
+
+.inline-composer__error {
+  margin: 0 auto 0 0;
+  font-size: var(--t-sm);
+  color: var(--bad);
+}

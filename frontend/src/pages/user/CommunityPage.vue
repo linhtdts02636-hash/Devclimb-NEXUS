@@ -3,6 +3,7 @@ import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import Avatar from '../../components/common/Avatar.vue'
 import BaseModal from '../../components/common/BaseModal.vue'
+import RichTextEditor from '../../components/common/RichTextEditor.vue'
 import PostComposerModal from '../../features/post/components/PostComposerModal.vue'
 import PostList from '../../features/post/components/PostList.vue'
 import PostWarnDialog from '../../features/post/components/PostWarnDialog.vue'
@@ -11,7 +12,7 @@ import MyWarnings from '../../features/community/components/MyWarnings.vue'
 import PuzzleCatalog from '../../components/common/PuzzleCatalog.vue'
 import UserNavbar from '../../components/layouts/user/UserNavbar.vue'
 import { describeApiError } from '../../config/apiClient'
-import { fetchCommunity, fetchCommunityPuzzles, fetchMembers, joinCommunity, leaveCommunity } from '../../features/community/communityApi'
+import { fetchCommunity, fetchCommunityPuzzles, fetchMembers, fetchRoles, joinCommunity, leaveCommunity } from '../../features/community/communityApi'
 import { fetchCommunityTagList } from '../../features/community/communityTagApi'
 import CommunityContests from '../../features/contest/components/CommunityContests.vue'
 import CommunityHeaderActions from '../../features/community/components/CommunityHeaderActions.vue'
@@ -20,7 +21,7 @@ import CommunitySidebar from '../../features/community/components/CommunitySideb
 import PinnedPosts from '../../features/community/components/PinnedPosts.vue'
 import RoleList from '../../features/community/components/RoleList.vue'
 import { mentionsToPlainText } from '../../features/post/mentions'
-import { deletePost, getPinnedPosts, getPosts, setPostPinned } from '../../features/post/postApi'
+import { createPost, deletePost, getPinnedPosts, getPosts, setPostPinned } from '../../features/post/postApi'
 import { toPuzzleCard } from '../../features/puzzle/puzzleMapper'
 import { useAuthStore } from '../../stores/authStore'
 
@@ -36,6 +37,7 @@ const TABS = [
 
 const community = ref(null)
 const members = ref([])
+const mentionRoles = ref([])
 const communityTags = ref([])
 const communityTagsError = ref('')
 const loadStatus = ref('loading') // loading | ready | missing | failed
@@ -54,6 +56,12 @@ const loadMoreError = ref('')
 const feedEnd = ref(null)
 const composerOpen = ref(false)
 const editingPost = ref(null)
+const draftTitle = ref('')
+const draftContent = ref('')
+const composerActive = ref(false)
+const inlineComposerRef = ref(null)
+const creatingPost = ref(false)
+const createPostError = ref('')
 const deleteOpen = ref(false)
 const deleteTarget = ref(null)
 const deleting = ref(false)
@@ -72,6 +80,7 @@ const canAttachFiles = computed(() => Boolean(community.value?.membership?.permi
 const canWarnMembers = computed(() => Boolean(community.value?.membership?.permissions?.includes('WARN_MEMBERS')))
 const canBanMembers = computed(() => Boolean(community.value?.membership?.permissions?.includes('BAN_MEMBERS')))
 const canManageMembers = computed(() => Boolean(community.value?.membership?.permissions?.includes('MANAGE_MEMBERS')))
+const canMentionEveryone = computed(() => Boolean(community.value?.membership?.permissions?.includes('MENTION_EVERYONE')))
 const currentUserId = computed(() => authStore.profile?.id ?? null)
 const isAuthenticated = computed(() => authStore.status === 'authenticated')
 const isMember = computed(() => Boolean(community.value?.membership?.isMember))
@@ -207,10 +216,61 @@ async function changeMembership(action) {
   }
 }
 
-function openComposer() {
-  if (!canPost.value) return
-  editingPost.value = null
-  composerOpen.value = true
+const MAXIMUM_POST_TITLE_LENGTH = 255
+const MAXIMUM_POST_CONTENT_LENGTH = 2000
+
+function hasMeaningfulContent(html) {
+  if (typeof html !== 'string') return false
+  if (/<img\b/i.test(html)) return true
+  const text = html.replace(/<[^>]*>/g, '').replace(/&nbsp;/gi, ' ').trim()
+  return text.length > 0
+}
+
+// Đăng bài viết mới trực tiếp từ trình soạn thảo nội tuyến trên tab Posts.
+async function submitInlinePost() {
+  if (!canPost.value || creatingPost.value) return
+  createPostError.value = ''
+
+  const trimmedTitle = draftTitle.value.trim()
+  if (trimmedTitle.length > MAXIMUM_POST_TITLE_LENGTH) {
+    createPostError.value = `Post titles can be at most ${MAXIMUM_POST_TITLE_LENGTH} characters long.`
+    return
+  }
+  if (!hasMeaningfulContent(draftContent.value)) {
+    createPostError.value = 'Write something before posting.'
+    return
+  }
+  if (draftContent.value.trim().length > MAXIMUM_POST_CONTENT_LENGTH) {
+    createPostError.value = `Post content can be at most ${MAXIMUM_POST_CONTENT_LENGTH} characters long.`
+    return
+  }
+
+  creatingPost.value = true
+  try {
+    const created = await createPost(community.value.id, {
+      title: trimmedTitle || null,
+      content: draftContent.value,
+      attachments: [],
+    })
+    draftTitle.value = ''
+    draftContent.value = ''
+    composerActive.value = false
+    handleCreated(created)
+  } catch (error) {
+    createPostError.value = describeApiError(error).message
+  } finally {
+    creatingPost.value = false
+  }
+}
+
+function handleComposerOutsideClick(event) {
+  if (!composerActive.value || creatingPost.value) return
+  if (inlineComposerRef.value?.contains(event.target)) return
+  // Chỉ thu gọn về trạng thái chờ khi cả tiêu đề và nội dung đều đang trống.
+  if (!draftTitle.value.trim() && !hasMeaningfulContent(draftContent.value)) {
+    composerActive.value = false
+    createPostError.value = ''
+  }
 }
 
 function handleEdit(post) {
@@ -326,6 +386,10 @@ watch(
     actionError.value = ''
     composerOpen.value = false
     editingPost.value = null
+    draftTitle.value = ''
+    draftContent.value = ''
+    composerActive.value = false
+    createPostError.value = ''
     puzzles.value = []
     puzzlesError.value = ''
     communityTags.value = []
@@ -342,11 +406,26 @@ watch(activeTab, (tab) => {
   }
 })
 
+watch(
+  () => canMentionEveryone.value && community.value?.name,
+  async (communityName) => {
+    mentionRoles.value = []
+    if (!communityName) return
+    try {
+      mentionRoles.value = await fetchRoles(communityName)
+    } catch {
+      // Không tải được danh sách vai trò thì vẫn giữ gợi ý thành viên và @everyone.
+    }
+  },
+  { immediate: true },
+)
+
 // Điểm cuối chỉ tồn tại khi còn trang sau, nên theo dõi ref để gắn hoặc gỡ observer đúng lúc.
 watch(feedEnd, observeFeedEnd)
 
 onMounted(() => {
   authStore.initialize()
+  document.addEventListener('click', handleComposerOutsideClick)
   feedEndObserver = new IntersectionObserver(
     (entries) => {
       if (entries.some((entry) => entry.isIntersecting)) loadMore()
@@ -358,6 +437,7 @@ onMounted(() => {
 
 onBeforeUnmount(() => {
   if (toastTimer) window.clearTimeout(toastTimer)
+  document.removeEventListener('click', handleComposerOutsideClick)
   feedEndObserver?.disconnect()
 })
 </script>
@@ -397,7 +477,7 @@ onBeforeUnmount(() => {
               <span><b>{{ community.memberCount }}</b> {{ community.memberCount === 1 ? 'member' : 'members' }}</span>
             </p>
           </div>
-          <CommunityHeaderActions :community="community" :active-tab="activeTab" :busy="isMembershipBusy" @join="changeMembership(joinCommunity)" @leave="changeMembership(leaveCommunity)" @create="openComposer" @report="reportCommunity" />
+          <CommunityHeaderActions :community="community" :active-tab="activeTab" :busy="isMembershipBusy" @join="changeMembership(joinCommunity)" @leave="changeMembership(leaveCommunity)" @report="reportCommunity" />
         </header>
         <p v-if="actionError" class="action-error" role="alert">{{ actionError }}</p>
 
@@ -409,6 +489,45 @@ onBeforeUnmount(() => {
             </div>
 
             <div v-if="activeTab === 'posts'" role="tabpanel" aria-labelledby="tab-posts" class="posts">
+              <form
+                v-if="canPost"
+                ref="inlineComposerRef"
+                class="inline-composer"
+                data-test="inline-post-composer"
+                @submit.prevent="submitInlinePost"
+              >
+                <RichTextEditor
+                  v-model="draftContent"
+                  v-model:title="draftTitle"
+                  v-model:active="composerActive"
+                  type="post"
+                  show-title
+                  collapsible
+                  title-placeholder="Post title (optional)"
+                  placeholder="Share something with the community..."
+                  :mention-members="members"
+                  :mention-roles="mentionRoles"
+                  :can-mention-everyone="canMentionEveryone"
+                  :current-user-id="currentUserId"
+                  :disabled="creatingPost"
+                >
+                  <template #footer>
+                    <div class="inline-composer__foot">
+                      <p v-if="createPostError" class="inline-composer__error" role="alert">{{ createPostError }}</p>
+                      <button
+                        type="submit"
+                        class="btn p"
+                        data-test="inline-post-submit"
+                        :tabindex="composerActive ? 0 : -1"
+                        :disabled="creatingPost"
+                      >
+                        <span v-if="creatingPost" class="spinner" aria-hidden="true"></span>
+                        {{ creatingPost ? 'Posting…' : 'Post' }}
+                      </button>
+                    </div>
+                  </template>
+                </RichTextEditor>
+              </form>
               <PinnedPosts :posts="pinnedPosts" :can-pin="canPinPosts" @unpin="togglePin" />
               <PostList
                 :posts="posts"

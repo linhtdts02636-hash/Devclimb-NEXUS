@@ -78,6 +78,7 @@ defineEmits(['retry', 'edit', 'delete', 'pin', 'warn', 'report'])
         :post="post"
         :images="post.images?.length ? post.images : images"
         :files="post.files ?? []"
+        :tags="post.tags ?? []"
         :current-user-id="currentUserId"
         :can-remove-others="canRemoveOthers"
         :can-pin="canPin"

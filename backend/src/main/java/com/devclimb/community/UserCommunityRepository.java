@@ -13,6 +13,8 @@ public interface UserCommunityRepository extends JpaRepository<UserCommunity, Us
 
 	boolean existsByIdUserIdAndIdCommunityIdAndMemberTrue(Integer userId, Integer communityId);
 
+	boolean existsByIdUserIdAndOwnerTrueAndMemberTrue(Integer userId);
+
 	@Query("""
 			select new com.devclimb.community.MemberDTO(u.id, u.name, u.imageUrl, uc.owner, uc.joinedAt)
 			from UserCommunity uc join User u on u.id = uc.id.userId

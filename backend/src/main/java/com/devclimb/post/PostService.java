@@ -6,6 +6,7 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.stream.Collectors;
 
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -14,6 +15,7 @@ import com.devclimb.notification.Mentions;
 import com.devclimb.notification.NotificationEvent;
 import com.devclimb.notification.NotificationKind;
 import com.devclimb.notification.NotificationPublisher;
+import com.devclimb.posttag.PostTagService;
 import com.devclimb.upload.Attachment;
 import com.devclimb.upload.AttachmentDTO;
 import com.devclimb.upload.AttachmentRepository;
@@ -46,6 +48,7 @@ import com.devclimb.user.User;
 public class PostService {
 
 	private static final int MAXIMUM_TITLE_LENGTH = 255;
+	private static final int MAXIMUM_CONTENT_LENGTH = 2000;
 	private static final int PAGE_SIZE = 20;
 	private static final int MAXIMUM_ATTACHMENTS = 10;
 	private static final int MAXIMUM_ATTACHMENT_NAME_LENGTH = 255;
@@ -63,6 +66,7 @@ public class PostService {
 	private final PostAttachmentUploadService postAttachmentUploadService;
 	private final AttachmentCleanupService attachmentCleanupService;
 	private final NotificationPublisher notificationPublisher;
+	private final PostTagService postTagService;
 
 	public PostService(PostRepository postRepository, CommunityRepository communityRepository,
 			UserCommunityRepository userCommunityRepository, PuzzleRepository puzzleRepository,
@@ -71,6 +75,19 @@ public class PostService {
 			ReactionService reactionService, AttachmentRepository attachmentRepository,
 			PostAttachmentUploadService postAttachmentUploadService, AttachmentCleanupService attachmentCleanupService,
 			NotificationPublisher notificationPublisher) {
+		this(postRepository, communityRepository, userCommunityRepository, puzzleRepository, submissionRepository,
+				authenticationService, communityAccessService, roleService, reactionService, attachmentRepository,
+				postAttachmentUploadService, attachmentCleanupService, notificationPublisher, null);
+	}
+
+	@Autowired
+	public PostService(PostRepository postRepository, CommunityRepository communityRepository,
+			UserCommunityRepository userCommunityRepository, PuzzleRepository puzzleRepository,
+			SubmissionRepository submissionRepository, AuthenticationService authenticationService,
+			CommunityAccessService communityAccessService, RoleService roleService,
+			ReactionService reactionService, AttachmentRepository attachmentRepository,
+			PostAttachmentUploadService postAttachmentUploadService, AttachmentCleanupService attachmentCleanupService,
+			NotificationPublisher notificationPublisher, PostTagService postTagService) {
 		this.notificationPublisher = notificationPublisher;
 		this.postRepository = postRepository;
 		this.communityRepository = communityRepository;
@@ -84,6 +101,7 @@ public class PostService {
 		this.attachmentRepository = attachmentRepository;
 		this.attachmentCleanupService = attachmentCleanupService;
 		this.postAttachmentUploadService = postAttachmentUploadService;
+		this.postTagService = postTagService;
 	}
 
 	@Transactional
@@ -100,6 +118,9 @@ public class PostService {
 				request.attachments());
 
 		Post saved = postRepository.save(new Post(author, community, title, content));
+		if (postTagService != null) {
+			postTagService.syncPostTags(saved, content);
+		}
 		attachmentRepository.saveAll(attachmentRequests.stream()
 				.map(attachment -> toAttachment(saved, attachment)).toList());
 		publishNewPostNotifications(author, communityId, saved, mentions);
@@ -177,7 +198,11 @@ public class PostService {
 		}
 
 		post.update(trimmedTitle, trimmedContent);
-		return withAuthorRole(PostDTO.of(postRepository.save(post)), user.getId());
+		Post saved = postRepository.save(post);
+		if (postTagService != null) {
+			postTagService.syncPostTags(saved, trimmedContent);
+		}
+		return withAuthorRole(PostDTO.of(saved), user.getId());
 	}
 
 	@Transactional
@@ -251,8 +276,12 @@ public class PostService {
 			throw new ApiException(ErrorCode.MENTION_NOT_SUPPORTED);
 		}
 		Post post = new Post(author, puzzle, validateTitle(request.title()), content);
+		Post saved = postRepository.save(post);
+		if (postTagService != null) {
+			postTagService.syncPostTags(saved, content);
+		}
 		Integer communityId = puzzle.getCommunity() != null ? puzzle.getCommunity().getId() : null;
-		return withAuthorRoles(List.of(PostDTO.of(postRepository.save(post))), communityId, author.getId()).get(0);
+		return withAuthorRoles(List.of(PostDTO.of(saved)), communityId, author.getId()).get(0);
 	}
 
 	@Transactional(readOnly = true)
@@ -291,10 +320,14 @@ public class PostService {
 		if (page.isEmpty()) {
 			return new PostPageDTO(page, null);
 		}
-		Map<Integer, ReactionSummaryDTO> reactions = reactionService.summariesFor(
-				page.stream().map(PostDTO::id).toList(), viewerId);
+		List<Integer> postIds = page.stream().map(PostDTO::id).toList();
+		Map<Integer, ReactionSummaryDTO> reactions = reactionService.summariesFor(postIds, viewerId);
+		Map<Integer, List<String>> tagsByPost = postTagService != null
+				? postTagService.tagsByPostIds(postIds)
+				: Map.of();
 		List<PostDTO> enriched = page.stream()
-				.map(post -> post.withReaction(reactions.get(post.id())))
+				.map(post -> post.withReaction(reactions.get(post.id()))
+						.withTags(tagsFor(tagsByPost, post.id())))
 				.toList();
 		return new PostPageDTO(enriched, nextCursor);
 	}
@@ -320,11 +353,22 @@ public class PostService {
 		Map<Integer, ReactionSummaryDTO> reactions = reactionService.summariesFor(postIds, viewerId);
 		Map<Integer, List<Attachment>> attachmentsByPost = attachmentRepository.findByPostIdInOrderByIdAsc(postIds)
 				.stream().collect(Collectors.groupingBy(Attachment::getPostId));
+		Map<Integer, List<String>> tagsByPost = postTagService != null
+				? postTagService.tagsByPostIds(postIds)
+				: Map.of();
 		return posts.stream()
 				.map(post -> withAttachments(post, attachmentsByPost.getOrDefault(post.id(), List.of()))
 						.withAuthorRole(displayRoles.get(post.author().userId()))
-						.withReaction(reactions.get(post.id())))
+						.withReaction(reactions.get(post.id()))
+						.withTags(tagsFor(tagsByPost, post.id())))
 				.toList();
+	}
+
+	private List<String> tagsFor(Map<Integer, List<String>> tagsByPost, Integer postId) {
+		if (postId == null || tagsByPost.isEmpty()) {
+			return List.of();
+		}
+		return tagsByPost.getOrDefault(postId, List.of());
 	}
 
 	// Ảnh đi vào images (giữ dạng link), mọi loại còn lại đi vào files.
@@ -407,6 +451,9 @@ public class PostService {
 		String trimmedContent = content == null ? "" : content.strip();
 		if (trimmedContent.isEmpty()) {
 			throw new ApiException(ErrorCode.POST_CONTENT_EMPTY);
+		}
+		if (trimmedContent.length() > MAXIMUM_CONTENT_LENGTH) {
+			throw new ApiException(ErrorCode.POST_CONTENT_TOO_LONG);
 		}
 		return trimmedContent;
 	}
