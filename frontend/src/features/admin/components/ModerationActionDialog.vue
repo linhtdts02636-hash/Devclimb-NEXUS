@@ -92,7 +92,7 @@ async function submit() {
 
       <template v-if="mode !== 'delete'">
         <label for="moderation-type">Violation</label>
-        <select id="moderation-type" v-model="type" :disabled="busy">
+        <select id="moderation-type" v-model="type" class="select-field" :disabled="busy">
           <option v-for="option in VIOLATION_TYPES" :key="option.value" :value="option.value">{{ option.label }}</option>
         </select>
         <label for="moderation-reason">Reason</label>
@@ -145,8 +145,7 @@ async function submit() {
 }
 
 .action-form textarea,
-.action-form input,
-.action-form select {
+.action-form input {
   box-sizing: border-box;
   width: 100%;
   padding: var(--s-2) var(--s-3);
@@ -155,6 +154,10 @@ async function submit() {
   background: var(--s1);
   border: 1px solid var(--line2);
   border-radius: var(--r-sm);
+}
+
+.action-form select {
+  width: 100%;
 }
 
 .action-form textarea {

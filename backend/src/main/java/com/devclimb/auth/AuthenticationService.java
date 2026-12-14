@@ -59,6 +59,14 @@ public class AuthenticationService {
 		return user;
 	}
 
+	// Chỉ cho kháng cáo: người bị khoá vẫn đăng nhập được để đọc lý do và gửi kháng cáo, nên bỏ qua requireActiveAccount.
+	@Transactional(readOnly = true)
+	public User findCurrentUserAllowBanned(AuthenticatedFirebaseUser firebaseUser) {
+		requireVerifiedEmail(firebaseUser);
+		return userRepository.findByFirebaseUid(firebaseUser.firebaseUid())
+				.orElseThrow(() -> new ApiException(ErrorCode.USER_NOT_FOUND));
+	}
+
 	// Mọi thao tác quản trị nền tảng bắt đầu bằng lời gọi này.
 	@Transactional(readOnly = true)
 	public User findCurrentAdmin(AuthenticatedFirebaseUser firebaseUser) {

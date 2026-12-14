@@ -1,9 +1,12 @@
 <script setup>
+import { onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { useAuthStore } from '../../../stores/authStore'
 import AppLogo from '../../common/AppLogo.vue'
 import Avatar from '../../common/Avatar.vue'
 import ThemeToggle from '../../common/ThemeToggle.vue'
+import { activeWarningCount, forgetActiveWarnings, loadActiveWarningCount } from '../../../features/appeal/activeWarnings'
+import AdminNavButton from '../../../features/admin/components/AdminNavButton.vue'
 import NotificationBell from '../../../features/notification/components/NotificationBell.vue'
 import NotificationToast from '../../../features/notification/components/NotificationToast.vue'
 import { useNotificationStore } from '../../../features/notification/notificationStore'
@@ -13,8 +16,11 @@ const authStore = useAuthStore()
 const router = useRouter()
 const notificationStore = useNotificationStore()
 
+onMounted(loadActiveWarningCount)
+
 async function handleLogout() {
   notificationStore.disconnect()
+  forgetActiveWarnings()
   await authStore.logout()
   router.push('/login')
 }
@@ -31,7 +37,10 @@ async function handleLogout() {
         <li><RouterLink to="/explore/communities">Explore communities</RouterLink></li>
       </ul>
       <div class="actions">
+        <!-- Chỉ hiện khi đang có cảnh cáo còn hiệu lực, để người dùng biết còn đường kháng cáo. -->
+        <RouterLink v-if="activeWarningCount > 0" class="btn warnings-link" to="/appeal"><span class="hide-on-phone">Warnings</span> <span class="warnings-count">{{ activeWarningCount }}</span></RouterLink>
         <NotificationBell />
+        <AdminNavButton v-if="authStore.profile?.admin === true" />
         <ThemeToggle />
         <Avatar
           v-if="authStore.profile"

@@ -22,6 +22,11 @@ const props = defineProps({
     type: Boolean,
     default: false,
   },
+  // True khi trang cha có hộp thoại báo cáo: hiện mục Report cho bài của người khác.
+  canReport: {
+    type: Boolean,
+    default: false,
+  },
   // True khi người xem có quyền WARN_MEMBERS: được cảnh cáo tác giả của bài (trừ bài của chính mình).
   canWarn: {
     type: Boolean,
@@ -58,7 +63,7 @@ const props = defineProps({
   },
 })
 
-defineEmits(['edit', 'delete', 'pin', 'warn'])
+defineEmits(['edit', 'delete', 'pin', 'warn', 'report'])
 
 const menuOpen = ref(false)
 const rootElement = ref(null)
@@ -95,7 +100,8 @@ const isAuthor = computed(
 )
 const canDelete = computed(() => isAuthor.value || props.canRemoveOthers)
 const canWarnAuthor = computed(() => props.canWarn && !isAuthor.value)
-const hasActions = computed(() => canDelete.value || props.canPin || canWarnAuthor.value)
+const canReportPost = computed(() => props.canReport && !isAuthor.value)
+const hasActions = computed(() => canDelete.value || props.canPin || canWarnAuthor.value || canReportPost.value)
 const authorRole = computed(() => props.post.author?.role ?? null)
 </script>
 
@@ -128,6 +134,7 @@ const authorRole = computed(() => props.post.author?.role ?? null)
           <button v-if="canPin" type="button" role="menuitem" @click="menuOpen = false; $emit('pin', post)">{{ post.isPinned ? 'Unpin' : 'Pin' }}</button>
           <button v-if="isAuthor" type="button" role="menuitem" @click="menuOpen = false; $emit('edit', post)">Edit</button>
           <button v-if="canWarnAuthor" type="button" role="menuitem" @click="menuOpen = false; $emit('warn', post)">Warn author</button>
+          <button v-if="canReportPost" type="button" role="menuitem" class="post__menu-danger" @click="menuOpen = false; $emit('report', post)"><svg class="menu-flag" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 21V4M5 4h11l-2 4 2 4H5" /></svg>Report post</button>
           <button v-if="canDelete" type="button" role="menuitem" class="post__menu-danger" @click="menuOpen = false; $emit('delete', post)">Delete</button>
         </div>
       </div>
@@ -281,7 +288,14 @@ const authorRole = computed(() => props.post.author?.role ?? null)
 }
 
 .post__menu .post__menu-danger {
+  gap: var(--s-2);
   color: var(--bad);
+}
+
+.post__menu .menu-flag {
+  flex: none;
+  width: 16px;
+  height: 16px;
 }
 
 .post__title {

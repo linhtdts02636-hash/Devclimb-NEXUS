@@ -11,7 +11,9 @@ import { describeApiError } from '../../config/apiClient'
 import SubscribeBellButton from '../../features/notification/components/SubscribeBellButton.vue'
 import { fetchUserBell, setUserBell } from '../../features/notification/notificationApi'
 import PostList from '../../features/post/components/PostList.vue'
+import { mentionsToPlainText } from '../../features/post/mentions'
 import { toPuzzleCard } from '../../features/puzzle/puzzleMapper'
+import ReportDialog from '../../features/report/components/ReportDialog.vue'
 import EditProfileModal from '../../features/user/components/EditProfileModal.vue'
 import ProfileAchievementsCarousel from '../../features/user/components/ProfileAchievementsCarousel.vue'
 import ProfileBreakdownChart from '../../features/user/components/ProfileBreakdownChart.vue'
@@ -86,6 +88,27 @@ let overviewRequestId = 0
 const userId = computed(() => {
   const value = Number(route.params.id)
   return Number.isInteger(value) && value > 0 ? value : null
+})
+
+// Đối tượng đang báo cáo: { type, id, label }, null nghĩa là hộp thoại đóng.
+const reportTarget = ref(null)
+
+function reportPost(post) {
+  reportTarget.value = { type: 'POST', id: post.id, label: post.title || mentionsToPlainText(post.content ?? '') }
+}
+const reportToast = ref('')
+let reportToastTimer = null
+
+function showReportToast(message) {
+  reportToast.value = message
+  if (reportToastTimer) window.clearTimeout(reportToastTimer)
+  reportToastTimer = window.setTimeout(() => {
+    reportToast.value = ''
+  }, 4000)
+}
+
+onBeforeUnmount(() => {
+  if (reportToastTimer) window.clearTimeout(reportToastTimer)
 })
 
 const isOwnProfile = computed(
@@ -504,6 +527,10 @@ watch(() => route.params.id, loadProfile, { immediate: true })
               :watch-key="profile.id"
               label="Notify me when this user posts"
             />
+            <button type="button" class="btn report-user" @click="reportTarget = { type: 'USER', id: profile.id, label: profile.name }">
+              <svg class="menu-flag" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 21V4M5 4h11l-2 4 2 4H5" /></svg>
+              Report user
+            </button>
           </span>
         </div>
 
@@ -693,6 +720,8 @@ watch(() => route.params.id, loadProfile, { immediate: true })
           :loading="postsLoading"
           :error="postsError"
           :current-user-id="authStore.profile?.id ?? null"
+          can-report
+          @report="reportPost"
           @retry="loadUserPosts"
         />
         <div v-if="postsNextCursor !== null && !postsLoading" ref="postsEnd" class="feed-end" aria-hidden="true"></div>
@@ -705,6 +734,11 @@ watch(() => route.params.id, loadProfile, { immediate: true })
       :profile="profile"
       @saved="handleProfileSaved"
     />
+
+    <ReportDialog :target="reportTarget" @close="reportTarget = null" @reported="showReportToast" />
+    <Transition name="toast">
+      <div v-if="reportToast" class="toast" role="status">{{ reportToast }}</div>
+    </Transition>
   </main>
 </template>
 
@@ -1143,9 +1177,45 @@ watch(() => route.params.id, loadProfile, { immediate: true })
     padding: 0 var(--s-3);
   }
 }
+.follow-actions .report-user {
+  color: var(--bad);
+}
+
+.follow-actions .menu-flag {
+  width: 16px;
+  height: 16px;
+  margin-right: var(--s-2);
+  vertical-align: -3px;
+}
+
 .follow-actions {
   display: inline-flex;
   align-items: center;
   gap: var(--s-2);
+}
+
+.toast {
+  position: fixed;
+  right: var(--s-5);
+  bottom: var(--s-5);
+  z-index: 60;
+  max-width: 360px;
+  padding: var(--s-3) var(--s-4);
+  background: var(--s1);
+  border: 1px solid var(--line2);
+  border-radius: var(--r);
+  box-shadow: var(--sh-card);
+  font-size: var(--t-sm);
+}
+
+.toast-enter-active,
+.toast-leave-active {
+  transition: opacity 0.25s var(--ease), transform 0.25s var(--ease);
+}
+
+.toast-enter-from,
+.toast-leave-to {
+  opacity: 0;
+  transform: translateY(16px);
 }
 </style>

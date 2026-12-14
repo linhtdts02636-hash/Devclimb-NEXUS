@@ -29,7 +29,7 @@ Mã nguồn nằm trong `backend/src/main/java/com/devclimb/`. Mỗi package là
 | `upload` | Tạo presigned URL cho R2, và các lớp file đính kèm của bài viết (`Attachment*`) |
 | `common` | Lỗi (`ErrorCode`, `ApiException`), bảo mật, cấu hình |
 
-Các package `announcement`, `appeal`, `comment`, `ctag`, `notification`, `trophy`, `warn` hiện chưa có controller, tức chưa có API cho chúng.
+Các package `announcement`, `comment`, `ctag`, `notification`, `trophy`, `warn` hiện chưa có controller, tức chưa có API cho chúng. Package `appeal` có API kháng cáo (mục 5, "Kháng cáo").
 
 ## 2. Chạy ở máy local
 
@@ -160,6 +160,23 @@ Tạo bài cần quyền `ATTACH_FILES` nếu có file không phải ảnh. URL 
 | GET | `/api/communities/{name}/max-warns/over-limit?maxWarns=N` | owner | Xem trước ai vượt giới hạn nếu hạ xuống N |
 | PUT | `/api/communities/{name}/max-warns` | owner | Đổi giới hạn. Body: `{maxWarns, endedWarnIds}` |
 
+### Kháng cáo
+| Method | Đường dẫn | Quyền | Mô tả |
+| --- | --- | --- | --- |
+| GET | `/api/appeals/mine` | đăng nhập, kể cả bị khoá | Cảnh cáo còn hiệu lực của mình (cảnh cáo tài khoản và cảnh cáo cộng đồng mình làm chủ), kèm `banned`, `canAppeal`, trạng thái kháng cáo |
+| POST | `/api/appeals` | đăng nhập, kể cả bị khoá | Gửi kháng cáo. Body: `{warnId, content}`. Trả 201 |
+| GET | `/api/admin/appeals?status=&page=&size=` | admin | Danh sách kháng cáo, mới nhất trước. `status`: `ALL`, `PENDING`, `APPROVED`, `REJECTED` |
+| GET | `/api/admin/appeals/pending-count` | admin | Số kháng cáo `PENDING` cho sidebar |
+| PATCH | `/api/admin/appeals/{id}/status` | admin | Duyệt hoặc từ chối. Body: `{status: "APPROVED" \| "REJECTED"}`. Trả 204 |
+
+### Báo cáo
+| Method | Đường dẫn | Quyền | Mô tả |
+| --- | --- | --- | --- |
+| POST | `/api/reports` | đăng nhập | Báo cáo bài viết, cộng đồng hoặc người dùng. Body: `{targetType: POST\|COMMUNITY\|USER, targetId, type, description?}`. Trả 201 |
+| GET | `/api/admin/reports?status=&targetType=&page=&size=` | admin | Danh sách báo cáo, mới nhất trước. `status`: ALL, PENDING, RESOLVED, DISMISSED; `targetType`: ALL, POST, COMMUNITY, USER |
+| GET | `/api/admin/reports/pending-count` | admin | Số báo cáo đang chờ, hiện ở sidebar admin |
+| PATCH | `/api/admin/reports/{id}/status` | admin | Body: `{status}` chỉ nhận RESOLVED hoặc DISMISSED. Trả 204 |
+
 ### Puzzle, cuộc thi, nộp bài
 | Method | Đường dẫn | Mô tả |
 | --- | --- | --- |
@@ -221,6 +238,22 @@ Các endpoint `GET /api/contests`, `GET /api/contests/{id}` và `GET /api/contes
 - Cảnh cáo có thể gắn với một bài qua `postId`. Bài phải thuộc đúng cộng đồng và do chính người bị cảnh cáo viết, nếu không trả `WARN_POST_INVALID`. Hệ thống chụp lại tiêu đề (`cwarn_posttitle`, với bài không có tiêu đề thì lấy đoạn đầu nội dung, tối đa 120 ký tự) và toàn bộ nội dung (`cwarn_postcontent`), rồi **xoá bài ngay**. `cwarn_postid` về null nhờ khoá ngoại `ON DELETE SET NULL`. Bài thảo luận puzzle (`comm_id` null) không gắn được vào cảnh cáo.
 - Khi một người bị cấm (cấm tay, tự cấm do vượt `maxWarns`, hoặc bị cấm khi hạ giới hạn), mọi bài và bình luận của họ trong cộng đồng đó bị xoá (`BanService.banMember`). Bình luận con, file đính kèm và reaction bị xoá theo qua `ON DELETE CASCADE`. Puzzle họ đã tạo và bài thảo luận puzzle không bị xoá. File đính kèm của các bài bị xoá được xoá khỏi R2 (xem dưới).
 - Chưa có thông báo đẩy. Người bị cảnh cáo chỉ thấy khi vào trang cộng đồng.
+
+### Kháng cáo
+- Dùng lại bảng `appeal`, thêm cột `appe_reviewerid` và chỉ mục duy nhất `uq_appeal_warn` (mỗi cảnh cáo một kháng cáo; bị từ chối là kết thúc). Cảnh cáo tài khoản và cảnh cáo cộng đồng đều nằm ở bảng `warn` (`SystemWarn`): `comm_id` null là cảnh cáo tài khoản, có giá trị là cảnh cáo cộng đồng và `warn_warneeid` là chủ cộng đồng, nên chủ cộng đồng là người kháng cáo.
+- Hai route của người dùng dùng `AuthenticationService.findCurrentUserAllowBanned`: bỏ qua kiểm tra khoá để người bị khoá vẫn đọc được lý do và kháng cáo. Các route khác vẫn trả `ACCOUNT_DISABLED`.
+- Nội dung bắt buộc, tối đa 1000 ký tự. Chỉ kháng cáo cảnh cáo của chính mình và còn hiệu lực (`warn_isactive` và `warn_enddate` chưa qua).
+- Người (hoặc cộng đồng) đang bị khoá chỉ kháng cáo cảnh cáo mới nhất còn hiệu lực của đối tượng đó (`APPEAL_ONLY_LATEST`); người còn hoạt động kháng cáo được mọi cảnh cáo còn hiệu lực.
+- Duyệt (`APPROVED`): nếu đối tượng đang bị khoá thì gỡ khoá và vô hiệu mọi cảnh cáo của đối tượng (cùng hàm với bỏ khoá thủ công); nếu không thì chỉ vô hiệu cảnh cáo đó. Từ chối (`REJECTED`) chỉ đổi trạng thái. Đã quyết định thì không đổi lại (`APPEAL_ALREADY_CLOSED`).
+- Chưa có thông báo cho người kháng cáo về kết quả; họ thấy trên trang `/appeal`.
+
+### Báo cáo
+- Bảng `report`: người báo cáo `user_id`, đối tượng là một trong `post_id`, `comm_id`, `repo_targetuserid` theo `repo_targettype`. Ba khoá ngoại đều `ON DELETE SET NULL` nên xoá đối tượng không mất báo cáo; `repo_targetlabel` chụp lại tiêu đề hoặc tên lúc báo cáo.
+- Lý do dùng `ViolationType` (`repo_type`), mô tả tuỳ chọn tối đa 500 ký tự (`repo_reason`). Vượt thì trả `REPORT_DESCRIPTION_TOO_LONG`.
+- Không báo cáo chính mình hoặc bài của mình (`CANNOT_REPORT_SELF`). Bài hoặc cộng đồng riêng tư mà người báo cáo không xem được trả 404 như không tồn tại.
+- Đang có báo cáo `PENDING` cùng người, cùng đối tượng thì trả `REPORT_ALREADY_EXISTS` (chỉ mục duy nhất một phần `uq_report_pending`). Sau khi admin đóng thì báo cáo lại được.
+- Bình luận là dòng `post` có `post_parentid`, báo cáo được qua `targetType = POST`; link trong trang admin dẫn về bài cha.
+- Admin chỉ xem và đổi trạng thái `PENDING` thành `RESOLVED` hoặc `DISMISSED` (ghi `repo_reviewedat`, `repo_reviewerid`). Đã đóng thì không đổi lại (`REPORT_ALREADY_CLOSED`). Cảnh cáo hoặc cấm vẫn làm ở chức năng admin có sẵn.
 
 ### Upload và file đính kèm
 Luồng tải file lên gồm ba bước:
@@ -349,6 +382,9 @@ Lỗi nghiệp vụ ném `ApiException(ErrorCode)`. `GlobalExceptionHandler` đ�
 | `MEMBER_NOT_BANNED` | 409 | Bỏ cấm người không bị cấm |
 | `WARN_CONTENT_EMPTY`, `WARN_CONTENT_TOO_LONG`, `WARN_DURATION_INVALID`, `WARN_POST_INVALID` | 400 | Cảnh cáo không hợp lệ |
 | `MAX_WARNS_INVALID` | 400 | Giới hạn ngoài khoảng 1 đến 20 |
+| `APPEAL_INVALID`, `APPEAL_CONTENT_TOO_LONG`, `APPEAL_STATUS_INVALID` | 400 | Kháng cáo trống, quá 1000 ký tự, hoặc trạng thái duyệt sai |
+| `APPEAL_WARN_NOT_FOUND`, `APPEAL_NOT_FOUND` | 404 | Cảnh cáo không phải của mình, hoặc không có kháng cáo |
+| `APPEAL_WARN_NOT_APPEALABLE`, `APPEAL_ONLY_LATEST`, `APPEAL_ALREADY_EXISTS`, `APPEAL_ALREADY_CLOSED` | 409 | Cảnh cáo hết hiệu lực, chỉ kháng cáo được cảnh cáo mới nhất khi bị khoá, đã kháng cáo, hoặc đã quyết định |
 | `ATTACHMENT_LIMIT_REACHED`, `ATTACHMENT_INVALID`, `ATTACHMENT_REJECTED` | 400 | Vấn đề về file đính kèm |
 | `TOO_MANY_IDS` | 400 | Gửi quá 20 id cộng đồng một lần |
 | `NOTIFICATION_NOT_FOUND` | 404 | Thông báo không có hoặc không thuộc về người gọi |

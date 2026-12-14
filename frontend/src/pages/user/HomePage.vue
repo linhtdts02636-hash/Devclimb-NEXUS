@@ -11,8 +11,10 @@ import HomeRightRail from '../../features/home/components/HomeRightRail.vue'
 import UserCarousel from '../../features/home/components/UserCarousel.vue'
 import { fetchHomeSidebar } from '../../features/home/homeApi'
 import { useHomeRecommendation } from '../../features/home/useHomeRecommendation'
+import { mentionsToPlainText } from '../../features/post/mentions'
 import PuzzleCard from '../../features/puzzle/components/PuzzleCard.vue'
 import { toPuzzleCard } from '../../features/puzzle/puzzleMapper'
+import ReportDialog from '../../features/report/components/ReportDialog.vue'
 import { useAuthStore } from '../../stores/authStore'
 
 const route = useRoute()
@@ -73,6 +75,23 @@ async function loadSidebar() {
   }
 }
 
+// Đối tượng đang báo cáo: { type, id, label }, null nghĩa là hộp thoại đóng.
+const reportTarget = ref(null)
+const toast = ref('')
+let toastTimer = null
+
+function reportPost(post) {
+  reportTarget.value = { type: 'POST', id: post.id, label: post.title || mentionsToPlainText(post.content ?? '') }
+}
+
+function showToast(message) {
+  toast.value = message
+  if (toastTimer) window.clearTimeout(toastTimer)
+  toastTimer = window.setTimeout(() => {
+    toast.value = ''
+  }, 4000)
+}
+
 const loadMoreSentinel = ref(null)
 let sentinelObserver = null
 
@@ -111,6 +130,7 @@ onMounted(() => {
 
 onBeforeUnmount(() => {
   disconnectSentinelObserver()
+  if (toastTimer) window.clearTimeout(toastTimer)
 })
 </script>
 
@@ -171,6 +191,8 @@ onBeforeUnmount(() => {
                   :community-name="block.item.communityName || ''"
                   :community-image-url="block.item.communityImageUrl || ''"
                   :current-user-id="authStore.profile?.id ?? null"
+                  can-report
+                  @report="reportPost"
                 />
                 <ClearGlassBreakdown
                   v-if="isDebugMode"
@@ -219,6 +241,11 @@ onBeforeUnmount(() => {
         :loading="sidebarLoading"
       />
     </div>
+
+    <ReportDialog :target="reportTarget" @close="reportTarget = null" @reported="showToast" />
+    <Transition name="toast">
+      <div v-if="toast" class="toast" role="status">{{ toast }}</div>
+    </Transition>
   </div>
 </template>
 
@@ -410,6 +437,31 @@ main {
 .left-rail {
   position: sticky;
   top: 92px;
+}
+
+.toast {
+  position: fixed;
+  right: var(--s-5);
+  bottom: var(--s-5);
+  z-index: 60;
+  max-width: 360px;
+  padding: var(--s-3) var(--s-4);
+  background: var(--s1);
+  border: 1px solid var(--line2);
+  border-radius: var(--r);
+  box-shadow: var(--sh-card);
+  font-size: var(--t-sm);
+}
+
+.toast-enter-active,
+.toast-leave-active {
+  transition: opacity 0.25s var(--ease), transform 0.25s var(--ease);
+}
+
+.toast-enter-from,
+.toast-leave-to {
+  opacity: 0;
+  transform: translateY(16px);
 }
 
 @media (max-width: 1160px) {
