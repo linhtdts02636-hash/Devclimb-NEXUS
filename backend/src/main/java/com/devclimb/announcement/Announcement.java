@@ -49,6 +49,10 @@ public class Announcement {
 	@Column(name = "anno_ispinned", nullable = false)
 	private boolean pinned;
 
+	// Cột có sẵn trong DB: false nghĩa là bản nháp, chỉ admin nhìn thấy.
+	@Column(name = "anno_ispublished", nullable = false)
+	private boolean published = true;
+
 	@Generated(event = EventType.INSERT)
 	@Column(name = "anno_createdat", insertable = false, updatable = false, nullable = false)
 	private Instant createdAt;
@@ -60,17 +64,23 @@ public class Announcement {
 	}
 
 	public Announcement(User author, String title, String content, AnnouncementType type) {
+		this(author, title, content, type, true);
+	}
+
+	public Announcement(User author, String title, String content, AnnouncementType type, boolean published) {
 		this.author = author;
 		this.title = title;
 		this.content = content;
 		this.type = type;
 		this.pinned = false;
+		this.published = published;
 	}
 
-	public void update(String title, String content, AnnouncementType type, Instant updatedAt) {
+	public void update(String title, String content, AnnouncementType type, boolean published, Instant updatedAt) {
 		this.title = title;
 		this.content = content;
 		this.type = type;
+		this.published = published;
 		this.updatedAt = updatedAt;
 	}
 
@@ -109,6 +119,10 @@ public class Announcement {
 
 	public boolean isPinned() {
 		return pinned;
+	}
+
+	public boolean isPublished() {
+		return published;
 	}
 
 	public Instant getCreatedAt() {

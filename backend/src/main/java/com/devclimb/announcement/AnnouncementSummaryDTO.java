@@ -13,5 +13,6 @@ public record AnnouncementSummaryDTO(
 		AuthorDTO author,
 		Instant createdAt,
 		Instant updatedAt,
-		boolean pinned) {
+		boolean pinned,
+		boolean published) {
 }

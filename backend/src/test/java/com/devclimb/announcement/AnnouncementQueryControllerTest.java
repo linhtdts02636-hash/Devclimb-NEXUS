@@ -42,14 +42,14 @@ class AnnouncementQueryControllerTest {
 
 	private AnnouncementDTO dto() {
 		return new AnnouncementDTO(ANNOUNCEMENT_ID, "Launch night", "Details", AnnouncementType.RELEASE,
-				new AuthorDTO(1, "Admin", null), Instant.parse("2026-12-12T10:00:00Z"), null, false);
+				new AuthorDTO(1, "Admin", null), Instant.parse("2026-12-12T10:00:00Z"), null, false, true);
 	}
 
 	@Test
 	void list_returnsPageWithoutToken() throws Exception {
 		AnnouncementSummaryDTO summary = new AnnouncementSummaryDTO(ANNOUNCEMENT_ID, "Launch night", "Details",
 				AnnouncementType.RELEASE, new AuthorDTO(1, "Admin", null),
-				Instant.parse("2026-12-12T10:00:00Z"), null, false);
+				Instant.parse("2026-12-12T10:00:00Z"), null, false, true);
 		when(announcementService.list(0, 20))
 				.thenReturn(new AnnouncementPageDTO(List.of(summary), 0, 20, 1, false, 0));
 
@@ -58,6 +58,7 @@ class AnnouncementQueryControllerTest {
 				.andExpect(jsonPath("$.items[0].id").value(ANNOUNCEMENT_ID))
 				.andExpect(jsonPath("$.items[0].type").value("RELEASE"))
 				.andExpect(jsonPath("$.items[0].summary").value("Details"))
+				.andExpect(jsonPath("$.items[0].published").value(true))
 				.andExpect(jsonPath("$.pinnedCount").value(0));
 
 		verify(announcementService).list(0, 20);
@@ -85,7 +86,8 @@ class AnnouncementQueryControllerTest {
 				.andExpect(status().isOk())
 				.andExpect(jsonPath("$.id").value(ANNOUNCEMENT_ID))
 				.andExpect(jsonPath("$.content").value("Details"))
-				.andExpect(jsonPath("$.pinned").value(false));
+				.andExpect(jsonPath("$.pinned").value(false))
+				.andExpect(jsonPath("$.published").value(true));
 
 		verify(announcementService).get(ANNOUNCEMENT_ID);
 	}

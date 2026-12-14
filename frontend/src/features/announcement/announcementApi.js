@@ -1,13 +1,18 @@
 import { apiClient } from '../../config/apiClient'
 
 // Các hàm gọi API announcement; axios tự gắn Bearer token nếu người dùng đã đăng nhập.
-export async function fetchAnnouncements({ page = 0, size = 20 } = {}) {
-  const { data } = await apiClient.get('/announcements', { params: { page, size } })
+// includeDrafts chỉ dành cho admin: dùng endpoint /manage để thấy cả bản nháp.
+export async function fetchAnnouncements({ page = 0, size = 20, includeDrafts = false } = {}) {
+  const path = includeDrafts ? '/announcements/manage' : '/announcements'
+  const { data } = await apiClient.get(path, { params: { page, size } })
   return data
 }
 
-export async function fetchAnnouncement(announcementId) {
-  const { data } = await apiClient.get(`/announcements/${announcementId}`)
+export async function fetchAnnouncement(announcementId, { includeDrafts = false } = {}) {
+  const path = includeDrafts
+    ? `/announcements/manage/${announcementId}`
+    : `/announcements/${announcementId}`
+  const { data } = await apiClient.get(path)
   return data
 }
 

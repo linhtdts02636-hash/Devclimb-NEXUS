@@ -47,24 +47,45 @@ public class AnnouncementService {
 
 	@Transactional(readOnly = true)
 	public AnnouncementPageDTO list(Integer page, Integer size) {
-		int requestedPage = page == null ? 0 : page;
-		int requestedSize = size == null ? DEFAULT_PAGE_SIZE : size;
-		if (requestedPage < 0 || requestedSize < 1 || requestedSize > MAXIMUM_PAGE_SIZE) {
-			throw new ApiException(ErrorCode.INVALID_REQUEST);
-		}
-
+		int requestedPage = validatePage(page);
+		int requestedSize = validateSize(size);
 		List<AnnouncementSummaryDTO> items = announcementRepository
 				.findPage(PageRequest.of(requestedPage, requestedSize)).stream()
 				.map(this::toSummary)
 				.toList();
+		long total = announcementRepository.countByPublishedTrue();
+		long pinnedCount = announcementRepository.countByPinnedTrueAndPublishedTrue();
+		return toPage(items, requestedPage, requestedSize, total, pinnedCount);
+	}
+
+	// Admin cần thấy cả bản nháp để sửa/publish, nên dùng query không lọc published.
+	@Transactional(readOnly = true)
+	public AnnouncementPageDTO listForAdmin(AuthenticatedFirebaseUser firebaseUser, Integer page, Integer size) {
+		requirePlatformAdmin(firebaseUser);
+		int requestedPage = validatePage(page);
+		int requestedSize = validateSize(size);
+		List<AnnouncementSummaryDTO> items = announcementRepository
+				.findManagePage(PageRequest.of(requestedPage, requestedSize)).stream()
+				.map(this::toSummary)
+				.toList();
 		long total = announcementRepository.count();
 		long pinnedCount = announcementRepository.countByPinnedTrue();
-		boolean hasMore = (long) (requestedPage + 1) * requestedSize < total;
-		return new AnnouncementPageDTO(items, requestedPage, requestedSize, total, hasMore, pinnedCount);
+		return toPage(items, requestedPage, requestedSize, total, pinnedCount);
 	}
 
 	@Transactional(readOnly = true)
 	public AnnouncementDTO get(Integer announcementId) {
+		Announcement announcement = findAnnouncement(announcementId);
+		// Endpoint công khai không được lộ bản nháp; admin dùng getForAdmin.
+		if (!announcement.isPublished()) {
+			throw new ApiException(ErrorCode.ANNOUNCEMENT_NOT_FOUND);
+		}
+		return toDTO(announcement);
+	}
+
+	@Transactional(readOnly = true)
+	public AnnouncementDTO getForAdmin(AuthenticatedFirebaseUser firebaseUser, Integer announcementId) {
+		requirePlatformAdmin(firebaseUser);
 		return toDTO(findAnnouncement(announcementId));
 	}
 
@@ -80,8 +101,9 @@ public class AnnouncementService {
 	@Transactional
 	public AnnouncementDTO create(AuthenticatedFirebaseUser firebaseUser, CreateAnnouncementRequest request) {
 		User author = requirePlatformAdmin(firebaseUser);
+		boolean published = request.published() == null || request.published();
 		Announcement announcement = new Announcement(author, validateTitle(request.title()),
-				validateContent(request.content()), validateType(request.type()));
+				validateContent(request.content()), validateType(request.type()), published);
 		return toDTO(announcementRepository.save(announcement));
 	}
 
@@ -93,12 +115,15 @@ public class AnnouncementService {
 		String title = validateTitle(request.title());
 		String content = validateContent(request.content());
 		AnnouncementType type = validateType(request.type());
+		boolean published = request.published() == null ? announcement.isPublished() : request.published();
 
-		// Không đánh dấu "đã sửa" nếu nội dung gửi lên không thay đổi.
+		// Không đánh dấu "đã sửa" nếu nội dung và trạng thái publish đều không đổi.
+		// Publish một bản nháp cũ được tính là thay đổi để mốc ribbon 7 ngày được làm mới.
 		if (!Objects.equals(announcement.getTitle(), title)
 				|| !Objects.equals(announcement.getContent(), content)
-				|| announcement.getType() != type) {
-			announcement.update(title, content, type, Instant.now());
+				|| announcement.getType() != type
+				|| announcement.isPublished() != published) {
+			announcement.update(title, content, type, published, Instant.now());
 			announcementRepository.save(announcement);
 		}
 		return toDTO(announcement);
@@ -145,6 +170,28 @@ public class AnnouncementService {
 				.orElse(null);
 		announcementRepository.delete(announcement);
 		return new AnnouncementDeleteResult(nextAnnouncementId);
+	}
+
+	private int validatePage(Integer page) {
+		int requestedPage = page == null ? 0 : page;
+		if (requestedPage < 0) {
+			throw new ApiException(ErrorCode.INVALID_REQUEST);
+		}
+		return requestedPage;
+	}
+
+	private int validateSize(Integer size) {
+		int requestedSize = size == null ? DEFAULT_PAGE_SIZE : size;
+		if (requestedSize < 1 || requestedSize > MAXIMUM_PAGE_SIZE) {
+			throw new ApiException(ErrorCode.INVALID_REQUEST);
+		}
+		return requestedSize;
+	}
+
+	private AnnouncementPageDTO toPage(List<AnnouncementSummaryDTO> items, int page, int size, long total,
+			long pinnedCount) {
+		boolean hasMore = (long) (page + 1) * size < total;
+		return new AnnouncementPageDTO(items, page, size, total, hasMore, pinnedCount);
 	}
 
 	private User requirePlatformAdmin(AuthenticatedFirebaseUser firebaseUser) {
@@ -201,13 +248,14 @@ public class AnnouncementService {
 	private AnnouncementSummaryDTO toSummary(Announcement announcement) {
 		return new AnnouncementSummaryDTO(announcement.getId(), announcement.getTitle(),
 				summarize(announcement.getContent()), announcement.getType(), AuthorDTO.of(announcement.getAuthor()),
-				announcement.getCreatedAt(), announcement.getUpdatedAt(), announcement.isPinned());
+				announcement.getCreatedAt(), announcement.getUpdatedAt(), announcement.isPinned(),
+				announcement.isPublished());
 	}
 
 	private AnnouncementDTO toDTO(Announcement announcement) {
 		return new AnnouncementDTO(announcement.getId(), announcement.getTitle(), announcement.getContent(),
 				announcement.getType(), AuthorDTO.of(announcement.getAuthor()), announcement.getCreatedAt(),
-				announcement.getUpdatedAt(), announcement.isPinned());
+				announcement.getUpdatedAt(), announcement.isPinned(), announcement.isPublished());
 	}
 
 	// Gộp mọi khoảng trắng/xuống dòng thành một dấu cách và cắt an toàn theo code point.

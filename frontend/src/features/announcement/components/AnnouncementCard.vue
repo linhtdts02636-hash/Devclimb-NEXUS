@@ -54,6 +54,8 @@ function togglePin() {
           </svg>
           Pinned
         </span>
+        <!-- Chỉ admin thấy bản nháp; người dùng thường không nhận được các item này từ API. -->
+        <span v-if="admin && announcement.published === false" class="draft-badge">Draft</span>
       </div>
 
       <div v-if="admin" class="admin-actions" @click.stop>
@@ -173,6 +175,16 @@ function togglePin() {
   stroke-linejoin: round;
 }
 
+.draft-badge {
+  padding: 2px 8px;
+  border: 1px solid color-mix(in srgb, var(--warn) 34%, transparent);
+  border-radius: 999px;
+  color: var(--warn);
+  font: 500 10px / 1.2 var(--f-mono);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
 .admin-actions {
   display: flex;
   gap: 4px;
@@ -221,6 +233,9 @@ function togglePin() {
 .card-title {
   font: 600 20px / 1.3 var(--f-head);
   letter-spacing: -0.02em;
+  /* Title dài hoặc một từ không có khoảng trắng vẫn phải xuống dòng, không tràn ngang. */
+  overflow-wrap: anywhere;
+  word-break: break-word;
 }
 
 .card-summary {
@@ -238,6 +253,7 @@ function togglePin() {
   flex-wrap: wrap;
   align-items: center;
   gap: 6px;
+  min-width: 0;
   margin-top: var(--s-1);
   color: var(--tx2);
   font: 400 11px / 1.5 var(--f-mono);

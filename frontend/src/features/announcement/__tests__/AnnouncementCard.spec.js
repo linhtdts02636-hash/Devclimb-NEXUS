@@ -42,6 +42,14 @@ describe('AnnouncementCard', () => {
     expect(wrapper.text()).toContain('Updated')
   })
 
+  it('shows a draft badge only to admins', () => {
+    const normalUser = mountCard({ published: false }, { admin: false })
+    expect(normalUser.text()).not.toContain('Draft')
+
+    const admin = mountCard({ published: false }, { admin: true })
+    expect(admin.text()).toContain('Draft')
+  })
+
   it('shows the pinned badge and still opens the detail', async () => {
     const wrapper = mountCard({ pinned: true })
 

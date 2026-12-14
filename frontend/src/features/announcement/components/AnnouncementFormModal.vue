@@ -18,11 +18,15 @@ const emit = defineEmits(['update:open', 'close', 'submit'])
 const title = ref('')
 const content = ref('')
 const type = ref('GENERAL')
+const published = ref(true)
 const errors = reactive({ title: '', content: '' })
 
 const isEditing = computed(() => Boolean(props.announcement?.id))
 const modalTitle = computed(() => (isEditing.value ? 'Edit announcement' : 'New announcement'))
-const submitLabel = computed(() => (isEditing.value ? 'Save changes' : 'Publish announcement'))
+const submitLabel = computed(() => {
+  if (isEditing.value) return 'Save changes'
+  return published.value ? 'Publish announcement' : 'Save draft'
+})
 const titleLength = computed(() => Array.from(title.value).length)
 
 watch(
@@ -32,6 +36,7 @@ watch(
     title.value = props.announcement?.title ?? ''
     content.value = props.announcement?.content ?? ''
     type.value = props.announcement?.type ?? 'GENERAL'
+    published.value = props.announcement?.published ?? true
     errors.title = ''
     errors.content = ''
   },
@@ -60,6 +65,7 @@ function submit() {
     title: title.value.trim(),
     content: content.value.trim(),
     type: type.value,
+    published: published.value,
   })
 }
 
@@ -121,6 +127,16 @@ function close() {
           <AnnouncementTypeBadge :type="type" />
         </div>
       </div>
+
+      <label class="publish-field" for="announcement-published">
+        <input id="announcement-published" v-model="published" type="checkbox" class="publish-check" />
+        <span class="publish-copy">
+          <span class="field-label">Published</span>
+          <span class="field-hint">
+            Uncheck to hide this announcement from users and keep it as a draft.
+          </span>
+        </span>
+      </label>
 
       <p v-if="isEditing" class="edit-note">Editing resets the 7-day ribbon window.</p>
     </form>
@@ -213,6 +229,32 @@ function close() {
 .select {
   max-width: 240px;
   cursor: pointer;
+}
+
+.publish-field {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 12px;
+  border: 1px solid var(--line2);
+  border-radius: var(--r-sm);
+  background: var(--bg);
+  cursor: pointer;
+}
+
+.publish-check {
+  width: 16px;
+  height: 16px;
+  margin-top: 2px;
+  flex: none;
+  accent-color: var(--ac);
+  cursor: pointer;
+}
+
+.publish-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
 }
 
 .edit-note {

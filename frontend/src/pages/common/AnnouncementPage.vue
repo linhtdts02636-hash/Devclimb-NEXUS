@@ -22,7 +22,6 @@ import { useAnnouncementStore } from '../../features/announcement/announcementSt
 import { useAuthStore } from '../../stores/authStore'
 
 const PAGE_SIZE = 20
-const DATE_RAIL_FORMAT = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
 
 const route = useRoute()
 const router = useRouter()
@@ -63,11 +62,6 @@ const pinnedAnnouncements = computed(() => items.value.filter((item) => item.pin
 const regularAnnouncements = computed(() => items.value.filter((item) => !item.pinned))
 const canPin = computed(() => pinnedCount.value < 5)
 
-function railDate(value) {
-  const date = new Date(value)
-  return Number.isNaN(date.getTime()) ? '' : DATE_RAIL_FORMAT.format(date).toUpperCase()
-}
-
 function readAnnouncementId(value) {
   if (typeof value !== 'string' || !value) return null
   const id = Number(value)
@@ -79,7 +73,7 @@ async function loadFirstPage() {
   isLoading.value = true
   listError.value = ''
   try {
-    const data = await fetchAnnouncements({ page: 0, size: PAGE_SIZE })
+    const data = await fetchAnnouncements({ page: 0, size: PAGE_SIZE, includeDrafts: isAdmin.value })
     if (currentLoad !== loadToken) return
     items.value = Array.isArray(data?.items) ? data.items : []
     pinnedCount.value = Number(data?.pinnedCount) || 0
@@ -99,7 +93,11 @@ async function loadMore() {
   isLoadingMore.value = true
   actionError.value = ''
   try {
-    const data = await fetchAnnouncements({ page: nextPage.value, size: PAGE_SIZE })
+    const data = await fetchAnnouncements({
+      page: nextPage.value,
+      size: PAGE_SIZE,
+      includeDrafts: isAdmin.value,
+    })
     if (currentLoad !== loadToken) return
     items.value = [...items.value, ...(Array.isArray(data?.items) ? data.items : [])]
     pinnedCount.value = Number(data?.pinnedCount) || 0
@@ -119,7 +117,7 @@ async function openAnnouncementById(announcementId) {
   detailAnnouncement.value = items.value.find((item) => item.id === announcementId) ?? null
   detailLoading.value = true
   try {
-    const full = await fetchAnnouncement(announcementId)
+    const full = await fetchAnnouncement(announcementId, { includeDrafts: isAdmin.value })
     if (currentLoad !== detailToken) return
     detailAnnouncement.value = full
   } catch (error) {
@@ -155,7 +153,9 @@ function openCreate() {
 async function openEdit(announcement) {
   actionError.value = ''
   try {
-    const full = announcement.content ? announcement : await fetchAnnouncement(announcement.id)
+    const full = announcement.content
+      ? announcement
+      : await fetchAnnouncement(announcement.id, { includeDrafts: isAdmin.value })
     detailOpen.value = false
     removeAnnouncementQuery()
     editingAnnouncement.value = full
@@ -254,9 +254,10 @@ watch(
   },
 )
 
-onMounted(() => {
-  authStore.initialize()
-  loadFirstPage()
+onMounted(async () => {
+  // Chờ biết chắc người dùng có phải admin để chọn endpoint có kèm bản nháp hay không.
+  await authStore.initialize()
+  await loadFirstPage()
   const announcementId = readAnnouncementId(route.query.announcement)
   if (announcementId) openAnnouncementById(announcementId)
 })
@@ -327,38 +328,36 @@ onMounted(() => {
             Pinned
           </h2>
           <div class="feed">
-            <div v-for="announcement in pinnedAnnouncements" :key="announcement.id" class="feed-row">
-              <time class="date-rail" :datetime="announcement.createdAt">{{ railDate(announcement.createdAt) }}</time>
-              <AnnouncementCard
-                :announcement="announcement"
-                :admin="isAdmin"
-                :can-pin="canPin"
-                @open="openAnnouncementById(announcement.id)"
-                @edit="openEdit(announcement)"
-                @delete="openDeleteConfirm(announcement)"
-                @pin="togglePin(announcement)"
-                @unpin="togglePin(announcement)"
-              />
-            </div>
+            <AnnouncementCard
+              v-for="announcement in pinnedAnnouncements"
+              :key="announcement.id"
+              :announcement="announcement"
+              :admin="isAdmin"
+              :can-pin="canPin"
+              @open="openAnnouncementById(announcement.id)"
+              @edit="openEdit(announcement)"
+              @delete="openDeleteConfirm(announcement)"
+              @pin="togglePin(announcement)"
+              @unpin="togglePin(announcement)"
+            />
           </div>
         </section>
 
         <section v-if="regularAnnouncements.length" class="feed-section">
           <h2 class="section-label">All announcements</h2>
           <div class="feed">
-            <div v-for="announcement in regularAnnouncements" :key="announcement.id" class="feed-row">
-              <time class="date-rail" :datetime="announcement.createdAt">{{ railDate(announcement.createdAt) }}</time>
-              <AnnouncementCard
-                :announcement="announcement"
-                :admin="isAdmin"
-                :can-pin="canPin"
-                @open="openAnnouncementById(announcement.id)"
-                @edit="openEdit(announcement)"
-                @delete="openDeleteConfirm(announcement)"
-                @pin="togglePin(announcement)"
-                @unpin="togglePin(announcement)"
-              />
-            </div>
+            <AnnouncementCard
+              v-for="announcement in regularAnnouncements"
+              :key="announcement.id"
+              :announcement="announcement"
+              :admin="isAdmin"
+              :can-pin="canPin"
+              @open="openAnnouncementById(announcement.id)"
+              @edit="openEdit(announcement)"
+              @delete="openDeleteConfirm(announcement)"
+              @pin="togglePin(announcement)"
+              @unpin="togglePin(announcement)"
+            />
           </div>
         </section>
 
@@ -540,21 +539,6 @@ h1 {
   gap: var(--s-2);
 }
 
-.feed-row {
-  display: grid;
-  grid-template-columns: 96px minmax(0, 1fr);
-  gap: var(--s-4);
-  align-items: start;
-}
-
-.date-rail {
-  padding-top: 20px;
-  color: var(--tx3);
-  font: 500 10px / 1.4 var(--f-mono);
-  letter-spacing: 0.06em;
-  text-align: right;
-}
-
 .more-wrap {
   display: flex;
   justify-content: center;
@@ -631,16 +615,4 @@ h1 {
   }
 }
 
-@media (max-width: 600px) {
-  .feed-row {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 4px;
-  }
-
-  .date-rail {
-    padding-top: 0;
-    padding-left: 2px;
-    text-align: left;
-  }
-}
 </style>

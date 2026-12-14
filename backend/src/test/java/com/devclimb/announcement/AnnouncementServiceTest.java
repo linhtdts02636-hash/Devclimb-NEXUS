@@ -98,7 +98,40 @@ class AnnouncementServiceTest {
 		assertThat(result.type()).isEqualTo(AnnouncementType.RELEASE);
 		assertThat(result.author().userId()).isEqualTo(6);
 		assertThat(result.pinned()).isFalse();
+		assertThat(result.published()).isTrue();
 		assertThat(result.updatedAt()).isNull();
+	}
+
+	@Test
+	void create_canSaveUnpublishedDraft() {
+		stubAdmin();
+		when(announcementRepository.save(any(Announcement.class))).thenAnswer(invocation -> {
+			Announcement saved = invocation.getArgument(0);
+			ReflectionTestUtils.setField(saved, "id", 8);
+			ReflectionTestUtils.setField(saved, "createdAt", Instant.now());
+			return saved;
+		});
+
+		AnnouncementDTO result = service.create(firebaseUser,
+				new CreateAnnouncementRequest("Draft", "Hidden", AnnouncementType.GENERAL, false));
+
+		assertThat(result.published()).isFalse();
+	}
+
+	@Test
+	void create_defaultsToPublishedWhenFlagIsMissing() {
+		stubAdmin();
+		when(announcementRepository.save(any(Announcement.class))).thenAnswer(invocation -> {
+			Announcement saved = invocation.getArgument(0);
+			ReflectionTestUtils.setField(saved, "id", 8);
+			ReflectionTestUtils.setField(saved, "createdAt", Instant.now());
+			return saved;
+		});
+
+		AnnouncementDTO result = service.create(firebaseUser,
+				new CreateAnnouncementRequest("Title", "Content", AnnouncementType.GENERAL, null));
+
+		assertThat(result.published()).isTrue();
 	}
 
 	@Test
@@ -167,6 +200,7 @@ class AnnouncementServiceTest {
 		assertThat(result.createdAt()).isEqualTo(createdAt);
 		assertThat(result.author().userId()).isEqualTo(admin.getId());
 		assertThat(result.updatedAt()).isAfter(createdAt);
+		assertThat(result.published()).isTrue();
 	}
 
 	@Test
@@ -185,6 +219,39 @@ class AnnouncementServiceTest {
 	}
 
 	@Test
+	void update_publishingDraftRefreshesRibbonWindow() {
+		stubAdmin();
+		Instant createdAt = Instant.now().minus(30, ChronoUnit.DAYS);
+		Announcement draft = announcement(ANNOUNCEMENT_ID, createdAt, null, false,
+				AnnouncementType.GENERAL, "Draft", "Hidden");
+		ReflectionTestUtils.setField(draft, "published", false);
+		when(announcementRepository.findById(ANNOUNCEMENT_ID)).thenReturn(Optional.of(draft));
+		when(announcementRepository.save(draft)).thenReturn(draft);
+
+		AnnouncementDTO result = service.update(firebaseUser, ANNOUNCEMENT_ID,
+				new UpdateAnnouncementRequest("Draft", "Hidden", AnnouncementType.GENERAL, true));
+
+		assertThat(result.published()).isTrue();
+		assertThat(result.updatedAt()).isAfter(createdAt);
+		verify(announcementRepository).save(draft);
+	}
+
+	@Test
+	void update_canUnpublishAnnouncement() {
+		stubAdmin();
+		Announcement published = announcement(ANNOUNCEMENT_ID, Instant.now().minus(1, ChronoUnit.DAYS),
+				null, false, AnnouncementType.GENERAL, "Title", "Content");
+		when(announcementRepository.findById(ANNOUNCEMENT_ID)).thenReturn(Optional.of(published));
+		when(announcementRepository.save(published)).thenReturn(published);
+
+		AnnouncementDTO result = service.update(firebaseUser, ANNOUNCEMENT_ID,
+				new UpdateAnnouncementRequest("Title", "Content", AnnouncementType.GENERAL, false));
+
+		assertThat(result.published()).isFalse();
+		verify(announcementRepository).save(published);
+	}
+
+	@Test
 	void update_missingAnnouncementReturnsNotFound() {
 		stubAdmin();
 		when(announcementRepository.findById(ANNOUNCEMENT_ID)).thenReturn(Optional.empty());
@@ -199,6 +266,30 @@ class AnnouncementServiceTest {
 		when(announcementRepository.findById(ANNOUNCEMENT_ID)).thenReturn(Optional.empty());
 
 		assertErrorCode(() -> service.get(ANNOUNCEMENT_ID), ErrorCode.ANNOUNCEMENT_NOT_FOUND);
+	}
+
+	@Test
+	void get_unpublishedAnnouncementIsHiddenFromPublicEndpoint() {
+		Announcement draft = announcement(ANNOUNCEMENT_ID, Instant.now(), null, false,
+				AnnouncementType.GENERAL, "Draft", "Hidden");
+		ReflectionTestUtils.setField(draft, "published", false);
+		when(announcementRepository.findById(ANNOUNCEMENT_ID)).thenReturn(Optional.of(draft));
+
+		assertErrorCode(() -> service.get(ANNOUNCEMENT_ID), ErrorCode.ANNOUNCEMENT_NOT_FOUND);
+	}
+
+	@Test
+	void getForAdmin_returnsDraftForEditing() {
+		stubAdmin();
+		Announcement draft = announcement(ANNOUNCEMENT_ID, Instant.now(), null, false,
+				AnnouncementType.GENERAL, "Draft", "Hidden");
+		ReflectionTestUtils.setField(draft, "published", false);
+		when(announcementRepository.findById(ANNOUNCEMENT_ID)).thenReturn(Optional.of(draft));
+
+		AnnouncementDTO result = service.getForAdmin(firebaseUser, ANNOUNCEMENT_ID);
+
+		assertThat(result.published()).isFalse();
+		assertThat(result.content()).isEqualTo("Hidden");
 	}
 
 	@Test
@@ -238,8 +329,8 @@ class AnnouncementServiceTest {
 		Announcement regular = announcement(5, now.minus(1, ChronoUnit.HOURS), null, false,
 				AnnouncementType.GENERAL, "General", "Line one\n\nLine   two " + "x".repeat(300));
 		when(announcementRepository.findPage(any(Pageable.class))).thenReturn(List.of(pinned, regular));
-		when(announcementRepository.count()).thenReturn(25L);
-		when(announcementRepository.countByPinnedTrue()).thenReturn(1L);
+		when(announcementRepository.countByPublishedTrue()).thenReturn(25L);
+		when(announcementRepository.countByPinnedTrueAndPublishedTrue()).thenReturn(1L);
 
 		AnnouncementPageDTO page = service.list(0, 20);
 
@@ -249,6 +340,40 @@ class AnnouncementServiceTest {
 		assertThat(page.pinnedCount()).isEqualTo(1);
 		assertThat(page.hasMore()).isTrue();
 		assertThat(page.items().get(1).summary()).startsWith("Line one Line two xxx").endsWith("…");
+		// Endpoint công khai chỉ trả bản đã publish.
+		verify(announcementRepository).findPage(any(Pageable.class));
+	}
+
+	@Test
+	void listForAdmin_includesDraftsAndUsesUnfilteredCounts() {
+		stubAdmin();
+		Instant now = Instant.now();
+		Announcement published = announcement(4, now, null, true, AnnouncementType.MAINTENANCE,
+				"Maintenance", "Short content");
+		Announcement draft = announcement(5, now.minus(1, ChronoUnit.HOURS), null, false,
+				AnnouncementType.GENERAL, "Draft", "Hidden content");
+		ReflectionTestUtils.setField(draft, "published", false);
+		when(announcementRepository.findManagePage(any(Pageable.class))).thenReturn(List.of(published, draft));
+		when(announcementRepository.count()).thenReturn(2L);
+		when(announcementRepository.countByPinnedTrue()).thenReturn(1L);
+
+		AnnouncementPageDTO page = service.listForAdmin(firebaseUser, 0, 20);
+
+		assertThat(page.items()).hasSize(2);
+		assertThat(page.items().get(1).published()).isFalse();
+		assertThat(page.total()).isEqualTo(2);
+		assertThat(page.pinnedCount()).isEqualTo(1);
+		verify(announcementRepository).findManagePage(any(Pageable.class));
+	}
+
+	@Test
+	void listForAdmin_nonAdminIsRejectedWithoutTouchingRepository() {
+		User normalUser = user(3);
+		when(authenticationService.findCurrentUser(firebaseUser)).thenReturn(normalUser);
+
+		assertErrorCode(() -> service.listForAdmin(firebaseUser, 0, 20), ErrorCode.PLATFORM_ADMIN_REQUIRED);
+
+		verifyNoInteractions(announcementRepository);
 	}
 
 	@Test

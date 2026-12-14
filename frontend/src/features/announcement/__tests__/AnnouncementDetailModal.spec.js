@@ -59,6 +59,14 @@ describe('AnnouncementDetailModal', () => {
     expect(wrapper.text()).toContain('Updated')
   })
 
+  it('shows a draft badge only to admins', () => {
+    const normalUser = mountModal({ published: false }, { admin: false })
+    expect(normalUser.text()).not.toContain('Draft')
+
+    const admin = mountModal({ published: false }, { admin: true })
+    expect(admin.text()).toContain('Draft')
+  })
+
   it('never offers edit or pin actions to normal users', () => {
     const wrapper = mountModal({}, { admin: false })
 

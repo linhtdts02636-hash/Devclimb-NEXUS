@@ -53,6 +53,16 @@ describe('announcementApi', () => {
     expect(mocks.get).toHaveBeenNthCalledWith(2, '/announcements/9')
   })
 
+  it('uses the manage endpoints when drafts are requested', async () => {
+    mocks.get.mockResolvedValue({ data: { items: [] } })
+
+    await fetchAnnouncements({ page: 0, size: 20, includeDrafts: true })
+    await fetchAnnouncement(9, { includeDrafts: true })
+
+    expect(mocks.get).toHaveBeenNthCalledWith(1, '/announcements/manage', { params: { page: 0, size: 20 } })
+    expect(mocks.get).toHaveBeenNthCalledWith(2, '/announcements/manage/9')
+  })
+
   it('creates and updates announcements', async () => {
     const payload = { title: 'Launch', content: 'Details', type: 'RELEASE' }
     mocks.post.mockResolvedValue({ data: { id: 1 } })

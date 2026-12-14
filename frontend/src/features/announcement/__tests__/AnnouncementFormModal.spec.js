@@ -55,8 +55,28 @@ describe('AnnouncementFormModal', () => {
     await buttonByText(wrapper, 'Publish announcement').trigger('click')
 
     expect(wrapper.emitted('submit')[0]).toEqual([
-      { title: 'Launch night', content: 'Scoring is live.', type: 'SECURITY' },
+      { title: 'Launch night', content: 'Scoring is live.', type: 'SECURITY', published: true },
     ])
+  })
+
+  it('can save an unpublished draft', async () => {
+    const wrapper = mountForm()
+
+    await wrapper.find('#announcement-title').setValue('Draft title')
+    await wrapper.find('#announcement-content').setValue('Hidden details')
+    await wrapper.find('#announcement-published').setValue(false)
+    await buttonByText(wrapper, 'Save draft').trigger('click')
+
+    expect(wrapper.emitted('submit')[0]).toEqual([
+      { title: 'Draft title', content: 'Hidden details', type: 'GENERAL', published: false },
+    ])
+  })
+
+  it('prefills the publish state of an existing draft', () => {
+    const wrapper = mountForm({ announcement: { ...EDITING, published: false } })
+
+    expect(wrapper.find('#announcement-published').element.checked).toBe(false)
+    expect(buttonByText(wrapper, 'Save changes')).toBeDefined()
   })
 
   it('prefills the form when editing an announcement', () => {

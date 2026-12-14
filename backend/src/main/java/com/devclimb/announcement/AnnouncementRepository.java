@@ -10,19 +10,30 @@ import org.springframework.data.repository.query.Param;
 
 public interface AnnouncementRepository extends JpaRepository<Announcement, Integer> {
 
-	// Trang lịch sử: ghim trước, sau đó mới nhất trước. Ghim tối đa 5 nên toàn bộ ghim luôn nằm ở trang đầu.
+	// Trang lịch sử công khai: chỉ bản đã publish, ghim trước, sau đó mới nhất trước.
+	// Ghim tối đa 5 nên toàn bộ ghim luôn nằm ở trang đầu.
+	@Query("""
+			select a from Announcement a
+			join fetch a.author
+			where a.published = true
+			order by a.pinned desc, a.createdAt desc, a.id desc
+			""")
+	List<Announcement> findPage(Pageable pageable);
+
+	// Trang quản lý của admin: giữ cả bản nháp để còn sửa/publish.
 	@Query("""
 			select a from Announcement a
 			join fetch a.author
 			order by a.pinned desc, a.createdAt desc, a.id desc
 			""")
-	List<Announcement> findPage(Pageable pageable);
+	List<Announcement> findManagePage(Pageable pageable);
 
-	// Ribbon chỉ lấy các thông báo còn hạn 7 ngày tính từ lần sửa gần nhất (hoặc lúc tạo).
+	// Ribbon chỉ lấy các thông báo đã publish và còn hạn 7 ngày tính từ lần sửa gần nhất (hoặc lúc tạo).
 	@Query("""
 			select a from Announcement a
 			join fetch a.author
-			where coalesce(a.updatedAt, a.createdAt) >= :cutoff
+			where a.published = true
+			  and coalesce(a.updatedAt, a.createdAt) >= :cutoff
 			order by coalesce(a.updatedAt, a.createdAt) desc, a.id desc
 			""")
 	List<Announcement> findRibbon(@Param("cutoff") Instant cutoff);
@@ -38,4 +49,8 @@ public interface AnnouncementRepository extends JpaRepository<Announcement, Inte
 			Pageable pageable);
 
 	long countByPinnedTrue();
+
+	long countByPublishedTrue();
+
+	long countByPinnedTrueAndPublishedTrue();
 }

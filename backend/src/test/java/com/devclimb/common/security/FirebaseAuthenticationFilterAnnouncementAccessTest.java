@@ -43,6 +43,12 @@ class FirebaseAuthenticationFilterAnnouncementAccessTest {
 	}
 
 	@Test
+	void adminManagePathsStillRequireAuthentication() {
+		assertThat(shouldSkip("GET", "/api/announcements/manage")).isFalse();
+		assertThat(shouldSkip("GET", "/api/announcements/manage/12")).isFalse();
+	}
+
+	@Test
 	void nonAnnouncementAndMalformedPathsStillRequireAuthentication() {
 		assertThat(shouldSkip("GET", "/api/admin/statistics")).isFalse();
 		assertThat(shouldSkip("GET", "/api/announcements/abc")).isFalse();

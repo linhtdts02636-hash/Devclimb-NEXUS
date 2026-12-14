@@ -2,6 +2,7 @@ package com.devclimb.announcement;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -9,6 +10,7 @@ import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestAttribute;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -26,6 +28,20 @@ public class AdminAnnouncementController {
 
 	public AdminAnnouncementController(AnnouncementService announcementService) {
 		this.announcementService = announcementService;
+	}
+
+	// Admin xem cả bản nháp; path này không khớp pattern GET công khai nên filter vẫn bắt buộc token.
+	@GetMapping("/manage")
+	public AnnouncementPageDTO manage(@RequestAttribute(FIREBASE_USER) AuthenticatedFirebaseUser firebaseUser,
+			@RequestParam(required = false) Integer page,
+			@RequestParam(required = false) Integer size) {
+		return announcementService.listForAdmin(firebaseUser, page, size);
+	}
+
+	@GetMapping("/manage/{id}")
+	public AnnouncementDTO manageDetail(@RequestAttribute(FIREBASE_USER) AuthenticatedFirebaseUser firebaseUser,
+			@PathVariable Integer id) {
+		return announcementService.getForAdmin(firebaseUser, id);
 	}
 
 	@PostMapping

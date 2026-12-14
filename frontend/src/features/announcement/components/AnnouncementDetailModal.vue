@@ -50,6 +50,7 @@ function togglePin() {
           </svg>
           Pinned
         </span>
+        <span v-if="admin && announcement.published === false" class="draft-badge">Draft</span>
       </div>
 
       <h1 class="detail-title">{{ announcement.title }}</h1>
@@ -142,9 +143,22 @@ function togglePin() {
   stroke-linejoin: round;
 }
 
+.draft-badge {
+  padding: 2px 8px;
+  border: 1px solid color-mix(in srgb, var(--warn) 34%, transparent);
+  border-radius: 999px;
+  color: var(--warn);
+  font: 500 10px / 1.2 var(--f-mono);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
 .detail-title {
   font: 600 26px / 1.25 var(--f-head);
   letter-spacing: -0.025em;
+  /* Title dài hoặc một từ không có khoảng trắng vẫn phải xuống dòng, không tràn ngang. */
+  overflow-wrap: anywhere;
+  word-break: break-word;
 }
 
 .detail-meta {

@@ -142,7 +142,7 @@ describe('AnnouncementPage', () => {
   it('opens the matching announcement popup from the ribbon query', async () => {
     const { wrapper } = await mountPage('/announcements?announcement=9')
 
-    expect(mocks.fetchAnnouncement).toHaveBeenCalledWith(9)
+    expect(mocks.fetchAnnouncement).toHaveBeenCalledWith(9, { includeDrafts: false })
     const detail = wrapper.findComponent(DetailStub)
     expect(detail.props('open')).toBe(true)
     expect(detail.props('announcement').content).toBe(FULL.content)
@@ -154,7 +154,7 @@ describe('AnnouncementPage', () => {
     await wrapper.find('.announcement-card').trigger('click')
     await flushPromises()
 
-    expect(mocks.fetchAnnouncement).toHaveBeenCalledWith(9)
+    expect(mocks.fetchAnnouncement).toHaveBeenCalledWith(9, { includeDrafts: false })
     expect(wrapper.findComponent(DetailStub).props('announcement').content).toBe(FULL.content)
   })
 
@@ -179,6 +179,13 @@ describe('AnnouncementPage', () => {
   it('lets an admin create an announcement and reloads the list', async () => {
     mocks.auth.profile = { admin: true }
     const { wrapper } = await mountPage()
+
+    // Admin tải danh sách qua endpoint quản lý để thấy cả bản nháp.
+    expect(mocks.fetchAnnouncements).toHaveBeenNthCalledWith(1, {
+      page: 0,
+      size: 20,
+      includeDrafts: true,
+    })
 
     await buttonByText(wrapper, 'Create announcement').trigger('click')
     const form = wrapper.findComponent(FormStub)

@@ -7,6 +7,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
@@ -14,6 +15,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import java.time.Instant;
+import java.util.List;
 import java.util.Map;
 
 import org.junit.jupiter.api.BeforeEach;
@@ -73,8 +75,48 @@ class AdminAnnouncementControllerTest {
 	}
 
 	private AnnouncementDTO dto(boolean pinned) {
+		return dto(pinned, true);
+	}
+
+	private AnnouncementDTO dto(boolean pinned, boolean published) {
 		return new AnnouncementDTO(ANNOUNCEMENT_ID, "Launch night", "Details", AnnouncementType.RELEASE,
-				new AuthorDTO(1, "Admin", null), Instant.parse("2026-12-12T10:00:00Z"), null, pinned);
+				new AuthorDTO(1, "Admin", null), Instant.parse("2026-12-12T10:00:00Z"), null, pinned, published);
+	}
+
+	@Test
+	void manage_withAdminTokenReturnsDraftsToo() throws Exception {
+		AnnouncementSummaryDTO draft = new AnnouncementSummaryDTO(ANNOUNCEMENT_ID, "Draft", "Hidden",
+				AnnouncementType.GENERAL, new AuthorDTO(1, "Admin", null),
+				Instant.parse("2026-12-12T10:00:00Z"), null, false, false);
+		when(announcementService.listForAdmin(any(), eq(0), eq(20)))
+				.thenReturn(new AnnouncementPageDTO(List.of(draft), 0, 20, 1, false, 0));
+
+		mockMvc.perform(get("/api/announcements/manage")
+				.param("page", "0")
+				.param("size", "20")
+				.header(HttpHeaders.AUTHORIZATION, bearer()))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.items[0].published").value(false))
+				.andExpect(jsonPath("$.items[0].title").value("Draft"));
+	}
+
+	@Test
+	void manageDetail_withAdminTokenReturnsDraft() throws Exception {
+		when(announcementService.getForAdmin(any(), eq(ANNOUNCEMENT_ID))).thenReturn(dto(false, false));
+
+		mockMvc.perform(get("/api/announcements/manage/{id}", ANNOUNCEMENT_ID)
+				.header(HttpHeaders.AUTHORIZATION, bearer()))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.published").value(false));
+	}
+
+	@Test
+	void manage_withoutTokenReturnsUnauthorized() throws Exception {
+		mockMvc.perform(get("/api/announcements/manage"))
+				.andExpect(status().isUnauthorized())
+				.andExpect(jsonPath("$.code").value("MISSING_TOKEN"));
+
+		verifyNoInteractions(announcementService);
 	}
 
 	@Test
