@@ -2,6 +2,7 @@ package com.devclimb.common.security;
 
 import java.io.IOException;
 import java.util.Map;
+import java.util.regex.Pattern;
 
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpMethod;
@@ -29,6 +30,8 @@ public class FirebaseAuthenticationFilter extends OncePerRequestFilter {
 	private static final boolean CHECK_REVOKED = true;
 	private static final String FIREBASE_CLAIM = "firebase";
 	private static final String SIGN_IN_PROVIDER_CLAIM = "sign_in_provider";
+	// Endpoint chi tiết announcement là public; dùng regex để chỉ mở dạng /api/announcements/{id}.
+	private static final Pattern PUBLIC_ANNOUNCEMENT_DETAIL_PATH = Pattern.compile("/api/announcements/\\d+/?");
 
 	private final FirebaseAuth firebaseAuth;
 
@@ -42,7 +45,20 @@ public class FirebaseAuthenticationFilter extends OncePerRequestFilter {
 		return HttpMethod.OPTIONS.matches(request.getMethod())
 				|| servletPath.startsWith(HEALTH_PATH_PREFIX)
 				|| PUBLIC_SUBMISSION_PATH.equals(servletPath)
-				|| (PUBLIC_SUBMISSION_PATH + "/").equals(servletPath);
+				|| (PUBLIC_SUBMISSION_PATH + "/").equals(servletPath)
+				|| isPublicAnnouncementRead(request, servletPath);
+	}
+
+	// Chỉ mở công khai các GET của announcement; POST/PUT/PATCH/DELETE vẫn phải qua xác thực Firebase.
+	private boolean isPublicAnnouncementRead(HttpServletRequest request, String servletPath) {
+		if (!HttpMethod.GET.matches(request.getMethod())) {
+			return false;
+		}
+		return "/api/announcements".equals(servletPath)
+				|| "/api/announcements/".equals(servletPath)
+				|| "/api/announcements/ribbon".equals(servletPath)
+				|| "/api/announcements/ribbon/".equals(servletPath)
+				|| PUBLIC_ANNOUNCEMENT_DETAIL_PATH.matcher(servletPath).matches();
 	}
 
 	@Override

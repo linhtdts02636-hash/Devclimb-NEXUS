@@ -5,6 +5,8 @@ export const router = createRouter({
   history: createWebHistory(),
   routes: [
     { path: '/', component: () => import('../pages/guest/LandingPage.vue') },
+    // Trang changelog công khai: khách chưa đăng nhập vẫn xem được thông báo và ribbon.
+    { path: '/announcements', name: 'announcements', component: () => import('../pages/common/AnnouncementPage.vue') },
     { path: '/home', name: 'home', component: () => import('../pages/user/HomePage.vue'), meta: { requiresAuth: true } },
     { path: '/login', component: () => import('../pages/guest/LoginPage.vue'), meta: { guestOnly: true } },
     { path: '/appeal', name: 'appeal', component: () => import('../pages/user/AppealPage.vue'), meta: { requiresAuth: true, allowBanned: true } },

@@ -2,6 +2,7 @@
 import { useRoute } from 'vue-router'
 import AppLogo from '../../common/AppLogo.vue'
 import ThemeToggle from '../../common/ThemeToggle.vue'
+import AnnouncementRibbon from '../../../features/announcement/components/AnnouncementRibbon.vue'
 import NavSearch from '../NavSearch.vue'
 
 const route = useRoute()
@@ -17,6 +18,7 @@ const route = useRoute()
         <li><RouterLink :to="{ path: '/', hash: '#judge' }">Judge</RouterLink></li>
         <li><RouterLink :to="{ path: '/', hash: '#compete' }">Compete</RouterLink></li>
         <li><RouterLink :to="{ path: '/', hash: '#communities' }">Communities</RouterLink></li>
+        <li><RouterLink to="/announcements">Announcements</RouterLink></li>
         <li><RouterLink :to="{ path: '/', hash: '#posts' }">Posts</RouterLink></li>
         <li><RouterLink :to="{ path: '/', hash: '#faq' }">FAQ</RouterLink></li>
       </ul>
@@ -30,6 +32,7 @@ const route = useRoute()
       </div>
     </div>
   </nav>
+  <AnnouncementRibbon />
 </template>
 
 <style scoped src="../navbar.css"></style>
