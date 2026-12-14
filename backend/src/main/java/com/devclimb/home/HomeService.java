@@ -260,7 +260,7 @@ public class HomeService {
 				.distinct()
 				.toList();
 
-		// Chạy song song 4 truy vấn làm giàu bài viết (cảm xúc, tệp đính kèm, tag, tên cộng đồng).
+		// Chạy song song 5 truy vấn làm giàu bài viết (cảm xúc, tệp đính kèm, tag, tên cộng đồng, số comment).
 		CompletableFuture<Map<Integer, ReactionSummaryDTO>> reactionsFuture = CompletableFuture.supplyAsync(
 				() -> reactionService.summariesFor(foundIds, viewerId), IO_EXECUTOR);
 		CompletableFuture<Map<Integer, List<Attachment>>> attachmentsFuture = CompletableFuture.supplyAsync(
@@ -281,12 +281,15 @@ public class HomeService {
 						() -> communityRepository.findViewableByIds(communityIds, viewerId).stream()
 								.collect(Collectors.toMap(CommunityDTO::id, Function.identity())),
 						IO_EXECUTOR);
+		CompletableFuture<Map<Integer, Long>> commentCountsFuture = CompletableFuture.supplyAsync(
+				() -> loadPostCommentCounts(foundIds), IO_EXECUTOR);
 
-		awaitAll(reactionsFuture, attachmentsFuture, tagsFuture, communitiesFuture);
+		awaitAll(reactionsFuture, attachmentsFuture, tagsFuture, communitiesFuture, commentCountsFuture);
 		Map<Integer, ReactionSummaryDTO> reactions = reactionsFuture.join();
 		Map<Integer, List<Attachment>> attachmentsByPost = attachmentsFuture.join();
 		Map<Integer, List<String>> tagsByPost = tagsFuture.join();
 		Map<Integer, CommunityDTO> communityById = communitiesFuture.join();
+		Map<Integer, Long> commentCountsByPost = commentCountsFuture.join();
 
 		List<HomePostItemDTO> result = new ArrayList<>();
 		for (PostCandidate candidate : ranked) {
@@ -299,7 +302,8 @@ public class HomeService {
 				continue;
 			}
 			PostDTO enriched = withAttachments(base, attachmentsByPost.getOrDefault(base.id(), List.of()))
-					.withReaction(reactions.get(base.id()));
+					.withReaction(reactions.get(base.id()))
+					.withCommentCount(commentCountsByPost.getOrDefault(base.id(), 0L));
 			result.add(new HomePostItemDTO(
 					enriched,
 					community != null ? community.name() : null,
@@ -380,6 +384,19 @@ public class HomeService {
 		Map<Integer, Long> counts = new HashMap<>();
 		for (Object[] row : postRepository.countPuzzlePostsByPuzzleIds(puzzleIds)) {
 			counts.put((Integer) row[0], ((Number) row[1]).longValue());
+		}
+		return counts;
+	}
+
+	// Đếm comment/reply của post gốc bằng batch, dùng cùng nguồn PostgreSQL với PostService
+	// để số hiển thị trên Home feed khớp với trang chi tiết bài viết.
+	private Map<Integer, Long> loadPostCommentCounts(List<Integer> postIds) {
+		if (postIds.isEmpty()) {
+			return Map.of();
+		}
+		Map<Integer, Long> counts = new HashMap<>();
+		for (Object[] row : postRepository.countCommentsByRootPostIds(postIds)) {
+			counts.put(((Number) row[0]).intValue(), ((Number) row[1]).longValue());
 		}
 		return counts;
 	}
