@@ -1,8 +1,13 @@
 package com.devclimb.report;
 
+import java.util.Optional;
+
+import jakarta.persistence.LockModeType;
+
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
@@ -18,6 +23,11 @@ public interface ReportRepository extends JpaRepository<Report, Integer> {
 			""")
 	boolean existsPending(@Param("reporterId") Integer reporterId, @Param("targetType") ReportTargetType targetType,
 			@Param("targetId") Integer targetId, @Param("pending") ReportStatus pending);
+
+	// Khoá dòng khi đóng báo cáo, để hai quản trị viên xử lý cùng lúc không cùng thấy PENDING.
+	@Lock(LockModeType.PESSIMISTIC_WRITE)
+	@Query("select r from Report r where r.id = :id")
+	Optional<Report> findByIdForUpdate(@Param("id") Integer id);
 
 	long countByStatus(ReportStatus status);
 

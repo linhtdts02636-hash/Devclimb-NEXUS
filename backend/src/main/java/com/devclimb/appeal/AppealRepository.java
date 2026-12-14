@@ -2,16 +2,25 @@ package com.devclimb.appeal;
 
 import java.util.Collection;
 import java.util.List;
+import java.util.Optional;
+
+import jakarta.persistence.LockModeType;
 
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 import com.devclimb.admin.AdminAppealDTO;
 
 public interface AppealRepository extends JpaRepository<Appeal, Integer> {
+
+	// Khoá dòng khi duyệt, để hai quản trị viên duyệt cùng lúc không cùng thấy PENDING.
+	@Lock(LockModeType.PESSIMISTIC_WRITE)
+	@Query("select a from Appeal a where a.id = :id")
+	Optional<Appeal> findByIdForUpdate(@Param("id") Integer id);
 
 	boolean existsByWarnId(Integer warnId);
 

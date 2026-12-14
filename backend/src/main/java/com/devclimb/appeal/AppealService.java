@@ -56,13 +56,21 @@ public class AppealService {
 	@Transactional(readOnly = true)
 	public List<MyWarnDTO> listMine(AuthenticatedFirebaseUser firebaseUser) {
 		User user = authenticationService.findCurrentUserAllowBanned(firebaseUser);
-		List<SystemWarn> warns = systemWarnRepository.findActiveOfWarnee(user.getId(), clock.instant());
-		if (warns.isEmpty()) {
+		Instant now = clock.instant();
+		List<SystemWarn> activeWarns = systemWarnRepository.findActiveOfWarnee(user.getId());
+		if (activeWarns.isEmpty()) {
 			return List.of();
 		}
 		Map<Integer, Community> communities = communityRepository
-				.findAllById(warns.stream().map(SystemWarn::getCommunityId).filter(Objects::nonNull).distinct().toList())
+				.findAllById(activeWarns.stream().map(SystemWarn::getCommunityId).filter(Objects::nonNull).distinct().toList())
 				.stream().collect(Collectors.toMap(Community::getId, Function.identity()));
+		// Cảnh cáo hết hạn chỉ còn hiện khi đối tượng của nó đang bị khoá, vì đó là đường duy nhất để được mở khoá.
+		List<SystemWarn> warns = activeWarns.stream()
+				.filter(warn -> warn.getEndDate().isAfter(now) || isBanned(user, communities.get(warn.getCommunityId()), warn))
+				.toList();
+		if (warns.isEmpty()) {
+			return List.of();
+		}
 		Map<Integer, Appeal> appeals = appealRepository
 				.findByWarnIdIn(warns.stream().map(SystemWarn::getId).toList()).stream()
 				.collect(Collectors.toMap(Appeal::getWarnId, Function.identity()));
@@ -91,19 +99,19 @@ public class AppealService {
 		if (content.length() > MAXIMUM_CONTENT_LENGTH) {
 			throw new ApiException(ErrorCode.APPEAL_CONTENT_TOO_LONG);
 		}
-		Instant now = clock.instant();
 		SystemWarn warn = systemWarnRepository.findById(request.warnId())
 				.filter(found -> found.getWarneeId().equals(user.getId()))
 				.orElseThrow(() -> new ApiException(ErrorCode.APPEAL_WARN_NOT_FOUND));
-		if (!warn.isActive() || !warn.getEndDate().isAfter(now)) {
+		Community community = warn.getCommunityId() == null ? null
+				: communityRepository.findById(warn.getCommunityId()).orElse(null);
+		boolean banned = isBanned(user, community, warn);
+		if (!warn.isActive() || (!banned && !warn.getEndDate().isAfter(clock.instant()))) {
 			throw new ApiException(ErrorCode.APPEAL_WARN_NOT_APPEALABLE);
 		}
 		if (appealRepository.existsByWarnId(warn.getId())) {
 			throw new ApiException(ErrorCode.APPEAL_ALREADY_EXISTS);
 		}
-		Community community = warn.getCommunityId() == null ? null
-				: communityRepository.findById(warn.getCommunityId()).orElse(null);
-		if (isBanned(user, community, warn) && !isLatestActiveOfScope(user, warn, now)) {
+		if (banned && !isLatestActiveOfScope(user, warn)) {
 			throw new ApiException(ErrorCode.APPEAL_ONLY_LATEST);
 		}
 		try {
@@ -117,8 +125,8 @@ public class AppealService {
 		return warn.getCommunityId() == null ? !user.isActive() : community != null && !community.isActive();
 	}
 
-	private boolean isLatestActiveOfScope(User user, SystemWarn warn, Instant now) {
-		return systemWarnRepository.findActiveOfWarnee(user.getId(), now).stream()
+	private boolean isLatestActiveOfScope(User user, SystemWarn warn) {
+		return systemWarnRepository.findActiveOfWarnee(user.getId()).stream()
 				.filter(candidate -> Objects.equals(candidate.getCommunityId(), warn.getCommunityId()))
 				.findFirst().map(latest -> latest.getId().equals(warn.getId())).orElse(false);
 	}

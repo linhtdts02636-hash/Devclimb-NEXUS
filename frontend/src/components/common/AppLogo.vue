@@ -16,7 +16,7 @@ const logoTarget = computed(() => LOGO_TARGETS[authStore.status] ?? '/')
 <template>
   <RouterLink class="logo" :to="logoTarget">
     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 20 10 7l4 7 3-4 4 10z" /></svg>
-    DevClimb
+    <span class="logo-text">DevClimb</span>
     <small v-if="showTag">nexus</small>
   </RouterLink>
 </template>
@@ -51,6 +51,13 @@ const logoTarget = computed(() => LOGO_TARGETS[authStore.status] ?? '/')
 
 @media (max-width: 600px) {
   .logo small {
+    display: none;
+  }
+}
+
+/* Điện thoại hẹp: chỉ giữ biểu tượng để thanh điều hướng không tràn, nút Log out còn bấm được. */
+@media (max-width: 480px) {
+  .logo-text {
     display: none;
   }
 }

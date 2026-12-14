@@ -1,6 +1,7 @@
 package com.devclimb.admin;
 
 import java.time.Clock;
+import java.util.Objects;
 import java.util.Set;
 
 import org.springframework.beans.factory.annotation.Autowired;
@@ -78,7 +79,7 @@ public class AdminAppealService {
 		if (request == null || request.status() == null || request.status() == AppealStatus.PENDING) {
 			throw new ApiException(ErrorCode.APPEAL_STATUS_INVALID);
 		}
-		Appeal appeal = appealRepository.findById(appealId)
+		Appeal appeal = appealRepository.findByIdForUpdate(appealId)
 				.orElseThrow(() -> new ApiException(ErrorCode.APPEAL_NOT_FOUND));
 		if (appeal.getStatus() != AppealStatus.PENDING) {
 			throw new ApiException(ErrorCode.APPEAL_ALREADY_CLOSED);
@@ -89,25 +90,32 @@ public class AdminAppealService {
 		appeal.close(request.status(), admin.getId(), clock.instant());
 	}
 
+	// Chỉ cảnh cáo mới nhất của phạm vi mới gỡ được khoá: kháng cáo cảnh cáo cũ không được gỡ khoá do cảnh cáo sau đó gây ra.
 	private void approve(Appeal appeal) {
 		SystemWarn warn = systemWarnRepository.findById(appeal.getWarnId())
 				.orElseThrow(() -> new ApiException(ErrorCode.APPEAL_WARN_NOT_FOUND));
 		if (warn.getCommunityId() == null) {
 			User target = userRepository.findById(warn.getWarneeId())
 					.orElseThrow(() -> new ApiException(ErrorCode.PROFILE_NOT_FOUND));
-			if (!target.isActive()) {
+			if (!target.isActive() && isLatestActiveOfScope(warn)) {
 				moderationService.liftUserBan(target);
 				return;
 			}
 		} else {
 			Community community = communityRepository.findById(warn.getCommunityId())
 					.orElseThrow(() -> new ApiException(ErrorCode.COMMUNITY_NOT_FOUND));
-			if (!community.isActive()) {
+			if (!community.isActive() && isLatestActiveOfScope(warn)) {
 				moderationService.liftCommunityBan(community);
 				return;
 			}
 		}
 		warn.deactivate();
 		systemWarnRepository.save(warn);
+	}
+
+	private boolean isLatestActiveOfScope(SystemWarn warn) {
+		return systemWarnRepository.findActiveOfWarnee(warn.getWarneeId()).stream()
+				.filter(candidate -> Objects.equals(candidate.getCommunityId(), warn.getCommunityId()))
+				.findFirst().map(latest -> latest.getId().equals(warn.getId())).orElse(false);
 	}
 }

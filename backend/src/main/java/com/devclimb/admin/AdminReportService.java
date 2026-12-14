@@ -67,7 +67,7 @@ public class AdminReportService {
 		if (request == null || request.status() == null || request.status() == ReportStatus.PENDING) {
 			throw new ApiException(ErrorCode.REPORT_STATUS_INVALID);
 		}
-		Report report = reportRepository.findById(reportId)
+		Report report = reportRepository.findByIdForUpdate(reportId)
 				.orElseThrow(() -> new ApiException(ErrorCode.REPORT_NOT_FOUND));
 		if (report.getStatus() != ReportStatus.PENDING) {
 			throw new ApiException(ErrorCode.REPORT_ALREADY_CLOSED);
