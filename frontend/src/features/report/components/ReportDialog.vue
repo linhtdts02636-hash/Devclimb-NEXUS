@@ -6,7 +6,7 @@ import { VIOLATION_TYPES } from '../../admin/adminModerationApi'
 import { createReport } from '../reportApi'
 
 const props = defineProps({
-  // Đối tượng bị báo cáo: { type: 'POST' | 'COMMUNITY' | 'USER', id, label }; null nghĩa là hộp thoại đóng.
+  // Đối tượng bị báo cáo: { type: 'POST' | 'COMMUNITY' | 'USER', id, label, noun? }; null nghĩa là hộp thoại đóng.
   target: { type: Object, default: null },
 })
 
@@ -22,7 +22,8 @@ const description = ref('')
 const busy = ref(false)
 const errorMessage = ref('')
 
-const targetName = computed(() => TARGET_NAMES[props.target?.type] ?? 'content')
+// noun cho phép ghi đè tên đối tượng, ví dụ comment cũng báo cáo bằng loại POST.
+const targetName = computed(() => props.target?.noun ?? TARGET_NAMES[props.target?.type] ?? 'content')
 const tooLong = computed(() => description.value.length > MAXIMUM_DESCRIPTION_LENGTH)
 const canSubmit = computed(() => Boolean(reason.value) && !tooLong.value && !busy.value)
 

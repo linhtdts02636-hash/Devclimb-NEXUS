@@ -41,6 +41,11 @@ function reportPost() {
   reportTarget.value = { type: "POST", id: post.value.id, label: post.value.title || mentionsToPlainText(post.value.content ?? "") }
 }
 
+// Báo cáo một comment hoặc reply: comment cũng là một bài post nên dùng loại POST.
+function reportComment({ commentId, content }) {
+  reportTarget.value = { type: "POST", id: commentId, label: mentionsToPlainText(content ?? ""), noun: "comment" }
+}
+
 function showToast(message) {
   toast.value = message
   if (toastTimer) window.clearTimeout(toastTimer)
@@ -396,6 +401,7 @@ watch(
         @edit="handleEdit"
         @delete="handleDelete"
         @react="handleReact"
+        @report="reportComment"
         @load-more="loadMoreComments"
         @load-more-replies="handleLoadMoreReplies"
       />

@@ -15,7 +15,7 @@ const props = defineProps({
   isRoot: { type: Boolean, default: true },
 })
 
-const emit = defineEmits(["reply", "edit", "delete", "react", "load-more-replies"])
+const emit = defineEmits(["reply", "edit", "delete", "react", "report", "load-more-replies"])
 
 // Trạng thái mở/đóng nhánh reply của comment gốc.
 const isExpanded = ref(false)
@@ -58,6 +58,8 @@ function isOwnerOf(item) {
 }
 
 const isOwner = computed(() => isOwnerOf(props.comment))
+// Chỉ người đã đăng nhập mới báo cáo được.
+const canReport = computed(() => Number.isInteger(props.currentUserId) && props.currentUserId > 0)
 const authorName = computed(() => props.comment?.author?.name?.trim() || "User")
 
 // Nếu comment đã chỉnh sửa thì chỉ hiển thị thời gian từ lúc sửa.
@@ -207,6 +209,8 @@ function handleChildDelete(replyItem) {
             <button type="button" class="comment-thread__action" @click="startEdit">Edit</button>
             <button type="button" class="comment-thread__action comment-thread__action--danger" @click="handleDelete">Delete</button>
           </template>
+          <!-- Chủ comment không tự báo cáo mình; người khác báo cáo cho quản trị viên nền tảng. -->
+          <button v-else-if="canReport" type="button" class="comment-thread__action comment-thread__action--danger" @click="emit('report', { commentId: comment.id, content: comment.content })">Report</button>
         </div>
 
         <div v-if="isReplying" class="comment-thread__reply-box">
@@ -275,6 +279,7 @@ function handleChildDelete(replyItem) {
                 <button type="button" class="comment-thread__action" @click="startChildEdit(reply)">Edit</button>
                 <button type="button" class="comment-thread__action comment-thread__action--danger" @click="handleChildDelete(reply)">Delete</button>
               </template>
+              <button v-else-if="canReport" type="button" class="comment-thread__action comment-thread__action--danger" @click="emit('report', { commentId: reply.id, content: reply.content })">Report</button>
             </div>
 
             <div v-if="activeReplyId === reply.id" class="comment-thread__reply-box">

@@ -18,7 +18,7 @@ const props = defineProps({
   draft: { type: String, default: "" },
 })
 
-const emit = defineEmits(["update:draft", "create", "reply", "edit", "delete", "react", "load-more", "load-more-replies"])
+const emit = defineEmits(["update:draft", "create", "reply", "edit", "delete", "react", "report", "load-more", "load-more-replies"])
 
 const hasMore = computed(() => props.nextCursor != null)
 </script>
@@ -61,6 +61,7 @@ const hasMore = computed(() => props.nextCursor != null)
         @edit="emit('edit', $event)"
         @delete="emit('delete', $event)"
         @react="emit('react', $event)"
+        @report="emit('report', $event)"
         @load-more-replies="emit('load-more-replies', $event)"
       />
 
