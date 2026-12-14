@@ -52,8 +52,17 @@ public record PostDTO(
 
 	public PostDTO withAttachments(List<String> images, List<AttachmentDTO> files) {
 		return new PostDTO(id, communityId, author, title, content, images, files, createdAt, updatedAt, isPinned,
-		List<String> tags,
-		// Tổng số comment + reply của bài post gốc (chỉ dùng cho post cộng đồng top-level).
-		long commentCount) {
+				reaction, tags, commentCount);
+	}
+
+	public PostDTO withTags(List<String> tags) {
+		return new PostDTO(id, communityId, author, title, content, images, files, createdAt, updatedAt, isPinned,
+				reaction, tags == null ? List.of() : List.copyOf(tags), commentCount);
+	}
+
+	// Gắn tổng số comment/reply cho post gốc. Dùng khi load feed/detail để frontend hiển thị đúng số comment.
+	public PostDTO withCommentCount(long commentCount) {
+		return new PostDTO(id, communityId, author, title, content, images, files, createdAt, updatedAt, isPinned,
+				reaction, tags, Math.max(0, commentCount));
 	}
 }

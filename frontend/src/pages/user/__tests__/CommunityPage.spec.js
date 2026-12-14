@@ -27,6 +27,7 @@ const postApiMock = vi.hoisted(() => ({
 
 vi.mock('vue-router', () => ({
   useRoute: () => ({ params: { name: 'algorithms' } }),
+  useRouter: () => ({ push: vi.fn() }),
 }))
 vi.mock('../../../stores/authStore', () => ({ useAuthStore: () => authStoreMock }))
 vi.mock('../../../features/community/communityApi', () => communityApiMock)

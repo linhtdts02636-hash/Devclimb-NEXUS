@@ -131,6 +131,9 @@ class ReactionServiceTest {
 	void setReaction_switchingLikeToDislike_updatesTheSameRowType() {
 		when(authenticationService.findCurrentUser(any())).thenReturn(viewer);
 		Post rootPost = mock(Post.class);
+		when(rootPost.getParent()).thenReturn(null);
+		// Bài gốc hợp lệ phải thuộc một cộng đồng; mock phải trả community để qua bước kiểm tra.
+		when(rootPost.getCommunity()).thenReturn(community(1, "algorithms", true, 3));
 		when(postRepository.findById(10)).thenReturn(Optional.of(rootPost));
 		when(reactionRepository.countByPostIds(List.of(10)))
 				.thenReturn(List.<Object[]>of(new Object[] { 10, 3L, 1L }));
@@ -159,6 +162,9 @@ class ReactionServiceTest {
 	void removeReaction_withoutExistingReactionIsIdempotent() {
 		when(authenticationService.findCurrentUser(any())).thenReturn(viewer);
 		Post rootPost = mock(Post.class);
+		when(rootPost.getParent()).thenReturn(null);
+		// Bài gốc hợp lệ phải thuộc một cộng đồng; mock phải trả community để qua bước kiểm tra.
+		when(rootPost.getCommunity()).thenReturn(community(1, "algorithms", true, 3));
 		when(postRepository.findById(10)).thenReturn(Optional.of(rootPost));
 		when(reactionRepository.countByPostIds(List.of(10))).thenReturn(List.of());
 		when(reactionRepository.findByUserIdAndPostIds(5, List.of(10))).thenReturn(List.of());
