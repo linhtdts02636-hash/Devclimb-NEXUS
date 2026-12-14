@@ -59,6 +59,13 @@ public enum ErrorCode {
 	PERMISSION_UNKNOWN(HttpStatus.BAD_REQUEST, "One of the selected permissions does not exist."),
 	// Lỗi riêng của dashboard thống kê admin.
 	ADMIN_ACCESS_DENIED(HttpStatus.FORBIDDEN, "Only a platform admin can view platform statistics."),
+	// Lỗi riêng của announcement; giữ ADMIN_ACCESS_DENIED nguyên vẹn cho dashboard thống kê.
+	PLATFORM_ADMIN_REQUIRED(HttpStatus.FORBIDDEN, "Only a platform admin can manage announcements."),
+	ANNOUNCEMENT_NOT_FOUND(HttpStatus.NOT_FOUND, "This announcement does not exist."),
+	ANNOUNCEMENT_TITLE_INVALID(HttpStatus.BAD_REQUEST, "Announcement titles must be 1 to 255 characters long."),
+	ANNOUNCEMENT_CONTENT_INVALID(HttpStatus.BAD_REQUEST, "Write the announcement content."),
+	ANNOUNCEMENT_TYPE_INVALID(HttpStatus.BAD_REQUEST, "Select a valid announcement type."),
+	ANNOUNCEMENT_PIN_LIMIT_REACHED(HttpStatus.CONFLICT, "Up to 5 announcements can be pinned. Unpin one first."),
 	INCOMPLETE_DATE_RANGE(HttpStatus.BAD_REQUEST, "Provide both from and to dates, or omit both."),
 	INVALID_DATE_FORMAT(HttpStatus.BAD_REQUEST, "Dates must use the yyyy-MM-dd format."),
 	DATE_RANGE_REVERSED(HttpStatus.BAD_REQUEST, "The from date must be on or before the to date."),

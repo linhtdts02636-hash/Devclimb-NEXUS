@@ -7,6 +7,7 @@ import ThemeToggle from '../../common/ThemeToggle.vue'
 import NotificationBell from '../../../features/notification/components/NotificationBell.vue'
 import NotificationToast from '../../../features/notification/components/NotificationToast.vue'
 import { useNotificationStore } from '../../../features/notification/notificationStore'
+import AnnouncementRibbon from '../../../features/announcement/components/AnnouncementRibbon.vue'
 import NavSearch from '../NavSearch.vue'
 
 const authStore = useAuthStore()
@@ -29,6 +30,7 @@ async function handleLogout() {
         <li><RouterLink :to="{ path: '/puzzles' }">Puzzles</RouterLink></li>
         <li><RouterLink to="/contests">Contests</RouterLink></li>
         <li><RouterLink to="/explore/communities">Explore communities</RouterLink></li>
+        <li><RouterLink to="/announcements">Announcements</RouterLink></li>
       </ul>
       <div class="actions">
         <NotificationBell />
@@ -48,6 +50,7 @@ async function handleLogout() {
     </div>
     <NotificationToast />
   </nav>
+  <AnnouncementRibbon />
 </template>
 
 <style scoped src="../navbar.css"></style>
