@@ -134,4 +134,52 @@ describe('HomePage', () => {
     // Khi exhausted = true thì không hiển thị nút Load more.
     expect(wrapper.find('.load-more-wrap').exists()).toBe(false)
   })
+
+  it('cấu hình sentinel với rootMargin 700% (7 viewport) và tự tải batch tiếp theo khi giao nhau', async () => {
+    const originalIO = globalThis.IntersectionObserver
+    let observerCallback = null
+    let observedOptions = null
+
+    globalThis.IntersectionObserver = class {
+      constructor(cb, options) {
+        observerCallback = cb
+        observedOptions = options
+      }
+      observe() {}
+      disconnect() {}
+    }
+
+    try {
+      mocks.fetchHomeFeed.mockResolvedValue({
+        seed: 'seed-io',
+        posts: [
+          {
+            post: { id: 101, title: 'Post 101', content: 'body', images: [], files: [] },
+            communityName: 'algo',
+            communityImageUrl: '',
+            tags: [],
+          },
+        ],
+        puzzles: [],
+        users: [],
+        communities: [],
+        exhausted: false,
+        trace: null,
+      })
+
+      const wrapper = mount(HomePage, { global: globalStubs })
+      await flushPromises()
+
+      expect(observedOptions).toEqual({ rootMargin: '0px 0px 700% 0px' })
+      expect(mocks.fetchHomeFeed).toHaveBeenCalledTimes(1)
+
+      observerCallback([{ isIntersecting: true }])
+      await flushPromises()
+
+      expect(mocks.fetchHomeFeed).toHaveBeenCalledTimes(2)
+      wrapper.unmount()
+    } finally {
+      globalThis.IntersectionObserver = originalIO
+    }
+  })
 })

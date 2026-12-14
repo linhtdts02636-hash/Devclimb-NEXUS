@@ -166,6 +166,13 @@ describe('RichTextEditor', () => {
     expect(announcementEditor.find('[data-test="rte-content-counter"]').text()).toBe('10008 / 10000')
     expect(announcementEditor.find('[data-test="rte-content-counter"]').classes()).toContain('over')
     announcementEditor.unmount()
+
+    const profileEditor = mount(RichTextEditor, {
+      props: { type: 'profile', modelValue: '<p>bio</p>' },
+    })
+    await flushPromises()
+    expect(profileEditor.find('[data-test="rte-content-counter"]').text()).toBe('10 / 160')
+    profileEditor.unmount()
   })
 
   it('chặn nhập thêm ký tự khi nội dung chạm giới hạn', async () => {

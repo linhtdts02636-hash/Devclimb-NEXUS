@@ -1,5 +1,5 @@
 <script setup>
-import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import PostCard from '../../components/common/PostCard.vue'
 import UserNavbar from '../../components/layouts/user/UserNavbar.vue'
@@ -100,7 +100,9 @@ function disconnectSentinelObserver() {
   }
 }
 
-// Theo dõi sentinel ở cuối feed để tải batch tiếp theo khi người dùng cuộn gần đáy (cách 50% chiều cao khung nhìn).
+const SENTINEL_ROOT_MARGIN = '0px 0px 700% 0px'
+
+// Theo dõi sentinel ở cuối feed để tải batch tiếp theo khi người dùng cuộn còn cách đáy 7 chiều cao khung nhìn.
 function observeSentinel(el) {
   disconnectSentinelObserver()
   if (!el || typeof IntersectionObserver === 'undefined') return
@@ -112,13 +114,21 @@ function observeSentinel(el) {
         loadMore()
       }
     },
-    { rootMargin: '0px 0px 50% 0px' },
+    { rootMargin: SENTINEL_ROOT_MARGIN },
   )
   sentinelObserver.observe(el)
 }
 
 watch(loadMoreSentinel, (el) => {
   observeSentinel(el)
+})
+
+// Nếu sentinel vẫn nằm trong vùng tải trước sau khi batch trước vừa xong, gắn lại observer để kiểm tra tiếp.
+watch(loadingMore, async (isLoadingMore) => {
+  if (!isLoadingMore && hasMore.value && !loading.value && loadMoreSentinel.value) {
+    await nextTick()
+    observeSentinel(loadMoreSentinel.value)
+  }
 })
 
 onMounted(() => {

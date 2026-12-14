@@ -5,6 +5,7 @@ import { CalendarHeatmap } from 'vue3-calendar-heatmap'
 import 'vue3-calendar-heatmap/dist/style.css'
 import Avatar from '../../components/common/Avatar.vue'
 import ContestCatalog from '../../components/common/ContestCatalog.vue'
+import ExpandableText from '../../components/common/ExpandableText.vue'
 import PuzzleCatalog from '../../components/common/PuzzleCatalog.vue'
 import UserNavbar from '../../components/layouts/user/UserNavbar.vue'
 import { describeApiError } from '../../config/apiClient'
@@ -16,6 +17,8 @@ import EditProfileModal from '../../features/user/components/EditProfileModal.vu
 import ProfileAchievementsCarousel from '../../features/user/components/ProfileAchievementsCarousel.vue'
 import ProfileBreakdownChart from '../../features/user/components/ProfileBreakdownChart.vue'
 import TagList from '../../components/common/TagList.vue'
+import '../../styles/richText.css'
+import { isRichHtml, sanitizeRichHtml } from '../../utils/sanitizeRichHtml'
 import {
   fetchUserContests,
   fetchUserOverview,
@@ -509,7 +512,14 @@ watch(() => route.params.id, loadProfile, { immediate: true })
 
         <p v-if="followError" class="follow-error" role="alert">{{ followError }}</p>
         <h1 class="name">{{ profile.name }}</h1>
-        <p v-if="profile.bio" class="bio">{{ profile.bio }}</p>
+        <ExpandableText v-if="profile.bio" :text="profile.bio" :max-height="168" class="bio-expandable">
+          <div
+            v-if="isRichHtml(profile.bio)"
+            class="bio rich-content"
+            v-html="sanitizeRichHtml(profile.bio)"
+          ></div>
+          <p v-else class="bio">{{ profile.bio }}</p>
+        </ExpandableText>
         <div v-if="joinedLabel" class="meta-row">
           <span class="meta-item">
             <svg class="ic" viewBox="0 0 24 24" aria-hidden="true">
@@ -765,8 +775,11 @@ watch(() => route.params.id, loadProfile, { immediate: true })
   overflow-wrap: anywhere;
 }
 
-.bio {
+.bio-expandable {
   margin-top: var(--s-2);
+}
+
+.bio {
   color: var(--tx);
   white-space: pre-wrap;
   overflow-wrap: anywhere;
