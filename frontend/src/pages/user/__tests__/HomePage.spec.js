@@ -2,21 +2,25 @@
 import { flushPromises, mount } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { reactive } from 'vue'
 
 const mocks = vi.hoisted(() => ({
   routeQuery: {},
   fetchHomeFeed: vi.fn(),
   fetchHomeSidebar: vi.fn(),
+  searchPosts: vi.fn(),
+  push: vi.fn(),
 }))
 
 vi.mock('vue-router', () => ({
   useRoute: () => ({ query: mocks.routeQuery }),
-  useRouter: () => ({ push: vi.fn() }),
+  useRouter: () => ({ push: mocks.push }),
 }))
 
 vi.mock('../../../features/home/homeApi', () => ({
   fetchHomeFeed: mocks.fetchHomeFeed,
   fetchHomeSidebar: mocks.fetchHomeSidebar,
+  searchPosts: mocks.searchPosts,
 }))
 
 import HomePage from '../HomePage.vue'
@@ -47,7 +51,10 @@ describe('HomePage', () => {
         template: '<aside class="right-rail-stub">{{ trendingPuzzleTags.length }}-{{ trendingPostTags.length }}</aside>',
       },
       PuzzleCard: { props: ['title'], template: '<article class="puzzle-card-stub">{{ title }}</article>' },
-      PostCard: { props: ['post'], template: '<article class="post-stub">{{ post.title }}</article>' },
+      PostCard: {
+        props: ['post', 'tags', 'communityName'],
+        template: '<article class="post-stub">{{ post.title }}|{{ communityName }}|{{ (tags || []).join(",") }}</article>',
+      },
       CommunityCarousel: {
         props: ['communities'],
         template: '<section class="comm-carousel-stub">{{ communities.length }}</section>',
@@ -98,7 +105,7 @@ describe('HomePage', () => {
 
     expect(wrapper.find('.community-sidebar-stub').exists()).toBe(true)
     expect(wrapper.find('.right-rail-stub').text()).toBe('1-1')
-    expect(wrapper.find('.post-stub').text()).toBe('Post 101')
+    expect(wrapper.find('.post-stub').text()).toBe('Post 101|algo|java')
     expect(wrapper.find('.puzzle-card-stub').text()).toBe('Two Sum')
     expect(wrapper.find('button.btn').text()).toBe('Load more')
   })
@@ -134,5 +141,129 @@ describe('HomePage', () => {
     expect(wrapper.find('.clear-glass-stub').text()).toBe('post:101')
     // Khi exhausted = true thì không hiển thị nút Load more.
     expect(wrapper.find('.load-more-wrap').exists()).toBe(false)
+  })
+
+  describe('chế độ tìm bài viết', () => {
+    const resultItem = (id, title) => ({
+      post: { id, title, content: 'body', images: [], files: [], commentCount: 2 },
+      communityName: 'algo',
+      communityImageUrl: '',
+      tags: ['java'],
+    })
+
+    beforeEach(() => {
+      mocks.fetchHomeFeed.mockResolvedValue({ seed: 's', posts: [], puzzles: [], users: [], communities: [], exhausted: true })
+    })
+
+    it('hiện kết quả tìm thay cho feed đề xuất và không tải feed đề xuất', async () => {
+      mocks.routeQuery = { q: 'seed', tag: ['java', 'dp'] }
+      mocks.searchPosts.mockResolvedValue({ posts: [resultItem(1, 'Seed Post 1'), resultItem(2, 'Seed Post 2')], nextCursor: null })
+
+      const wrapper = mount(HomePage, { global: globalStubs })
+      await flushPromises()
+
+      expect(mocks.searchPosts).toHaveBeenCalledWith({ text: 'seed', tags: ['java', 'dp'] })
+      expect(mocks.fetchHomeFeed).not.toHaveBeenCalled()
+      expect(wrapper.findAll('.post-stub').map((card) => card.text())).toEqual([
+        'Seed Post 1|algo|java',
+        'Seed Post 2|algo|java',
+      ])
+      expect(wrapper.find('.search-head').text()).toContain('“seed”')
+      expect(wrapper.find('.search-head').text()).toContain('#java')
+      expect(wrapper.find('.search-head').text()).toContain('#dp')
+      expect(wrapper.find('.load-more-wrap').exists()).toBe(false)
+    })
+
+    it('chỉ có tag cũng là tìm kiếm', async () => {
+      mocks.routeQuery = { tag: 'java' }
+      mocks.searchPosts.mockResolvedValue({ posts: [resultItem(1, 'Tagged')], nextCursor: null })
+
+      const wrapper = mount(HomePage, { global: globalStubs })
+      await flushPromises()
+
+      expect(mocks.searchPosts).toHaveBeenCalledWith({ text: '', tags: ['java'] })
+      expect(wrapper.find('.post-stub').text()).toBe('Tagged|algo|java')
+    })
+
+    it('báo không có bài khớp', async () => {
+      mocks.routeQuery = { q: 'nothing' }
+      mocks.searchPosts.mockResolvedValue({ posts: [], nextCursor: null })
+
+      const wrapper = mount(HomePage, { global: globalStubs })
+      await flushPromises()
+
+      expect(wrapper.find('.empty').text()).toBe('No posts match your search.')
+    })
+
+    it('báo lỗi và thử lại được', async () => {
+      mocks.routeQuery = { q: 'seed' }
+      mocks.searchPosts.mockRejectedValueOnce(new Error('network')).mockResolvedValueOnce({
+        posts: [resultItem(1, 'After retry')],
+        nextCursor: null,
+      })
+
+      const wrapper = mount(HomePage, { global: globalStubs })
+      await flushPromises()
+      expect(wrapper.find('.error-box').exists()).toBe(true)
+
+      await wrapper.find('.error-box button').trigger('click')
+      await flushPromises()
+
+      expect(wrapper.find('.post-stub').text()).toContain('After retry')
+      expect(wrapper.find('.error-box').exists()).toBe(false)
+    })
+
+    it('tải thêm bằng con trỏ và nối vào danh sách', async () => {
+      mocks.routeQuery = { q: 'seed' }
+      mocks.searchPosts
+        .mockResolvedValueOnce({ posts: [resultItem(9, 'First page')], nextCursor: 9 })
+        .mockResolvedValueOnce({ posts: [resultItem(3, 'Second page')], nextCursor: null })
+
+      const wrapper = mount(HomePage, { global: globalStubs })
+      await flushPromises()
+      await wrapper.find('.load-more-wrap button').trigger('click')
+      await flushPromises()
+
+      expect(mocks.searchPosts).toHaveBeenLastCalledWith({ text: 'seed', tags: [], before: 9 })
+      expect(wrapper.findAll('.post-stub').map((card) => card.text().split('|')[0])).toEqual(['First page', 'Second page'])
+      expect(wrapper.find('.load-more-wrap').exists()).toBe(false)
+    })
+
+    it('tìm lại khi query trên URL đổi', async () => {
+      mocks.routeQuery = reactive({ q: 'first' })
+      mocks.searchPosts.mockResolvedValue({ posts: [resultItem(1, 'Hit')], nextCursor: null })
+
+      mount(HomePage, { global: globalStubs })
+      await flushPromises()
+      mocks.routeQuery.q = 'second'
+      await flushPromises()
+
+      expect(mocks.searchPosts).toHaveBeenCalledTimes(2)
+      expect(mocks.searchPosts).toHaveBeenLastCalledWith({ text: 'second', tags: [] })
+    })
+
+    it('Clear quay về /home và tải feed đề xuất khi query biến mất', async () => {
+      mocks.routeQuery = reactive({ q: 'seed' })
+      mocks.searchPosts.mockResolvedValue({ posts: [resultItem(1, 'Hit')], nextCursor: null })
+
+      const wrapper = mount(HomePage, { global: globalStubs })
+      await flushPromises()
+      await wrapper.find('.search-head button').trigger('click')
+      expect(mocks.push).toHaveBeenCalledWith('/home')
+
+      delete mocks.routeQuery.q
+      await flushPromises()
+
+      expect(mocks.fetchHomeFeed).toHaveBeenCalledTimes(1)
+      expect(wrapper.find('.search-head').exists()).toBe(false)
+    })
+
+    it('không có q và tag thì vẫn là feed đề xuất', async () => {
+      mount(HomePage, { global: globalStubs })
+      await flushPromises()
+
+      expect(mocks.searchPosts).not.toHaveBeenCalled()
+      expect(mocks.fetchHomeFeed).toHaveBeenCalledTimes(1)
+    })
   })
 })

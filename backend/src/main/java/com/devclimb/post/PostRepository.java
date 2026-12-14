@@ -206,6 +206,29 @@ public interface PostRepository extends JpaRepository<Post, Integer> {
 			""", nativeQuery = true)
 	List<Object[]> countThreadRepliesByRootCommentIds(@Param("rootCommentIds") List<Integer> rootCommentIds);
 
+	// Tim bai goc cong dong theo tu khoa (tieu de hoac noi dung da bo the HTML) va tag. Chi lay bai cua cong dong dang
+	// hoat dong ma nguoi xem doc duoc. Loc tag theo AND: so tag khop phai bang dung so tag yeu cau.
+	// :pattern luon co gia tri ("%" khi khong tim) va :tagNames luon co phan tu (chuoi rong khi khong loc) vi
+	// tham so NULL hay danh sach rong lam Postgres khong suy duoc kieu.
+	@Query(nativeQuery = true, value = """
+			SELECT p.post_id FROM post p
+			JOIN community c ON c.comm_id = p.comm_id
+			WHERE p.post_parentid IS NULL AND p.puzz_id IS NULL AND p.post_id < :beforeId
+				AND c.comm_isactive = true
+				AND (c.comm_ispublic = true OR EXISTS (SELECT 1 FROM user_community m
+					WHERE m.comm_id = c.comm_id AND m.user_id = :userId AND m.ucom_ismember = true))
+				AND (:pattern = '%'
+					OR LOWER(COALESCE(p.post_title, '')) LIKE :pattern ESCAPE '\\'
+					OR LOWER(regexp_replace(replace(p.post_content, '&nbsp;', ' '), '<[^>]*>', '', 'g')) LIKE :pattern ESCAPE '\\')
+				AND (SELECT COUNT(DISTINCT t.tag_id) FROM post_tag pt JOIN tag t ON t.tag_id = pt.tag_id
+					WHERE pt.post_id = p.post_id AND t.tag_name IN (:tagNames)) = :tagCount
+			ORDER BY p.post_id DESC
+			LIMIT :limit
+			""")
+	List<Integer> searchCommunityPostIds(@Param("userId") Integer userId, @Param("pattern") String pattern,
+			@Param("tagNames") List<String> tagNames, @Param("tagCount") long tagCount,
+			@Param("beforeId") int beforeId, @Param("limit") int limit);
+
 	// Lay toan bo id trong subtree cua mot comment (bao gom chinh comment do) de xoa cascade.
 	// Chi lay node co parent != null de tranh xoa nham post goc.
 	@Query(value = """

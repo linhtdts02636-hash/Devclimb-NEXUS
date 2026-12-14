@@ -2,8 +2,10 @@
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { fetchContests } from '../../features/contest/contestApi'
+import { searchPosts } from '../../features/home/homeApi'
 import { exploreCommunities } from '../../features/community/communityApi'
 import { fetchCommunityTags } from '../../features/community/communityTagApi'
+import { fetchPostTags } from '../../features/post/postApi'
 import { fetchLanguages, fetchPuzzles, fetchTags } from '../../features/puzzle/puzzleApi'
 import { searchUsers } from '../../features/user/userApi'
 import { useAuthStore } from '../../stores/authStore'
@@ -16,14 +18,16 @@ const ICON_PATHS = {
   person: '<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>',
   recent: '<path d="M3 12a9 9 0 1 0 2.6-6.4L3 8M3 3v5h5M12 7v5l3 2"/>',
   tag: '<path d="M4 4h7l9 9-7 7-9-9zM8.5 8.5h.01"/>',
+  post: '<path d="M6 3h9l4 4v14H6zM14 3v5h5M9 13h6M9 17h6"/>',
 }
 
-// Mỗi catalog có trang kết quả riêng. Lệnh lọc chỉ có ở puzzle và community: contest và người dùng không có bảng tag.
+// Mỗi catalog có trang kết quả riêng. Lệnh lọc chỉ có ở puzzle, community và post: contest và người dùng không có bảng tag.
 const CATALOGS = {
   puzzle: { label: 'Puzzles', noun: 'puzzle' },
   community: { label: 'Communities', noun: 'community' },
   contest: { label: 'Contests', noun: 'contest' },
   person: { label: 'People', noun: 'person' },
+  post: { label: 'Posts', noun: 'post' },
 }
 // Lệnh puzzle dịch sang cú pháp q của trang /puzzles (#tag, -#tag, :lang, -:lang) mà backend PuzzleService đã hiểu.
 const COMMANDS = {
@@ -32,20 +36,24 @@ const COMMANDS = {
   lang: { catalog: 'puzzle', source: 'language', puzzlePrefix: ':', description: 'Include language' },
   '-lang': { catalog: 'puzzle', source: 'language', puzzlePrefix: '-:', description: 'Exclude language' },
   ctag: { catalog: 'community', source: 'communityTag', description: 'Filter communities by tag' },
+  // Tên lệnh là "tag" (không phải "ptag") vì ptag đã dành cho tag của puzzle.
+  tag: { catalog: 'post', source: 'postTag', description: 'Filter posts by tag' },
 }
 // Mẫu cú pháp hiện trong bảng "?": chữ thường và tiền tố "-" không phải lệnh nên đứng riêng.
 const PLAIN_SYNTAX = [
   { before: 'word', meta: 'Match name in any catalog', insertText: 'two', icon: 'recent' },
   { before: '-word', meta: 'Exclude a word (puzzles)', insertText: '-two', icon: 'puzzle' },
+  { before: 'tag:a tag:b', meta: 'Posts with all these tags', insertText: 'tag:java tag:dp ', icon: 'post' },
 ]
 // "a||b" nghĩa là có a hoặc b; chỉ puzzle hỗ trợ (cộng đồng chỉ lọc theo AND).
 const OR_SYNTAX = [
   { before: 'ptag:a||b', meta: 'Any of these tags (puzzles)', insertText: 'ptag:array||dp ' },
   { before: 'lang:a||b', meta: 'Any of these languages (puzzles)', insertText: 'lang:java||python ' },
 ]
-const COMMAND_PATTERN = /^(ptag|-ptag|lang|-lang|ctag):(.*)$/i
+const COMMAND_PATTERN = /^(ptag|-ptag|lang|-lang|ctag|tag):(.*)$/i
 const MATCH_LIMIT = 3
 const TAG_SUGGESTION_LIMIT = 8
+const POST_LABEL_LIMIT = 60
 const SEARCH_DELAY = 250
 const RECENT_STORAGE_KEY = 'devclimb.recentSearches'
 const RECENT_LIMIT = 4
@@ -92,7 +100,7 @@ function syncCaret() {
 
 // Lựa chọn sau "||" có thể lặp lại tên lệnh ("ptag:a||ptag:b"); bỏ tên lệnh để còn lại giá trị.
 function stripCommandPrefix(alternative) {
-  return alternative.replace(/^(?:ptag|-ptag|lang|-lang|ctag):/i, '')
+  return alternative.replace(/^(?:ptag|-ptag|lang|-lang|ctag|tag):/i, '')
 }
 
 function splitAlternatives(value) {
@@ -186,6 +194,14 @@ function pathFor(catalog, text, filters) {
     const tags = filters.flatMap((filter) => filter.value.split('||'))
     if (tags.length) nextQuery.ctag = tags
     return { path: '/explore/communities', query: nextQuery }
+  }
+  if (catalog === 'post') {
+    // Trang Home hiện kết quả bài viết; nhiều tag ghép theo AND nên "a||b" thành hai tag riêng.
+    const nextQuery = {}
+    if (plainText) nextQuery.q = plainText
+    const tags = filters.flatMap((filter) => filter.value.split('||'))
+    if (tags.length) nextQuery.tag = tags
+    return { path: '/home', query: nextQuery }
   }
   if (catalog === 'contest') return { path: '/contests', query: { q: plainText } }
   return { path: '/people', query: { q: plainText } }
@@ -318,6 +334,13 @@ const sections = computed(() => {
 
 const allItems = computed(() => sections.value.flatMap((section) => section.items))
 
+// Bài không bắt buộc có tiêu đề; thiếu thì lấy đầu nội dung (đã bỏ thẻ HTML) làm tên.
+function postLabel(post) {
+  if (post.title) return post.title
+  const plain = (post.content ?? '').replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim()
+  return plain.length > POST_LABEL_LIMIT ? `${plain.slice(0, POST_LABEL_LIMIT)}…` : plain || 'Untitled post'
+}
+
 async function loadMatches(text) {
   const currentSearch = ++matchNumber
   const settled = await Promise.allSettled([
@@ -325,9 +348,10 @@ async function loadMatches(text) {
     exploreCommunities({ query: text, size: MATCH_LIMIT }),
     fetchContests({ query: text, size: MATCH_LIMIT }),
     searchUsers(text, MATCH_LIMIT),
+    searchPosts({ text, limit: MATCH_LIMIT }),
   ])
   if (currentSearch !== matchNumber) return
-  const [puzzles, communities, contests, people] = settled.map((result) => (result.status === 'fulfilled' ? result.value : null))
+  const [puzzles, communities, contests, people, posts] = settled.map((result) => (result.status === 'fulfilled' ? result.value : null))
   matches.value = [
     ...(Array.isArray(puzzles) ? puzzles : []).slice(0, MATCH_LIMIT).map((puzzle) => ({
       catalog: 'puzzle',
@@ -353,6 +377,12 @@ async function loadMatches(text) {
       meta: '',
       to: `/user/${person.id}`,
     })),
+    ...(posts?.posts ?? []).slice(0, MATCH_LIMIT).map((entry) => ({
+      catalog: 'post',
+      name: postLabel(entry.post),
+      meta: entry.communityName ?? '',
+      to: { name: 'community-post', params: { name: entry.communityName, postId: String(entry.post.id) } },
+    })),
   ]
 }
 
@@ -368,6 +398,9 @@ async function loadTagSuggestions(command, text) {
       const all = await fetchLanguages()
       // Ngôn ngữ có dấu cách không gõ được thành một token nên bỏ qua.
       tags = all.filter((name) => !/\s/.test(name) && name.toLowerCase().includes(text)).map((name) => ({ name: name.toLowerCase(), count: null }))
+    } else if (source === 'postTag') {
+      const all = await fetchPostTags(text)
+      tags = all.filter((tag) => tag.postCount > 0).map((tag) => ({ name: tag.name, count: tag.postCount }))
     } else {
       const all = await fetchCommunityTags(text)
       tags = all.filter((tag) => tag.communityCount > 0).map((tag) => ({ name: tag.name, count: tag.communityCount }))
@@ -511,7 +544,7 @@ onBeforeUnmount(() => {
       ref="inputElement"
       v-model="query"
       type="search"
-      placeholder="Search puzzles, communities, people"
+      placeholder="Search puzzles, communities, posts, people"
       autocomplete="off"
       spellcheck="false"
       role="combobox"

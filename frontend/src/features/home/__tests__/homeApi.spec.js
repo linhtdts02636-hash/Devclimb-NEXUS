@@ -12,7 +12,7 @@ vi.mock('../../../config/apiClient', () => ({
   },
 }))
 
-import { fetchHomeFeed, fetchHomeSidebar } from '../homeApi'
+import { fetchHomeFeed, fetchHomeSidebar, searchPosts } from '../homeApi'
 
 // Kiểm thử hợp đồng gọi API trang Home (LI-UI-03).
 describe('homeApi', () => {
@@ -44,5 +44,24 @@ describe('homeApi', () => {
 
     expect(mocks.get).toHaveBeenCalledWith('/home/sidebar')
     expect(data).toEqual({ upcomingContests: [] })
+  })
+
+  it('searchPosts gửi GET /posts/search với tag lặp lại và con trỏ', async () => {
+    mocks.get.mockResolvedValue({ data: { posts: [], nextCursor: 4 } })
+
+    const data = await searchPosts({ text: 'graph', tags: ['java', 'dp'], before: 90, limit: 10 })
+
+    const [url, config] = mocks.get.mock.calls[0]
+    expect(url).toBe('/posts/search')
+    expect(config.params.toString()).toBe('q=graph&tag=java&tag=dp&before=90&limit=10')
+    expect(data).toEqual({ posts: [], nextCursor: 4 })
+  })
+
+  it('searchPosts bỏ q và before khi không có, giữ limit mặc định 20', async () => {
+    mocks.get.mockResolvedValue({ data: { posts: [], nextCursor: null } })
+
+    await searchPosts({ tags: ['java'] })
+
+    expect(mocks.get.mock.calls[0][1].params.toString()).toBe('tag=java&limit=20')
   })
 })

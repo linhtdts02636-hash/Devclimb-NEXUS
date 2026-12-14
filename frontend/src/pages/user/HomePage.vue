@@ -10,6 +10,7 @@ import HomeGreeting from '../../features/home/components/HomeGreeting.vue'
 import HomeRightRail from '../../features/home/components/HomeRightRail.vue'
 import UserCarousel from '../../features/home/components/UserCarousel.vue'
 import { fetchHomeSidebar } from '../../features/home/homeApi'
+import { usePostSearch } from '../../features/home/usePostSearch'
 import { useHomeRecommendation } from '../../features/home/useHomeRecommendation'
 import { mentionsToPlainText } from '../../features/post/mentions'
 import PostComposerModal from '../../features/post/components/PostComposerModal.vue'
@@ -58,6 +59,48 @@ function applySeed() {
   loadInitial(seedInput.value)
 }
 
+// Chế độ tìm bài viết: navbar đẩy ?q=chữ&tag=a&tag=b sang đây, khi đó thay feed đề xuất bằng kết quả tìm.
+const searchText = computed(() => {
+  const value = Array.isArray(route.query.q) ? route.query.q[0] : route.query.q
+  return typeof value === 'string' ? value.trim() : ''
+})
+const searchTags = computed(() => [route.query.tag].flat().filter((tag) => typeof tag === 'string' && tag))
+const isSearching = computed(() => Boolean(searchText.value || searchTags.value.length))
+const searchKey = computed(() => JSON.stringify([searchText.value, searchTags.value]))
+
+const {
+  posts: searchResults,
+  loading: searchLoading,
+  loadingMore: searchLoadingMore,
+  error: searchError,
+  nextCursor: searchNextCursor,
+  search: runPostSearch,
+  loadMore: loadMoreSearchResults,
+  replacePost: replaceSearchResult,
+} = usePostSearch()
+
+function startSearch() {
+  runPostSearch({ text: searchText.value, tags: searchTags.value })
+}
+
+function clearSearch() {
+  router.push('/home')
+}
+
+// Feed đề xuất chỉ tải khi cần: vào thẳng bằng kết quả tìm thì chưa tải, tới lúc bấm Clear mới tải.
+let recommendationRequested = false
+
+function showRecommendations() {
+  if (recommendationRequested) return
+  recommendationRequested = true
+  loadInitial()
+}
+
+watch(searchKey, () => {
+  if (isSearching.value) startSearch()
+  else showRecommendations()
+})
+
 const composerOpen = ref(false)
 const editingPost = ref(null)
 
@@ -67,6 +110,7 @@ function handleEdit(targetPost) {
 }
 
 function handleUpdated(updated) {
+  replaceSearchResult(updated)
   feedStream.value = feedStream.value.map((block) =>
     block.kind === 'post' && block.item.post?.id === updated.id
       ? { ...block, item: { ...block.item, post: { ...block.item.post, ...updated } } }
@@ -149,7 +193,8 @@ watch(loadMoreSentinel, (el) => {
 })
 
 onMounted(() => {
-  loadInitial()
+  if (isSearching.value) startSearch()
+  else showRecommendations()
   loadSidebar()
 })
 
@@ -168,7 +213,17 @@ onBeforeUnmount(() => {
 
       <main>
         <div class="main-head">
-          <HomeGreeting :display-name="displayName" />
+          <HomeGreeting v-if="!isSearching" :display-name="displayName" />
+          <header v-else class="search-head">
+            <div class="search-summary">
+              <h1>Post results</h1>
+              <p>
+                <span v-if="searchText" class="search-text">“{{ searchText }}”</span>
+                <span v-for="tag in searchTags" :key="tag" class="search-tag">#{{ tag }}</span>
+              </p>
+            </div>
+            <button class="btn" type="button" @click="clearSearch">Clear</button>
+          </header>
           <form v-if="isDebugMode" class="seed-form" @submit.prevent="applySeed">
             <input
               v-model="seedInput"
@@ -184,7 +239,51 @@ onBeforeUnmount(() => {
           </form>
         </div>
 
-        <div class="feed-wrap">
+        <div v-if="isSearching" class="feed-wrap">
+          <div v-if="searchLoading" class="feed" aria-busy="true" aria-label="Searching posts">
+            <div class="skeleton-block" />
+            <div class="skeleton-block" />
+            <div class="skeleton-block" />
+          </div>
+
+          <div v-else-if="searchError && !searchResults.length" class="error-box" role="alert">
+            <p>{{ searchError }}</p>
+            <button class="btn p" type="button" @click="startSearch">Retry</button>
+          </div>
+
+          <p v-else-if="!searchResults.length" class="empty">No posts match your search.</p>
+
+          <div v-else class="feed" role="feed" aria-label="Post search results">
+            <div v-for="item in searchResults" :key="item.post.id" class="feed-item-wrap">
+              <PostCard
+                :post="item.post"
+                :images="item.post.images ?? []"
+                :files="item.post.files ?? []"
+                :tags="item.tags ?? []"
+                :community-name="item.communityName || ''"
+                :community-image-url="item.communityImageUrl || ''"
+                :current-user-id="authStore.profile?.id ?? null"
+                can-report
+                :comment-count="Number(item.post.commentCount || 0)"
+                @report="reportPost"
+                @edit="handleEdit"
+                @comment="openPostComments({ ...item.post, communityName: item.communityName || '' })"
+              />
+            </div>
+
+            <div v-if="searchError" class="error-box" role="alert">
+              <p>{{ searchError }}</p>
+              <button class="btn p" type="button" @click="loadMoreSearchResults">Retry</button>
+            </div>
+            <div v-else-if="searchNextCursor != null" class="load-more-wrap">
+              <button class="btn" type="button" :disabled="searchLoadingMore" @click="loadMoreSearchResults">
+                {{ searchLoadingMore ? 'Loading...' : 'Load more' }}
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div v-else class="feed-wrap">
           <div v-if="loading" class="feed" aria-busy="true" aria-label="Loading recommendations">
             <div class="skeleton-block" />
             <div class="skeleton-block" />
@@ -303,6 +402,41 @@ main {
   align-items: center;
   justify-content: space-between;
   gap: var(--s-3);
+}
+
+.search-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s-3);
+  width: 100%;
+}
+
+.search-summary {
+  display: grid;
+  min-width: 0;
+  gap: var(--s-1);
+}
+
+.search-summary h1 {
+  font: 500 var(--t-lg) / 1.3 var(--f-head);
+  letter-spacing: -0.01em;
+}
+
+.search-summary p {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s-2);
+  margin: 0;
+  color: var(--tx2);
+  font-size: var(--t-sm);
+  overflow-wrap: anywhere;
+}
+
+.search-tag {
+  color: var(--ac);
+  font-family: var(--f-mono);
 }
 
 .seed-form {
