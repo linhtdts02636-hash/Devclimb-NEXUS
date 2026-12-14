@@ -83,6 +83,22 @@ public enum ErrorCode {
 	MENTION_NOT_ALLOWED(HttpStatus.FORBIDDEN, "You do not have permission to mention everyone or a role in this community."),
 	MENTION_TARGET_INVALID(HttpStatus.BAD_REQUEST, "You can only mention people who are members of this community."),
 	MENTION_NOT_SUPPORTED(HttpStatus.BAD_REQUEST, "Mentions are not available here."),
+	APPEAL_INVALID(HttpStatus.BAD_REQUEST, "Write why you are appealing."),
+	APPEAL_CONTENT_TOO_LONG(HttpStatus.BAD_REQUEST, "An appeal can be at most 1000 characters."),
+	APPEAL_WARN_NOT_FOUND(HttpStatus.NOT_FOUND, "This warning does not exist."),
+	APPEAL_WARN_NOT_APPEALABLE(HttpStatus.CONFLICT, "This warning is no longer active, so it cannot be appealed."),
+	APPEAL_ONLY_LATEST(HttpStatus.CONFLICT, "While banned you can only appeal the latest warning."),
+	APPEAL_ALREADY_EXISTS(HttpStatus.CONFLICT, "You have already appealed this warning."),
+	APPEAL_NOT_FOUND(HttpStatus.NOT_FOUND, "This appeal does not exist."),
+	APPEAL_ALREADY_CLOSED(HttpStatus.CONFLICT, "This appeal has already been decided."),
+	APPEAL_STATUS_INVALID(HttpStatus.BAD_REQUEST, "Choose approved or rejected."),
+	REPORT_INVALID(HttpStatus.BAD_REQUEST, "Choose what you are reporting and a reason."),
+	REPORT_DESCRIPTION_TOO_LONG(HttpStatus.BAD_REQUEST, "The description can be at most 500 characters long."),
+	CANNOT_REPORT_SELF(HttpStatus.FORBIDDEN, "You cannot report yourself or your own post."),
+	REPORT_ALREADY_EXISTS(HttpStatus.CONFLICT, "You already reported this and it is still waiting for review."),
+	REPORT_NOT_FOUND(HttpStatus.NOT_FOUND, "This report does not exist."),
+	REPORT_ALREADY_CLOSED(HttpStatus.CONFLICT, "This report has already been closed."),
+	REPORT_STATUS_INVALID(HttpStatus.BAD_REQUEST, "A report can only be marked as resolved or dismissed."),
 	INTERNAL_ERROR(HttpStatus.INTERNAL_SERVER_ERROR, "Something went wrong on our side. Try again in a moment.");
 
 	private final HttpStatus httpStatus;

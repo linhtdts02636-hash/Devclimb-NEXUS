@@ -176,14 +176,13 @@ const activeMetric = computed(() => {
   return { ...card, ...METRIC_COPY[card.metric] }
 })
 
-// Sidebar cần số liệu thật của cả 5 mục; Overview tự lấy từ response thống kê.
-const sidebarCounts = computed(() => ({
-  users: summary.value.users?.total ?? 0,
-  communities: summary.value.communities?.total ?? 0,
-  posts: summary.value.posts?.total ?? 0,
-  puzzles: summary.value.puzzles?.total ?? 0,
-  submissions: summary.value.puzzles?.submissions?.total ?? 0,
-}))
+// Chỉ ghi đè số của sidebar khi response thống kê đã về; trước đó để sidebar dùng số đã lưu chung.
+const sidebarCounts = computed(() => {
+  const counts = {}
+  if (statistics.value?.users?.total != null) counts.users = statistics.value.users.total
+  if (statistics.value?.communities?.total != null) counts.communities = statistics.value.communities.total
+  return counts
+})
 
 // Badge giữ chỉ số "new puzzles" trong khi donut vẫn là phân bố all-time.
 const difficultyBadge = computed(
@@ -270,7 +269,7 @@ onMounted(() => loadStatistics({ ...range.value }))
 </script>
 
 <template>
-  <AdminLayout :counts="sidebarCounts">
+  <AdminLayout :counts="sidebarCounts" load-counts>
     <AdminPageHeader
       title="Overview"
       description="A read-only view of users, communities, posts and puzzles across DevClimb."

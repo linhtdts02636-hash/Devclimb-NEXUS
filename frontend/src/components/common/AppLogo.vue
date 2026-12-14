@@ -8,8 +8,9 @@ defineProps({
 })
 
 const authStore = useAuthStore()
-// Điều hướng về /home khi đã đăng nhập và về trang giới thiệu / khi là khách.
-const logoTarget = computed(() => (authStore.status === 'authenticated' ? '/home' : '/'))
+// Điều hướng về /home khi đã đăng nhập, /appeal khi bị khóa và về trang giới thiệu / khi là khách.
+const LOGO_TARGETS = { authenticated: '/home', banned: '/appeal' }
+const logoTarget = computed(() => LOGO_TARGETS[authStore.status] ?? '/')
 </script>
 
 <template>

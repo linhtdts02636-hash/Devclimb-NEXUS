@@ -8,7 +8,7 @@ const route = useRoute()
 </script>
 
 <template>
-  <AdminLayout>
+  <AdminLayout load-counts>
     <AdminPageHeader :title="route.meta.adminTitle" />
     <div class="state" role="status">
       <h2>Not available yet</h2>

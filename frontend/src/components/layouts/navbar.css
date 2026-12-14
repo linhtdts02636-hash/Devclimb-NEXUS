@@ -11,7 +11,7 @@
   position: relative;
   display: flex;
   align-items: center;
-  gap: var(--s-6);
+  gap: var(--s-5);
   max-width: var(--rail);
   height: 68px;
   margin: 0 auto;
@@ -40,6 +40,18 @@
   gap: var(--s-2);
 }
 
+.warnings-link {
+  gap: var(--s-2);
+  color: var(--warn);
+}
+
+.warnings-count {
+  padding: 0 var(--s-2);
+  font: 400 var(--t-xs) var(--f-mono);
+  background: color-mix(in srgb, var(--warn) 14%, transparent);
+  border-radius: 999px;
+}
+
 .member-name {
   max-width: 160px;
   overflow: hidden;
@@ -47,6 +59,13 @@
   white-space: nowrap;
   font: 400 var(--t-sm) var(--f-head);
   color: var(--tx2);
+}
+
+/* Màn hình vừa: bỏ tên người dùng (vẫn còn avatar) để ô tìm kiếm không bị bóp nhỏ. */
+@media (max-width: 1320px) {
+  .member-name {
+    display: none;
+  }
 }
 
 @media (max-width: 1000px) {

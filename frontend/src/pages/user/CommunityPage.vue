@@ -6,6 +6,7 @@ import BaseModal from '../../components/common/BaseModal.vue'
 import PostComposerModal from '../../features/post/components/PostComposerModal.vue'
 import PostList from '../../features/post/components/PostList.vue'
 import PostWarnDialog from '../../features/post/components/PostWarnDialog.vue'
+import ReportDialog from '../../features/report/components/ReportDialog.vue'
 import MyWarnings from '../../features/community/components/MyWarnings.vue'
 import PuzzleCatalog from '../../components/common/PuzzleCatalog.vue'
 import UserNavbar from '../../components/layouts/user/UserNavbar.vue'
@@ -18,6 +19,7 @@ import CommunitySideCards from '../../features/community/components/CommunitySid
 import CommunitySidebar from '../../features/community/components/CommunitySidebar.vue'
 import PinnedPosts from '../../features/community/components/PinnedPosts.vue'
 import RoleList from '../../features/community/components/RoleList.vue'
+import { mentionsToPlainText } from '../../features/post/mentions'
 import { deletePost, getPinnedPosts, getPosts, setPostPinned } from '../../features/post/postApi'
 import { toPuzzleCard } from '../../features/puzzle/puzzleMapper'
 import { useAuthStore } from '../../stores/authStore'
@@ -57,6 +59,8 @@ const deleteTarget = ref(null)
 const deleting = ref(false)
 const deleteError = ref('')
 const warnTargetPost = ref(null)
+// Đối tượng đang báo cáo: { type, id, label }, null nghĩa là hộp thoại đóng.
+const reportTarget = ref(null)
 const toast = ref('')
 let toastTimer = null
 
@@ -299,6 +303,14 @@ function handleWarned(message) {
   showToast(message)
 }
 
+function reportPost(post) {
+  reportTarget.value = { type: 'POST', id: post.id, label: post.title || mentionsToPlainText(post.content ?? '') }
+}
+
+function reportCommunity() {
+  reportTarget.value = { type: 'COMMUNITY', id: community.value.id, label: community.value.name }
+}
+
 function showToast(message) {
   toast.value = message
   if (toastTimer) window.clearTimeout(toastTimer)
@@ -385,7 +397,7 @@ onBeforeUnmount(() => {
               <span><b>{{ community.memberCount }}</b> {{ community.memberCount === 1 ? 'member' : 'members' }}</span>
             </p>
           </div>
-          <CommunityHeaderActions :community="community" :active-tab="activeTab" :busy="isMembershipBusy" @join="changeMembership(joinCommunity)" @leave="changeMembership(leaveCommunity)" @create="openComposer" />
+          <CommunityHeaderActions :community="community" :active-tab="activeTab" :busy="isMembershipBusy" @join="changeMembership(joinCommunity)" @leave="changeMembership(leaveCommunity)" @create="openComposer" @report="reportCommunity" />
         </header>
         <p v-if="actionError" class="action-error" role="alert">{{ actionError }}</p>
 
@@ -406,11 +418,13 @@ onBeforeUnmount(() => {
                 :can-remove-others="canRemoveContent"
                 :can-pin="canPinPosts"
                 :can-warn="canWarnMembers"
+                can-report
                 @retry="loadFeed"
                 @edit="handleEdit"
                 @delete="requestDelete"
                 @pin="togglePin"
                 @warn="warnTargetPost = $event"
+                @report="reportPost"
               />
               <div v-if="nextCursor !== null && !postsLoading && !postsError" ref="feedEnd" class="feed-end" aria-hidden="true"></div>
               <p v-if="loadingMore" class="feed-status" role="status">Loading more posts…</p>
@@ -505,6 +519,8 @@ onBeforeUnmount(() => {
     @close="warnTargetPost = null"
     @warned="handleWarned"
   />
+
+  <ReportDialog :target="reportTarget" @close="reportTarget = null" @reported="showToast" />
 
   <Transition name="toast">
     <div v-if="toast" class="toast" role="status">{{ toast }}</div>

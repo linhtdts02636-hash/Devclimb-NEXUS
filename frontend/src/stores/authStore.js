@@ -6,13 +6,17 @@ import { createSession } from '../features/auth/authApi'
 import { requiresEmailVerification, signOutCurrentUser } from '../features/auth/authService'
 import { FAVORITE_COMMUNITIES_KEY, RECENT_COMMUNITIES_KEY } from '../features/community/storageKeys'
 
+function isAccountDisabled(error) {
+  return error?.response?.status === 403 && error?.response?.data?.code === 'ACCOUNT_DISABLED'
+}
+
 function isClientError(error) {
   const statusCode = error?.response?.status
   return statusCode >= 400 && statusCode < 500
 }
 
 export const useAuthStore = defineStore('auth', () => {
-  // Trạng thái: 'unknown' | 'signedOut' | 'needsEmailVerification' | 'authenticated'
+  // Trạng thái: 'unknown' | 'signedOut' | 'needsEmailVerification' | 'authenticated' | 'banned'
   const status = ref('unknown')
   const profile = ref(null)
   const pendingVerificationEmail = ref('')
@@ -53,6 +57,13 @@ export const useAuthStore = defineStore('auth', () => {
       pendingVerificationEmail.value = ''
       status.value = 'authenticated'
     } catch (error) {
+      // Tài khoản bị khóa vẫn giữ phiên Firebase để vào trang kháng cáo; router chỉ cho phép trang đó.
+      if (isAccountDisabled(error)) {
+        profile.value = null
+        pendingVerificationEmail.value = ''
+        status.value = 'banned'
+        return
+      }
       // Phiên bị từ chối (tài khoản bị khóa, token không hợp lệ) thì không được để lại phiên đăng nhập Firebase.
       if (isClientError(error)) {
         await signOutCurrentUser()

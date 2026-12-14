@@ -1,10 +1,12 @@
 <script setup>
-import { onMounted, ref } from 'vue'
+import { onBeforeUnmount, onMounted, ref } from 'vue'
 import { useRoute } from 'vue-router'
 import PostCard from '../../components/common/PostCard.vue'
 import UserNavbar from '../../components/layouts/user/UserNavbar.vue'
 import { describeApiError } from '../../config/apiClient'
+import { mentionsToPlainText } from '../../features/post/mentions'
 import { getPost } from '../../features/post/postApi'
+import ReportDialog from '../../features/report/components/ReportDialog.vue'
 import { useAuthStore } from '../../stores/authStore'
 
 const route = useRoute()
@@ -12,6 +14,26 @@ const authStore = useAuthStore()
 const post = ref(null)
 const isLoading = ref(true)
 const errorMessage = ref('')
+// Đối tượng đang báo cáo: { type, id, label }, null nghĩa là hộp thoại đóng.
+const reportTarget = ref(null)
+const toast = ref('')
+let toastTimer = null
+
+function reportPost() {
+  reportTarget.value = { type: 'POST', id: post.value.id, label: post.value.title || mentionsToPlainText(post.value.content ?? '') }
+}
+
+function showToast(message) {
+  toast.value = message
+  if (toastTimer) window.clearTimeout(toastTimer)
+  toastTimer = window.setTimeout(() => {
+    toast.value = ''
+  }, 4000)
+}
+
+onBeforeUnmount(() => {
+  if (toastTimer) window.clearTimeout(toastTimer)
+})
 
 onMounted(async () => {
   try {
@@ -36,7 +58,13 @@ onMounted(async () => {
       :images="post.images ?? []"
       :files="post.files ?? []"
       :current-user-id="authStore.profile?.id ?? null"
+      can-report
+      @report="reportPost"
     />
+    <ReportDialog :target="reportTarget" @close="reportTarget = null" @reported="showToast" />
+    <Transition name="toast">
+      <div v-if="toast" class="toast" role="status">{{ toast }}</div>
+    </Transition>
   </main>
 </template>
 
@@ -65,5 +93,30 @@ onMounted(async () => {
 
 .state.error {
   color: var(--bad);
+}
+
+.toast {
+  position: fixed;
+  right: var(--s-5);
+  bottom: var(--s-5);
+  z-index: 60;
+  max-width: 360px;
+  padding: var(--s-3) var(--s-4);
+  background: var(--s1);
+  border: 1px solid var(--line2);
+  border-radius: var(--r);
+  box-shadow: var(--sh-card);
+  font-size: var(--t-sm);
+}
+
+.toast-enter-active,
+.toast-leave-active {
+  transition: opacity 0.25s var(--ease), transform 0.25s var(--ease);
+}
+
+.toast-enter-from,
+.toast-leave-to {
+  opacity: 0;
+  transform: translateY(16px);
 }
 </style>
