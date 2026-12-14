@@ -41,7 +41,8 @@ async function handleLogout() {
       <div class="actions">
         <!-- Chỉ hiện khi đang có cảnh cáo còn hiệu lực, để người dùng biết còn đường kháng cáo. -->
         <RouterLink v-if="activeWarningCount > 0" class="btn warnings-link" to="/appeal"><span class="hide-on-phone">Warnings</span> <span class="warnings-count">{{ activeWarningCount }}</span></RouterLink>
-        <NotificationBell />
+        <!-- Chỉ mở luồng thông báo khi đã đăng nhập: lúc đăng xuất trên trang kháng cáo, navbar này mount trong tích tắc và sẽ gọi API khi đã mất phiên (401). -->
+        <NotificationBell v-if="authStore.status === 'authenticated'" />
         <AdminNavButton v-if="authStore.profile?.admin === true" />
         <ThemeToggle />
         <Avatar

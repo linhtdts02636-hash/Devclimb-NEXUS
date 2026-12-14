@@ -31,11 +31,12 @@ public interface ReportRepository extends JpaRepository<Report, Integer> {
 
 	long countByStatus(ReportStatus status);
 
-	// status và targetType nhận ALL hoặc đúng tên enum. Link bài viết trỏ tới bài gốc khi đối tượng là comment.
+	// status và targetType nhận ALL hoặc đúng tên enum. Link bài viết trỏ tới bài gốc (qua tối đa 2 cấp comment/reply) khi đối tượng là comment.
 	@Query(value = """
 			select new com.devclimb.admin.AdminReportDTO(r.id, r.targetType, r.type, r.description, r.status, r.createdAt,
 				r.targetLabel, r.communityId, r.targetUserId, reporter.name,
-				(select coalesce(p.parent.id, p.id) from Post p where p.id = r.postId),
+				(select coalesce(grand.id, par.id, p.id) from Post p left join p.parent par left join par.parent grand
+					where p.id = r.postId),
 				coalesce((select c.name from Community c where c.id = r.communityId),
 					(select p.community.name from Post p where p.id = r.postId)),
 				r.reviewedAt)
