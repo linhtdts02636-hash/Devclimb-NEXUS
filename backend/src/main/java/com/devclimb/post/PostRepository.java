@@ -105,7 +105,7 @@ public interface PostRepository extends JpaRepository<Post, Integer> {
 	@Query("""
 			select p.puzzle.id, count(p)
 			from Post p
-			where p.puzzle.id in :puzzleIds
+			where p.puzzle.id in :puzzleIds and p.parent is null
 			group by p.puzzle.id
 			""")
 	List<Object[]> countPuzzlePostsByPuzzleIds(@Param("puzzleIds") List<Integer> puzzleIds);
@@ -116,7 +116,7 @@ public interface PostRepository extends JpaRepository<Post, Integer> {
 			FROM (
 				SELECT COUNT(*) AS cnt
 				FROM post
-				WHERE puzz_id IS NOT NULL
+				WHERE puzz_id IS NOT NULL AND post_parentid IS NULL
 				GROUP BY puzz_id
 			) sub
 			""", nativeQuery = true)
@@ -131,15 +131,10 @@ public interface PostRepository extends JpaRepository<Post, Integer> {
 				JOIN post root ON root.post_id = c.post_parentid
 				WHERE c.post_parentid IN (:postIds)
 				  AND root.post_parentid IS NULL
-				  AND root.comm_id IS NOT NULL
-				  AND c.comm_id = root.comm_id
-				  AND c.puzz_id IS NULL
 				UNION ALL
 				SELECT child.post_id AS comment_id, tree.root_post_id
 				FROM post child
 				JOIN comment_tree tree ON child.post_parentid = tree.comment_id
-				WHERE child.comm_id = (SELECT p.comm_id FROM post p WHERE p.post_id = tree.root_post_id)
-				  AND child.puzz_id IS NULL
 			)
 			SELECT root_post_id, COUNT(*) AS comment_count
 			FROM comment_tree
@@ -157,8 +152,6 @@ public interface PostRepository extends JpaRepository<Post, Integer> {
 			from Post p
 			join p.parent parent
 			where p.parent.id = :postId
-			  and p.community is not null
-			  and p.puzzle is null
 			  and p.id < :beforeId
 			order by p.id desc
 			""")
@@ -173,14 +166,10 @@ public interface PostRepository extends JpaRepository<Post, Integer> {
 				FROM post p
 				WHERE p.post_id = :rootCommentId
 				  AND p.post_parentid IS NOT NULL
-				  AND p.comm_id IS NOT NULL
-				  AND p.puzz_id IS NULL
 				UNION ALL
 				SELECT child.post_id, child.post_parentid, child.comm_id
 				FROM post child
 				JOIN subtree s ON child.post_parentid = s.post_id
-				WHERE child.comm_id = s.comm_id
-				  AND child.puzz_id IS NULL
 			)
 			SELECT p.post_id, p.post_parentid,
 			       u.user_id, u.user_name, u.user_image,
@@ -205,14 +194,10 @@ public interface PostRepository extends JpaRepository<Post, Integer> {
 				FROM post p
 				WHERE p.post_id IN (:rootCommentIds)
 				  AND p.post_parentid IS NOT NULL
-				  AND p.comm_id IS NOT NULL
-				  AND p.puzz_id IS NULL
 				UNION ALL
 				SELECT child.post_id, child.post_parentid, child.comm_id, s.root_id
 				FROM post child
 				JOIN subtree s ON child.post_parentid = s.post_id
-				WHERE child.comm_id = s.comm_id
-				  AND child.puzz_id IS NULL
 			)
 			SELECT root_id, COUNT(*)
 			FROM subtree
@@ -229,14 +214,10 @@ public interface PostRepository extends JpaRepository<Post, Integer> {
 				FROM post p
 				WHERE p.post_id = :commentId
 				  AND p.post_parentid IS NOT NULL
-				  AND p.comm_id IS NOT NULL
-				  AND p.puzz_id IS NULL
 				UNION ALL
 				SELECT child.post_id, child.post_parentid, child.comm_id
 				FROM post child
 				JOIN subtree s ON child.post_parentid = s.post_id
-				WHERE child.comm_id = s.comm_id
-				  AND child.puzz_id IS NULL
 			)
 			SELECT post_id FROM subtree
 			""", nativeQuery = true)

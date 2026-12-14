@@ -42,6 +42,12 @@ export async function getPuzzlePosts(puzzleId, before = null) {
   return data
 }
 
+// Lấy một bài thảo luận của puzzle cho trang chi tiết (cần đã giải puzzle như danh sách thảo luận).
+export async function getPuzzlePost(puzzleId, postId) {
+  const { data } = await apiClient.get(`/puzzles/${puzzleId}/posts/${postId}`)
+  return data
+}
+
 export async function getPinnedPosts(communityId) {
   const { data } = await apiClient.get(`/communities/${communityId}/posts/pinned`)
   return data

@@ -5,6 +5,7 @@ import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 
 import org.springframework.data.domain.PageRequest;
@@ -33,6 +34,8 @@ import com.devclimb.role.CommunityAccessService;
 import com.devclimb.role.CommunityPermission;
 import com.devclimb.role.MemberRoleDTO;
 import com.devclimb.role.RoleService;
+import com.devclimb.submission.SubmissionRepository;
+import com.devclimb.submission.SubmissionStatus;
 import com.devclimb.upload.AttachmentCleanupService;
 import com.devclimb.user.User;
 
@@ -52,11 +55,13 @@ public class CommentService {
 	private final ReactionService reactionService;
 	private final AttachmentCleanupService attachmentCleanupService;
 	private final NotificationPublisher notificationPublisher;
+	private final SubmissionRepository submissionRepository;
 
 	public CommentService(PostRepository postRepository, CommunityRepository communityRepository,
 			UserCommunityRepository userCommunityRepository, AuthenticationService authenticationService,
 			CommunityAccessService communityAccessService, RoleService roleService, ReactionService reactionService,
-			AttachmentCleanupService attachmentCleanupService, NotificationPublisher notificationPublisher) {
+			AttachmentCleanupService attachmentCleanupService, NotificationPublisher notificationPublisher,
+			SubmissionRepository submissionRepository) {
 		this.postRepository = postRepository;
 		this.communityRepository = communityRepository;
 		this.userCommunityRepository = userCommunityRepository;
@@ -66,6 +71,7 @@ public class CommentService {
 		this.reactionService = reactionService;
 		this.attachmentCleanupService = attachmentCleanupService;
 		this.notificationPublisher = notificationPublisher;
+		this.submissionRepository = submissionRepository;
 	}
 
 	@Transactional
@@ -74,6 +80,7 @@ public class CommentService {
 		Post rootPost = requireCommentableRootPost(postId);
 		Community community = requireActiveCommunity(rootPost);
 		requireCanComment(author, community);
+		requirePuzzleDiscussionUnlocked(author, rootPost);
 
 		String content = requireContent(request == null ? null : request.content());
 		Mentions mentions = Mentions.parse(content);
@@ -90,7 +97,9 @@ public class CommentService {
 			replyTo = new CommentDTO.ReplyToDTO(parent.getAuthor().getId(), parent.getAuthor().getName());
 		}
 
-		Post saved = postRepository.save(Post.comment(author, community, parent, content));
+		Post saved = postRepository.save(rootPost.getPuzzle() == null
+				? Post.comment(author, community, parent, content)
+				: Post.puzzleComment(author, rootPost, parent, content));
 		// Thông báo sau khi lưu để người nhận chỉ thấy sự kiện khi giao dịch thành công.
 		Post replyTarget = parentCommentId == null ? null : parent;
 		publishNewCommentNotifications(author, rootPost, community.getId(), replyTarget, mentions);
@@ -112,7 +121,7 @@ public class CommentService {
 		boolean hasMore = rows.size() > safeLimit;
 		List<Object[]> pageRows = hasMore ? rows.subList(0, safeLimit) : rows;
 
-		List<CommentDTO> items = withCommentMeta(mapRowsToComments(pageRows, postId, true), rootPost.getCommunity().getId(),
+		List<CommentDTO> items = withCommentMeta(mapRowsToComments(pageRows, postId, true), communityIdOf(rootPost),
 				viewer.getId());
 		Integer nextCursor = hasMore && !items.isEmpty() ? items.get(items.size() - 1).id() : null;
 		return new CommentPageDTO(items, nextCursor, null);
@@ -139,7 +148,7 @@ public class CommentService {
 		List<Object[]> pageRows = hasMore ? rows.subList(0, safeLimit) : rows;
 
 		List<CommentDTO> items = withCommentMeta(mapRowsToComments(pageRows, rootPost.getId(), false),
-				rootPost.getCommunity().getId(), viewer.getId());
+				communityIdOf(rootPost), viewer.getId());
 		Integer nextCursor = hasMore && !items.isEmpty() ? items.get(items.size() - 1).id() : null;
 		// Trả thêm totalCount để frontend resync chính xác nút "Show more" sau delete cascade.
 		int totalCount = directReplyCountsFor(List.of(commentId)).getOrDefault(commentId, 0);
@@ -186,11 +195,13 @@ public class CommentService {
 		requireCommentInSameRoot(commentId, rootPost);
 
 		boolean isAuthor = comment.getAuthor().getId().equals(user.getId());
-		if (!isAuthor) {
+		// Admin nền tảng được xóa comment người khác trong thảo luận puzzle (bài cộng đồng giữ nguyên rule cũ).
+		boolean isPlatformAdminOnPuzzle = user.isAdmin() && rootPost.getPuzzle() != null;
+		if (!isAuthor && !isPlatformAdminOnPuzzle) {
 			// Moderator có quyền REMOVE_CONTENT trong cộng đồng được xóa comment người khác.
 			communityAccessService.requirePermission(user.getId(), community.getId(),
 					CommunityPermission.REMOVE_CONTENT);
-		} else {
+		} else if (isAuthor) {
 			// Chủ comment không cần là thành viên, nhưng người bị ban khỏi cộng đồng thì không được xóa.
 			requireCanComment(user, community);
 		}
@@ -325,14 +336,15 @@ public class CommentService {
 		if (!community.isPublic()) {
 			requireMembership(viewer, community.getId());
 		}
+		requirePuzzleDiscussionUnlocked(viewer, rootPost);
 		return rootPost;
 	}
 
 	private Post requireCommentableRootPost(Integer postId) {
 		Post post = postRepository.findById(postId)
 				.orElseThrow(() -> new ApiException(ErrorCode.POST_NOT_FOUND));
-		// Comment chỉ áp dụng cho bài post gốc trong cộng đồng, không áp dụng cho puzzle discussion.
-		if (post.getParent() != null || post.getCommunity() == null || post.getPuzzle() != null) {
+		// Comment áp dụng cho bài post gốc trong cộng đồng và bài thảo luận của puzzle (puzzle luôn thuộc một cộng đồng).
+		if (post.getParent() != null || (post.getCommunity() == null && post.getPuzzle() == null)) {
 			throw new ApiException(ErrorCode.POST_NOT_FOUND);
 		}
 		return post;
@@ -341,7 +353,7 @@ public class CommentService {
 	private Post requireComment(Integer commentId) {
 		Post comment = postRepository.findById(commentId)
 				.orElseThrow(() -> new ApiException(ErrorCode.POST_NOT_FOUND));
-		if (comment.getParent() == null || comment.getCommunity() == null || comment.getPuzzle() != null) {
+		if (comment.getParent() == null || (comment.getCommunity() == null && comment.getPuzzle() == null)) {
 			throw new ApiException(ErrorCode.POST_NOT_FOUND);
 		}
 		return comment;
@@ -351,11 +363,40 @@ public class CommentService {
 		Post comment = requireComment(commentId);
 		Post resolvedRoot = resolveRootPost(comment);
 		if (!resolvedRoot.getId().equals(rootPost.getId())
-				|| comment.getCommunity().getId() == null
-				|| !rootPost.getCommunity().getId().equals(comment.getCommunity().getId())) {
+				|| !Objects.equals(communityIdOf(comment), communityIdOf(rootPost))
+				|| !Objects.equals(puzzleIdOf(comment), puzzleIdOf(rootPost))) {
 			throw new ApiException(ErrorCode.POST_NOT_FOUND);
 		}
 		return comment;
+	}
+
+	// Bài thảo luận puzzle không có comm_id riêng nên lấy cộng đồng của puzzle (puzzle luôn thuộc một cộng đồng).
+	private static Integer communityIdOf(Post post) {
+		if (post.getPuzzle() != null && post.getCommunity() == null) {
+			return post.getPuzzle().getCommunity().getId();
+		}
+		return post.getCommunity() == null ? null : post.getCommunity().getId();
+	}
+
+	private static Integer puzzleIdOf(Post post) {
+		return post.getPuzzle() == null ? null : post.getPuzzle().getId();
+	}
+
+	// Thảo luận puzzle chỉ mở cho người đã có bài nộp ACCEPTED, cả đọc lẫn viết comment.
+	private void requirePuzzleDiscussionUnlocked(User user, Post rootPost) {
+		if (rootPost.getPuzzle() == null) {
+			return;
+		}
+		boolean solved = submissionRepository.findCardsByUserAndPuzzle(user.getId(), rootPost.getPuzzle().getId())
+				.stream().anyMatch(submission -> submission.status() == SubmissionStatus.ACCEPTED);
+		if (!solved) {
+			throw new ApiException(ErrorCode.PUZZLE_DISCUSSION_LOCKED);
+		}
+	}
+
+	// Thông báo của comment trong thảo luận puzzle phải dẫn tới trang thảo luận, không phải trang bài cộng đồng.
+	private void publish(NotificationEvent event, Post rootPost) {
+		notificationPublisher.publish(rootPost.getPuzzle() == null ? event : event.withPuzzle(puzzleIdOf(rootPost)));
 	}
 
 	private Post resolveRootPost(Post post) {
@@ -373,7 +414,7 @@ public class CommentService {
 	}
 
 	private Community requireActiveCommunity(Post rootPost) {
-		Integer communityId = rootPost.getCommunity().getId();
+		Integer communityId = communityIdOf(rootPost);
 		return communityRepository.findById(communityId)
 				.filter(Community::isActive)
 				.orElseThrow(() -> new ApiException(ErrorCode.COMMUNITY_NOT_FOUND));
@@ -420,6 +461,10 @@ public class CommentService {
 		if (mentions.userIds().size() > Mentions.MAXIMUM_USER_MENTIONS) {
 			throw new ApiException(ErrorCode.MENTION_TARGET_INVALID);
 		}
+		// Người không phải thành viên vẫn comment được nhưng không được nhắc tên ai.
+		if (!userCommunityRepository.existsByIdUserIdAndIdCommunityIdAndMemberTrue(author.getId(), communityId)) {
+			throw new ApiException(ErrorCode.MENTION_NOT_ALLOWED);
+		}
 		if (mentions.needsBroadcastPermission()
 				&& !communityAccessService.hasPermission(author.getId(), communityId,
 						CommunityPermission.MENTION_EVERYONE)) {
@@ -445,8 +490,8 @@ public class CommentService {
 		boolean isOwnComment = parentAuthorId.equals(author.getId());
 		boolean alreadyMentioned = mentions.userIds().contains(parentAuthorId);
 		if (!isOwnComment && !alreadyMentioned) {
-			notificationPublisher.publish(NotificationEvent.toUsers(NotificationKind.COMMENT_REPLY,
-					author.getId(), List.of(parentAuthorId), communityId, rootPost.getId(), null));
+			publish(NotificationEvent.toUsers(NotificationKind.COMMENT_REPLY, author.getId(),
+					List.of(parentAuthorId), communityId, rootPost.getId(), null), rootPost);
 		}
 	}
 
@@ -456,8 +501,8 @@ public class CommentService {
 		if (mentions.everyone()) {
 			boolean alreadyPublished = previousMentions != null && previousMentions.everyone();
 			if (!alreadyPublished) {
-				notificationPublisher.publish(NotificationEvent.mention(NotificationKind.MENTION_EVERYONE,
-						author.getId(), List.of(), true, List.of(), List.of(), communityId, rootPost.getId()));
+				publish(NotificationEvent.mention(NotificationKind.MENTION_EVERYONE, author.getId(), List.of(), true,
+						List.of(), List.of(), communityId, rootPost.getId()), rootPost);
 			}
 			return;
 		}
@@ -465,15 +510,15 @@ public class CommentService {
 		List<Integer> previousUserIds = previousMentions == null ? List.of() : previousMentions.userIdList();
 		List<Integer> newUserIds = idsAddedIn(mentions.userIdList(), previousUserIds);
 		if (!newUserIds.isEmpty()) {
-			notificationPublisher.publish(NotificationEvent.mention(NotificationKind.COMMENT_MENTION,
-					author.getId(), newUserIds, false, List.of(), List.of(), communityId, rootPost.getId()));
+			publish(NotificationEvent.mention(NotificationKind.COMMENT_MENTION, author.getId(), newUserIds, false,
+					List.of(), List.of(), communityId, rootPost.getId()), rootPost);
 		}
 
 		List<Integer> previousRoleIds = previousMentions == null ? List.of() : previousMentions.roleIdList();
 		List<Integer> newRoleIds = idsAddedIn(mentions.roleIdList(), previousRoleIds);
 		if (!newRoleIds.isEmpty()) {
-			notificationPublisher.publish(NotificationEvent.mention(NotificationKind.MENTION_ROLE, author.getId(),
-					List.of(), false, newRoleIds, mentions.userIdList(), communityId, rootPost.getId()));
+			publish(NotificationEvent.mention(NotificationKind.MENTION_ROLE, author.getId(), List.of(), false,
+					newRoleIds, mentions.userIdList(), communityId, rootPost.getId()), rootPost);
 		}
 	}
 

@@ -43,9 +43,14 @@ import com.devclimb.notification.NotificationKind;
 import com.devclimb.notification.NotificationPublisher;
 import com.devclimb.post.Post;
 import com.devclimb.post.PostRepository;
+import com.devclimb.puzzle.Puzzle;
+import com.devclimb.puzzle.PuzzleDifficulty;
 import com.devclimb.reaction.ReactionService;
 import com.devclimb.role.CommunityAccessService;
 import com.devclimb.role.RoleService;
+import com.devclimb.submission.SubmissionCardDTO;
+import com.devclimb.submission.SubmissionRepository;
+import com.devclimb.submission.SubmissionStatus;
 import com.devclimb.upload.AttachmentCleanupService;
 import com.devclimb.user.User;
 
@@ -76,6 +81,8 @@ class CommentServiceTest {
 	private AttachmentCleanupService attachmentCleanupService;
 	@Mock
 	private NotificationPublisher notificationPublisher;
+	@Mock
+	private SubmissionRepository submissionRepository;
 
 	@InjectMocks
 	private CommentService commentService;
@@ -261,5 +268,147 @@ class CommentServiceTest {
 		commentService.create(firebaseUser(), ROOT_POST_ID, new CreateCommentRequest("a".repeat(5000), null));
 
 		verify(postRepository).save(any(Post.class));
+	}
+
+	private static final int PUZZLE_ID = 40;
+	private static final int PUZZLE_POST_ID = 400;
+
+	// Bài thảo luận puzzle không có comm_id riêng; cộng đồng lấy từ puzzle.
+	private Post givenPuzzleDiscussion() {
+		Puzzle puzzle = new Puzzle(parentAuthor, community, PuzzleDifficulty.EASY, "Two sum", "Find two numbers");
+		ReflectionTestUtils.setField(puzzle, "id", PUZZLE_ID);
+		Post discussion = new Post(parentAuthor, puzzle, "How did you solve it?", "Body");
+		ReflectionTestUtils.setField(discussion, "id", PUZZLE_POST_ID);
+		lenient().when(postRepository.findById(PUZZLE_POST_ID)).thenReturn(Optional.of(discussion));
+		return discussion;
+	}
+
+	private void givenActorSolvedPuzzle(boolean solved) {
+		SubmissionStatus status = solved ? SubmissionStatus.ACCEPTED : SubmissionStatus.WRONG_ANSWER;
+		when(submissionRepository.findCardsByUserAndPuzzle(ACTOR_ID, PUZZLE_ID))
+				.thenReturn(List.of(new SubmissionCardDTO(status, 1, null, "code")));
+	}
+
+	@Test
+	void createOnPuzzleDiscussionRequiresAcceptedSubmission() {
+		givenPuzzleDiscussion();
+		givenActorSolvedPuzzle(false);
+
+		assertErrorCode(() -> commentService.create(firebaseUser(), PUZZLE_POST_ID,
+				new CreateCommentRequest("hi", null)), ErrorCode.PUZZLE_DISCUSSION_LOCKED);
+		verify(postRepository, never()).save(any(Post.class));
+	}
+
+	@Test
+	void listOnPuzzleDiscussionRequiresAcceptedSubmission() {
+		givenPuzzleDiscussion();
+		givenActorSolvedPuzzle(false);
+
+		assertErrorCode(() -> commentService.listTopLevel(firebaseUser(), PUZZLE_POST_ID, null, null),
+				ErrorCode.PUZZLE_DISCUSSION_LOCKED);
+	}
+
+	@Test
+	void createOnPuzzleDiscussionKeepsPuzzleOnTheComment() {
+		givenPuzzleDiscussion();
+		givenActorSolvedPuzzle(true);
+		givenSavedCommentGetsAnId();
+
+		commentService.create(firebaseUser(), PUZZLE_POST_ID, new CreateCommentRequest("nice approach", null));
+
+		ArgumentCaptor<Post> saved = ArgumentCaptor.forClass(Post.class);
+		verify(postRepository).save(saved.capture());
+		assertThat(saved.getValue().getPuzzle().getId()).isEqualTo(PUZZLE_ID);
+		assertThat(saved.getValue().getParent().getId()).isEqualTo(PUZZLE_POST_ID);
+		verifyNoInteractions(notificationPublisher);
+	}
+
+	@Test
+	void puzzleReplyNotificationLinksToThePuzzleDiscussion() {
+		Post discussion = givenPuzzleDiscussion();
+		givenActorSolvedPuzzle(true);
+		givenSavedCommentGetsAnId();
+		Post puzzleComment = Post.puzzleComment(parentAuthor, discussion, discussion, "first");
+		ReflectionTestUtils.setField(puzzleComment, "id", PARENT_COMMENT_ID);
+		when(postRepository.findById(PARENT_COMMENT_ID)).thenReturn(Optional.of(puzzleComment));
+
+		commentService.create(firebaseUser(), PUZZLE_POST_ID, new CreateCommentRequest("agree", PARENT_COMMENT_ID));
+
+		ArgumentCaptor<NotificationEvent> published = ArgumentCaptor.forClass(NotificationEvent.class);
+		verify(notificationPublisher).publish(published.capture());
+		assertThat(published.getValue().kind()).isEqualTo(NotificationKind.COMMENT_REPLY);
+		assertThat(published.getValue().puzzleId()).isEqualTo(PUZZLE_ID);
+		assertThat(published.getValue().postId()).isEqualTo(PUZZLE_POST_ID);
+	}
+
+	@Test
+	void memberCanMentionMemberInPuzzleDiscussionAndNotificationIsPublishedOnce() {
+		givenPuzzleDiscussion();
+		givenActorSolvedPuzzle(true);
+		givenSavedCommentGetsAnId();
+
+		commentService.create(firebaseUser(), PUZZLE_POST_ID, new CreateCommentRequest("@[B](u:7) look", null));
+
+		ArgumentCaptor<NotificationEvent> published = ArgumentCaptor.forClass(NotificationEvent.class);
+		verify(notificationPublisher).publish(published.capture());
+		NotificationEvent event = published.getValue();
+		assertThat(event.kind()).isEqualTo(NotificationKind.COMMENT_MENTION);
+		assertThat(event.recipientIds()).containsExactly(PARENT_AUTHOR_ID);
+		assertThat(event.communityId()).isEqualTo(COMMUNITY_ID);
+		assertThat(event.puzzleId()).isEqualTo(PUZZLE_ID);
+	}
+
+	@Test
+	void nonMemberCannotMentionAnyoneInPuzzleDiscussion() {
+		givenPuzzleDiscussion();
+		givenActorSolvedPuzzle(true);
+		when(userCommunityRepository.existsByIdUserIdAndIdCommunityIdAndMemberTrue(ACTOR_ID, COMMUNITY_ID))
+				.thenReturn(false);
+
+		assertErrorCode(() -> commentService.create(firebaseUser(), PUZZLE_POST_ID,
+				new CreateCommentRequest("@[B](u:7) look", null)), ErrorCode.MENTION_NOT_ALLOWED);
+		verify(postRepository, never()).save(any(Post.class));
+	}
+
+	@Test
+	void mentionedNonMemberIsRejectedInPuzzleDiscussion() {
+		givenPuzzleDiscussion();
+		givenActorSolvedPuzzle(true);
+		when(userCommunityRepository.existsByIdUserIdAndIdCommunityIdAndMemberTrue(99, COMMUNITY_ID))
+				.thenReturn(false);
+
+		assertErrorCode(() -> commentService.create(firebaseUser(), PUZZLE_POST_ID,
+				new CreateCommentRequest("@[Ghost](u:99)", null)), ErrorCode.MENTION_TARGET_INVALID);
+		verifyNoInteractions(notificationPublisher);
+	}
+
+	@Test
+	void platformAdminDeletesOthersCommentOnPuzzleWithoutCommunityPermission() {
+		Post discussion = givenPuzzleDiscussion();
+		Post puzzleComment = Post.puzzleComment(parentAuthor, discussion, discussion, "spam");
+		ReflectionTestUtils.setField(puzzleComment, "id", PARENT_COMMENT_ID);
+		when(postRepository.findById(PARENT_COMMENT_ID)).thenReturn(Optional.of(puzzleComment));
+		when(postRepository.findCommentSubtreeIds(PARENT_COMMENT_ID)).thenReturn(List.of(PARENT_COMMENT_ID));
+		ReflectionTestUtils.setField(actor, "admin", true);
+
+		commentService.delete(firebaseUser(), PARENT_COMMENT_ID);
+
+		verify(postRepository).deleteAllByIdInBatch(List.of(PARENT_COMMENT_ID));
+		verifyNoInteractions(communityAccessService);
+	}
+
+	@Test
+	void communityModeratorDeletesOthersCommentOnPuzzle() {
+		Post discussion = givenPuzzleDiscussion();
+		Post puzzleComment = Post.puzzleComment(parentAuthor, discussion, discussion, "spam");
+		ReflectionTestUtils.setField(puzzleComment, "id", PARENT_COMMENT_ID);
+		when(postRepository.findById(PARENT_COMMENT_ID)).thenReturn(Optional.of(puzzleComment));
+		when(postRepository.findCommentSubtreeIds(PARENT_COMMENT_ID)).thenReturn(List.of(PARENT_COMMENT_ID));
+
+		commentService.delete(firebaseUser(), PARENT_COMMENT_ID);
+
+		verify(communityAccessService).requirePermission(ACTOR_ID, COMMUNITY_ID,
+				com.devclimb.role.CommunityPermission.REMOVE_CONTENT);
+		verify(postRepository).deleteAllByIdInBatch(List.of(PARENT_COMMENT_ID));
 	}
 }

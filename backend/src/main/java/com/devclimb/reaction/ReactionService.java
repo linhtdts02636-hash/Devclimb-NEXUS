@@ -86,6 +86,10 @@ public class ReactionService {
 	// - Post gốc trong cộng đồng (hành vi cũ, vẫn giữ nguyên)
 	// - Comment/reply thuộc cây comment của post gốc cộng đồng (Phase 2)
 	// Chặn các case không hợp lệ như puzzle post/comment, dữ liệu orphan, hoặc parent không thuộc cùng community.
+	private static boolean sameId(Integer first, Integer second) {
+		return java.util.Objects.equals(first, second);
+	}
+
 	private void requireReactablePost(Integer postId) {
 		Post post = postRepository.findById(postId)
 				.orElseThrow(() -> new ApiException(ErrorCode.POST_NOT_FOUND));
@@ -98,14 +102,14 @@ public class ReactionService {
 			return;
 		}
 
-		// Comment/reply: phải thuộc community post tree, không thuộc puzzle discussion.
+		// Comment/reply: phải nằm trong cùng một cây với post gốc (cộng đồng hoặc thảo luận puzzle).
 		Post root = resolveRootPost(post);
-		boolean validCommentTree = post.getCommunity() != null
-				&& post.getPuzzle() == null
-				&& root.getParent() == null
-				&& root.getCommunity() != null
-				&& root.getPuzzle() == null
-				&& root.getCommunity().getId().equals(post.getCommunity().getId());
+		boolean validCommentTree = root.getParent() == null
+				&& (root.getCommunity() != null || root.getPuzzle() != null)
+				&& sameId(post.getCommunity() == null ? null : post.getCommunity().getId(),
+						root.getCommunity() == null ? null : root.getCommunity().getId())
+				&& sameId(post.getPuzzle() == null ? null : post.getPuzzle().getId(),
+						root.getPuzzle() == null ? null : root.getPuzzle().getId());
 		if (!validCommentTree) {
 			throw new ApiException(ErrorCode.POST_NOT_FOUND);
 		}

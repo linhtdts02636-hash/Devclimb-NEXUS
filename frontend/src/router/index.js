@@ -13,6 +13,7 @@ export const router = createRouter({
     { path: '/puzzles', name: 'puzzles', component: () => import('../pages/user/PuzzlePage.vue'), meta: { requiresAuth: true } },
     { path: '/puzzles/new', redirect: '/communities' },
     { path: '/community/:name/puzzles/new', name: 'puzzle-create', component: () => import('../pages/user/PuzzleCreatePage.vue'), meta: { requiresAuth: true } },
+    { path: '/puzzles/:puzzleId/discussions/:postId', name: 'puzzle-discussion', component: () => import('../pages/user/PuzzleDiscussionDetailPage.vue'), meta: { requiresAuth: true } },
     { path: '/puzzle/:id', name: 'puzzle-solve', component: () => import('../pages/user/PuzzleSolvePage.vue'), meta: { requiresAuth: true } },
     { path: '/communities', component: () => import('../pages/user/MyCommunitiesPage.vue'), meta: { requiresAuth: true } },
     { path: '/contests', component: () => import('../pages/user/ContestsPage.vue'), meta: { requiresAuth: true } },

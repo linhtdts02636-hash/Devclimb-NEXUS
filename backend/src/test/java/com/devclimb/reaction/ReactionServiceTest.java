@@ -27,6 +27,9 @@ import org.mockito.junit.jupiter.MockitoExtension;
 
 import com.devclimb.auth.AuthenticationService;
 import com.devclimb.common.exception.ErrorCode;
+import org.springframework.test.util.ReflectionTestUtils;
+import com.devclimb.puzzle.PuzzleDifficulty;
+import com.devclimb.puzzle.Puzzle;
 import com.devclimb.post.Post;
 import com.devclimb.post.PostRepository;
 import com.devclimb.user.User;
@@ -216,5 +219,26 @@ class ReactionServiceTest {
 		when(reactionRepository.findByUserIdAndPostIds(5, List.of(7))).thenReturn(List.of());
 
 		assertThat(reactionService.summaryFor(7, 5)).isEqualTo(ReactionSummaryDTO.empty());
+	}
+
+	@Test
+	void setReaction_acceptsCommentInsideAPuzzleDiscussionButNotTheDiscussionPostItself() {
+		when(authenticationService.findCurrentUser(any())).thenReturn(viewer);
+		Puzzle puzzle = new Puzzle(viewer, community(1, "algorithms", true, 3), PuzzleDifficulty.EASY, "Two sum", "Body");
+		ReflectionTestUtils.setField(puzzle, "id", 4);
+		Post discussion = new Post(viewer, puzzle, "Approach?", "Body");
+		ReflectionTestUtils.setField(discussion, "id", 20);
+		Post comment = Post.puzzleComment(viewer, discussion, discussion, "Nice");
+		ReflectionTestUtils.setField(comment, "id", 21);
+		when(postRepository.findById(20)).thenReturn(Optional.of(discussion));
+		when(postRepository.findById(21)).thenReturn(Optional.of(comment));
+		when(reactionRepository.countByPostIds(List.of(21))).thenReturn(List.<Object[]>of(new Object[] { 21, 1L, 0L }));
+
+		reactionService.setReaction(firebaseUser(), 21, new SetReactionRequest(ReactionType.LIKE));
+
+		verify(reactionRepository).upsert(21, 5, "LIKE");
+		assertErrorCode(
+				() -> reactionService.setReaction(firebaseUser(), 20, new SetReactionRequest(ReactionType.LIKE)),
+				ErrorCode.POST_NOT_FOUND);
 	}
 }

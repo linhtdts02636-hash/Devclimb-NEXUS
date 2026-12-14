@@ -8,6 +8,8 @@ const props = defineProps({
   comments: { type: Array, default: () => [] },
   // Id user hiện tại để xác định chủ comment (chỉ chủ comment mới được sửa/xóa).
   currentUserId: { type: Number, default: null },
+  // True khi người xem được xóa comment của người khác.
+  canRemoveOthers: { type: Boolean, default: false },
   // Cursor để load thêm comment cấp 1 (mới -> cũ).
   nextCursor: { type: [Number, String], default: null },
   loading: { type: Boolean, default: false },
@@ -56,6 +58,7 @@ const hasMore = computed(() => props.nextCursor != null)
         :key="comment.id"
         :comment="comment"
         :current-user-id="currentUserId"
+        :can-remove-others="canRemoveOthers"
         :depth="0"
         @reply="emit('reply', $event)"
         @edit="emit('edit', $event)"

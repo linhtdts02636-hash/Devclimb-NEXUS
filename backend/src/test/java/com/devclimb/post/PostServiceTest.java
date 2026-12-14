@@ -485,4 +485,19 @@ class PostServiceTest {
 		assertErrorCode(() -> postService.create(firebaseUser(), COMMUNITY_ID, new CreatePostRequest("Title", tooLong, null)),
 				ErrorCode.POST_CONTENT_TOO_LONG);
 	}
+
+	@Test
+	void commentIdsAreNotEditablePinnableOrDeletableThroughThePostEndpoints() {
+		Post root = new Post(user(AUTHOR_ID), community, "Title", "Body");
+		ReflectionTestUtils.setField(root, "id", 100);
+		Post comment = Post.comment(user(AUTHOR_ID), community, root, "A comment");
+		ReflectionTestUtils.setField(comment, "id", 101);
+		when(postRepository.findById(101)).thenReturn(Optional.of(comment));
+
+		assertErrorCode(() -> postService.update(firebaseUser(), 101, new UpdatePostRequest("T", "edited")),
+				ErrorCode.POST_NOT_FOUND);
+		assertErrorCode(() -> postService.setPinned(firebaseUser(), 101, true), ErrorCode.POST_NOT_FOUND);
+		assertErrorCode(() -> postService.delete(firebaseUser(), 101), ErrorCode.POST_NOT_FOUND);
+		verify(postRepository, never()).delete(any(Post.class));
+	}
 }

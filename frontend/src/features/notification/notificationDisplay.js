@@ -70,6 +70,8 @@ export function iconPathOf(kind) {
 // Đường dẫn khi bấm vào thông báo; null nghĩa là thông báo không có đích (ví dụ bài đã bị gỡ).
 export function destinationOf(notification) {
   const { postId, communityName, puzzleId, contestId, actorId, kind } = notification
+  // Bình luận trong thảo luận puzzle dẫn tới trang thảo luận; người chưa giải puzzle sẽ thấy thông báo khóa thân thiện.
+  if (postId && puzzleId) return `/puzzles/${puzzleId}/discussions/${postId}`
   if (postId && communityName) return `/community/${encodeURIComponent(communityName)}/posts/${postId}`
   if (puzzleId) return `/puzzle/${puzzleId}`
   if (contestId) return `/contest/${contestId}`

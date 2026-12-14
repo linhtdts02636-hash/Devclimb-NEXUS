@@ -92,6 +92,13 @@ public class Post {
 		return new Post(author, community, parent, content);
 	}
 
+	// Comment/reply của bài thảo luận puzzle: kế thừa puzzle và cộng đồng của post gốc để mọi truy vấn theo phạm vi vẫn khớp.
+	public static Post puzzleComment(User author, Post root, Post parent, String content) {
+		Post comment = new Post(author, root.getCommunity(), parent, content);
+		comment.puzzle = root.getPuzzle();
+		return comment;
+	}
+
 	public void update(String title, String content) {
 		this.title = title;
 		this.content = content;

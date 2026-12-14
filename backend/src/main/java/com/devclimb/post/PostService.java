@@ -285,6 +285,21 @@ public class PostService {
 		return withAuthorRoles(List.of(PostDTO.of(saved)), communityId, author.getId()).get(0);
 	}
 
+	// Trang chi tiết một bài thảo luận puzzle (cùng điều kiện đọc như danh sách thảo luận).
+	@Transactional(readOnly = true)
+	public PostDTO getForPuzzle(AuthenticatedFirebaseUser firebaseUser, Integer puzzleId, Integer postId) {
+		User user = authenticationService.findCurrentUser(firebaseUser);
+		Puzzle puzzle = findPuzzle(puzzleId);
+		requirePuzzleReadable(user, puzzle);
+		requirePuzzleDiscussionUnlocked(user, puzzleId);
+		Post post = findPost(postId);
+		if (post.getPuzzle() == null || !post.getPuzzle().getId().equals(puzzleId)) {
+			throw new ApiException(ErrorCode.POST_NOT_FOUND);
+		}
+		Integer communityId = puzzle.getCommunity() != null ? puzzle.getCommunity().getId() : null;
+		return withAuthorRoles(List.of(PostDTO.of(post)), communityId, user.getId()).get(0);
+	}
+
 	@Transactional(readOnly = true)
 	public PostPageDTO listForPuzzle(AuthenticatedFirebaseUser firebaseUser, Integer puzzleId, Integer before) {
 		User user = authenticationService.findCurrentUser(firebaseUser);
@@ -454,9 +469,14 @@ public class PostService {
 		throw new ApiException(isBanned ? ErrorCode.USER_BANNED : ErrorCode.NOT_A_MEMBER);
 	}
 
+	// Chỉ trả bài gốc: comment/reply có API riêng nên sửa, ghim, xóa qua /api/posts/{id} phải báo không tìm thấy.
 	private Post findPost(Integer postId) {
-		return postRepository.findById(postId)
+		Post post = postRepository.findById(postId)
 				.orElseThrow(() -> new ApiException(ErrorCode.POST_NOT_FOUND));
+		if (post.getParent() != null) {
+			throw new ApiException(ErrorCode.POST_NOT_FOUND);
+		}
+		return post;
 	}
 
 	private void requireAuthor(Post post, User user) {

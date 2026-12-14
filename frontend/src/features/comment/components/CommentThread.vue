@@ -11,6 +11,8 @@ const props = defineProps({
   comment: { type: Object, required: true },
   // Id user hiện tại để xác định chủ comment (chỉ chủ comment mới được sửa/xóa).
   currentUserId: { type: Number, default: null },
+  // True khi người xem được xóa comment của người khác (moderator có REMOVE_CONTENT hoặc admin nền tảng).
+  canRemoveOthers: { type: Boolean, default: false },
   // Cờ đánh dấu đây là comment gốc cấp 1. Cấp 2 (reply) render phẳng bên trong component này.
   isRoot: { type: Boolean, default: true },
 })
@@ -210,7 +212,10 @@ function handleChildDelete(replyItem) {
             <button type="button" class="comment-thread__action comment-thread__action--danger" @click="handleDelete">Delete</button>
           </template>
           <!-- Chủ comment không tự báo cáo mình; người khác báo cáo cho quản trị viên nền tảng. -->
-          <button v-else-if="canReport" type="button" class="comment-thread__action comment-thread__action--danger" @click="emit('report', { commentId: comment.id, content: comment.content })">Report</button>
+          <template v-else>
+            <button v-if="canRemoveOthers" type="button" class="comment-thread__action comment-thread__action--danger" @click="handleDelete">Delete</button>
+            <button v-if="canReport" type="button" class="comment-thread__action comment-thread__action--danger" @click="emit('report', { commentId: comment.id, content: comment.content })">Report</button>
+          </template>
         </div>
 
         <div v-if="isReplying" class="comment-thread__reply-box">
@@ -279,7 +284,10 @@ function handleChildDelete(replyItem) {
                 <button type="button" class="comment-thread__action" @click="startChildEdit(reply)">Edit</button>
                 <button type="button" class="comment-thread__action comment-thread__action--danger" @click="handleChildDelete(reply)">Delete</button>
               </template>
-              <button v-else-if="canReport" type="button" class="comment-thread__action comment-thread__action--danger" @click="emit('report', { commentId: reply.id, content: reply.content })">Report</button>
+              <template v-else>
+                <button v-if="canRemoveOthers" type="button" class="comment-thread__action comment-thread__action--danger" @click="handleChildDelete(reply)">Delete</button>
+                <button v-if="canReport" type="button" class="comment-thread__action comment-thread__action--danger" @click="emit('report', { commentId: reply.id, content: reply.content })">Report</button>
+              </template>
             </div>
 
             <div v-if="activeReplyId === reply.id" class="comment-thread__reply-box">
