@@ -45,9 +45,10 @@ const PLAIN_SYNTAX = [
   { before: '-word', meta: 'Exclude a word (puzzles)', insertText: '-two', icon: 'puzzle' },
   { before: 'tag:a tag:b', meta: 'Posts with all these tags', insertText: 'tag:java tag:dp ', icon: 'post' },
 ]
-// "a||b" nghĩa là có a hoặc b; chỉ puzzle hỗ trợ (cộng đồng chỉ lọc theo AND).
+// "a||b" nghĩa là có a hoặc b; puzzle và bài viết hỗ trợ (cộng đồng chỉ lọc theo AND).
 const OR_SYNTAX = [
   { before: 'ptag:a||b', meta: 'Any of these tags (puzzles)', insertText: 'ptag:array||dp ' },
+  { before: 'tag:a||b', meta: 'Any of these tags (posts)', insertText: 'tag:java||python ' },
   { before: 'lang:a||b', meta: 'Any of these languages (puzzles)', insertText: 'lang:java||python ' },
 ]
 const COMMAND_PATTERN = /^(ptag|-ptag|lang|-lang|ctag|tag):(.*)$/i
@@ -196,10 +197,10 @@ function pathFor(catalog, text, filters) {
     return { path: '/explore/communities', query: nextQuery }
   }
   if (catalog === 'post') {
-    // Trang Home hiện kết quả bài viết; nhiều tag ghép theo AND nên "a||b" thành hai tag riêng.
+    // Trang Home hiện kết quả bài viết; mỗi lệnh tag là một nhóm AND, "a||b" giữ nguyên làm một giá trị để backend hiểu là hoặc.
     const nextQuery = {}
     if (plainText) nextQuery.q = plainText
-    const tags = filters.flatMap((filter) => filter.value.split('||'))
+    const tags = filters.map((filter) => filter.value)
     if (tags.length) nextQuery.tag = tags
     return { path: '/home', query: nextQuery }
   }

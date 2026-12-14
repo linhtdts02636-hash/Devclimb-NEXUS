@@ -75,7 +75,7 @@ describe('NavSearch posts', () => {
     expect(mocks.push).toHaveBeenCalledWith({ path: '/home', query: { q: 'binary search' } })
   })
 
-  it('turns tag: commands into repeated tag params and locks to the Posts catalog', async () => {
+  it('turns each tag: command into one tag param (a||b stays one OR group) and locks to the Posts catalog', async () => {
     const wrapper = mount(NavSearch)
 
     await typeInto(wrapper, 'graph tag:Java tag:dp||greedy ')
@@ -86,8 +86,34 @@ describe('NavSearch posts', () => {
 
     expect(mocks.push).toHaveBeenCalledWith({
       path: '/home',
-      query: { q: 'graph', tag: ['java', 'dp', 'greedy'] },
+      query: { q: 'graph', tag: ['java', 'dp||greedy'] },
     })
+  })
+
+  it('accepts spaces around || and drops the repeated command name inside one OR group', async () => {
+    const wrapper = mount(NavSearch)
+
+    await typeInto(wrapper, 'tag:java || tag:Python tag:array ')
+    await optionWith(wrapper, 'in Posts').trigger('click')
+
+    expect(mocks.push).toHaveBeenCalledWith({ path: '/home', query: { tag: ['java||python', 'array'] } })
+  })
+
+  it('suggests tags for the last alternative after || and keeps the earlier ones when inserting', async () => {
+    mocks.fetchPostTags.mockResolvedValue([
+      { id: 1, name: 'java', postCount: 525 },
+      { id: 2, name: 'python', postCount: 80 },
+    ])
+    const wrapper = mount(NavSearch)
+
+    await typeInto(wrapper, 'tag:java||py')
+
+    expect(mocks.fetchPostTags).toHaveBeenCalledWith('py')
+    const labels = options(wrapper).map((option) => option.text())
+    // java đã nằm trong nhóm nên không gợi ý lại.
+    expect(labels.some((label) => label.includes('525 posts'))).toBe(false)
+    await optionWith(wrapper, '80 posts').trigger('click')
+    expect(wrapper.find('input').element.value).toBe('tag:java||python ')
   })
 
   it('does not query the post catalog for ptag, which stays a puzzle command', async () => {
@@ -163,6 +189,8 @@ describe('NavSearch posts', () => {
     await wrapper.find('button.help').trigger('click')
 
     expect(optionWith(wrapper, 'tag:a tag:b')).toBeDefined()
+    expect(optionWith(wrapper, 'tag:a||b')).toBeDefined()
+    expect(optionWith(wrapper, 'Any of these tags (posts)')).toBeDefined()
     expect(optionWith(wrapper, 'Filter posts by tag')).toBeDefined()
   })
 })

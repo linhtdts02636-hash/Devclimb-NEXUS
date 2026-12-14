@@ -54,6 +54,18 @@ class PostSearchControllerTest {
 	}
 
 	@Test
+	void search_passesOrGroupsUnchangedToTheService() throws Exception {
+		when(postSearchService.search(any(), any(), any(), any(), any()))
+				.thenReturn(new PostSearchResponse(List.of(), null));
+
+		mockMvc.perform(get("/api/posts/search").param("tag", "java||python").param("tag", "array")
+				.requestAttr(FirebaseAuthenticationFilter.AUTHENTICATED_USER_ATTRIBUTE, TestData.firebaseUser()))
+				.andExpect(status().isOk());
+
+		verify(postSearchService).search(TestData.firebaseUser(), null, List.of("java||python", "array"), null, null);
+	}
+
+	@Test
 	void search_withoutParametersStillCallsTheService() throws Exception {
 		when(postSearchService.search(any(), any(), any(), any(), any()))
 				.thenReturn(new PostSearchResponse(List.of(), null));

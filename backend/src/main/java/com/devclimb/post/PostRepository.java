@@ -207,9 +207,10 @@ public interface PostRepository extends JpaRepository<Post, Integer> {
 	List<Object[]> countThreadRepliesByRootCommentIds(@Param("rootCommentIds") List<Integer> rootCommentIds);
 
 	// Tim bai goc cong dong theo tu khoa (tieu de hoac noi dung da bo the HTML) va tag. Chi lay bai cua cong dong dang
-	// hoat dong ma nguoi xem doc duoc. Loc tag theo AND: so tag khop phai bang dung so tag yeu cau.
-	// :pattern luon co gia tri ("%" khi khong tim) va :tagNames luon co phan tu (chuoi rong khi khong loc) vi
-	// tham so NULL hay danh sach rong lam Postgres khong suy duoc kieu.
+	// hoat dong ma nguoi xem doc duoc. Moi nhom tag (:tagGroup1..5) la "co it nhat mot trong cac tag"; cac nhom noi voi
+	// nhau bang AND. Nhom khong dung duoc truyen la danh sach chi co chuoi rong, ten tag that khong bao gio rong nen
+	// dieu kien '' IN (...) bo qua nhom do.
+	// :pattern luon co gia tri ("%" khi khong tim) vi tham so NULL lam Postgres khong suy duoc kieu.
 	@Query(nativeQuery = true, value = """
 			SELECT p.post_id FROM post p
 			JOIN community c ON c.comm_id = p.comm_id
@@ -220,14 +221,23 @@ public interface PostRepository extends JpaRepository<Post, Integer> {
 				AND (:pattern = '%'
 					OR LOWER(COALESCE(p.post_title, '')) LIKE :pattern ESCAPE '\\'
 					OR LOWER(regexp_replace(replace(p.post_content, '&nbsp;', ' '), '<[^>]*>', '', 'g')) LIKE :pattern ESCAPE '\\')
-				AND (SELECT COUNT(DISTINCT t.tag_id) FROM post_tag pt JOIN tag t ON t.tag_id = pt.tag_id
-					WHERE pt.post_id = p.post_id AND t.tag_name IN (:tagNames)) = :tagCount
+				AND ('' IN (:tagGroup1) OR EXISTS (SELECT 1 FROM post_tag pt JOIN tag t ON t.tag_id = pt.tag_id
+					WHERE pt.post_id = p.post_id AND t.tag_name IN (:tagGroup1)))
+				AND ('' IN (:tagGroup2) OR EXISTS (SELECT 1 FROM post_tag pt JOIN tag t ON t.tag_id = pt.tag_id
+					WHERE pt.post_id = p.post_id AND t.tag_name IN (:tagGroup2)))
+				AND ('' IN (:tagGroup3) OR EXISTS (SELECT 1 FROM post_tag pt JOIN tag t ON t.tag_id = pt.tag_id
+					WHERE pt.post_id = p.post_id AND t.tag_name IN (:tagGroup3)))
+				AND ('' IN (:tagGroup4) OR EXISTS (SELECT 1 FROM post_tag pt JOIN tag t ON t.tag_id = pt.tag_id
+					WHERE pt.post_id = p.post_id AND t.tag_name IN (:tagGroup4)))
+				AND ('' IN (:tagGroup5) OR EXISTS (SELECT 1 FROM post_tag pt JOIN tag t ON t.tag_id = pt.tag_id
+					WHERE pt.post_id = p.post_id AND t.tag_name IN (:tagGroup5)))
 			ORDER BY p.post_id DESC
 			LIMIT :limit
 			""")
 	List<Integer> searchCommunityPostIds(@Param("userId") Integer userId, @Param("pattern") String pattern,
-			@Param("tagNames") List<String> tagNames, @Param("tagCount") long tagCount,
-			@Param("beforeId") int beforeId, @Param("limit") int limit);
+			@Param("tagGroup1") List<String> tagGroup1, @Param("tagGroup2") List<String> tagGroup2,
+			@Param("tagGroup3") List<String> tagGroup3, @Param("tagGroup4") List<String> tagGroup4,
+			@Param("tagGroup5") List<String> tagGroup5, @Param("beforeId") int beforeId, @Param("limit") int limit);
 
 	// Lay toan bo id trong subtree cua mot comment (bao gom chinh comment do) de xoa cascade.
 	// Chi lay node co parent != null de tranh xoa nham post goc.

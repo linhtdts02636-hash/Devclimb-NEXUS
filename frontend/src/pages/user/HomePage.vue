@@ -65,6 +65,15 @@ const searchText = computed(() => {
   return typeof value === 'string' ? value.trim() : ''
 })
 const searchTags = computed(() => [route.query.tag].flat().filter((tag) => typeof tag === 'string' && tag))
+// Một giá trị tag "java||python" là nhóm có java hoặc python; hiện thành "#java or #python".
+function describeTagGroup(group) {
+  return group
+    .split('||')
+    .map((tag) => tag.trim())
+    .filter(Boolean)
+    .map((tag) => `#${tag.replace(/^#/, '')}`)
+    .join(' or ')
+}
 const isSearching = computed(() => Boolean(searchText.value || searchTags.value.length))
 const searchKey = computed(() => JSON.stringify([searchText.value, searchTags.value]))
 
@@ -219,7 +228,7 @@ onBeforeUnmount(() => {
               <h1>Post results</h1>
               <p>
                 <span v-if="searchText" class="search-text">“{{ searchText }}”</span>
-                <span v-for="tag in searchTags" :key="tag" class="search-tag">#{{ tag }}</span>
+                <span v-for="tag in searchTags" :key="tag" class="search-tag">{{ describeTagGroup(tag) }}</span>
               </p>
             </div>
             <button class="btn" type="button" @click="clearSearch">Clear</button>

@@ -174,6 +174,17 @@ describe('HomePage', () => {
       expect(wrapper.find('.load-more-wrap').exists()).toBe(false)
     })
 
+    it('hiện nhóm tag hoặc dễ đọc và gửi nguyên nhóm cho API', async () => {
+      mocks.routeQuery = { tag: ['java||python', 'array'] }
+      mocks.searchPosts.mockResolvedValue({ posts: [resultItem(1, 'Grouped')], nextCursor: null })
+
+      const wrapper = mount(HomePage, { global: globalStubs })
+      await flushPromises()
+
+      expect(mocks.searchPosts).toHaveBeenCalledWith({ text: '', tags: ['java||python', 'array'] })
+      expect(wrapper.findAll('.search-tag').map((tag) => tag.text())).toEqual(['#java or #python', '#array'])
+    })
+
     it('chỉ có tag cũng là tìm kiếm', async () => {
       mocks.routeQuery = { tag: 'java' }
       mocks.searchPosts.mockResolvedValue({ posts: [resultItem(1, 'Tagged')], nextCursor: null })

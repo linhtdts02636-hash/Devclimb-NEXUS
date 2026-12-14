@@ -35,9 +35,12 @@ public class PostSearchService {
 	static final int DEFAULT_LIMIT = 20;
 	static final int MAXIMUM_LIMIT = 50;
 	static final int MAXIMUM_TEXT_LENGTH = 100;
-	static final int MAXIMUM_TAGS = 5;
-	// Giá trị thay thế khi không lọc tag: câu SQL luôn cần ít nhất một phần tử trong IN (...).
-	private static final String NO_TAG_PLACEHOLDER = "";
+	// Câu SQL có đúng chừng này ô nhóm tag; nhóm nào không dùng thì truyền danh sách chỉ có chuỗi rỗng.
+	static final int MAXIMUM_TAG_GROUPS = 5;
+	static final int MAXIMUM_TAGS_PER_GROUP = 5;
+	private static final String ALTERNATIVE_SEPARATOR = "\\|\\|";
+	// Giá trị thay thế cho ô nhóm không dùng: câu SQL luôn cần ít nhất một phần tử trong IN (...).
+	private static final List<String> UNUSED_TAG_GROUP = List.of("");
 	private static final String MATCH_EVERYTHING = "%";
 
 	private final PostRepository postRepository;
@@ -63,19 +66,19 @@ public class PostSearchService {
 			Integer before, Integer limit) {
 		User viewer = authenticationService.findCurrentUser(firebaseUser);
 		String pattern = toPattern(text);
-		List<String> tagNames = normalizeTags(tags);
+		List<List<String>> tagGroups = normalizeTagGroups(tags);
 		int pageSize = clampLimit(limit);
 		int beforeId = before == null ? Integer.MAX_VALUE : before;
 
 		// Không có từ khóa lẫn tag thì không có gì để tìm, tránh quét toàn bộ bài viết.
-		if (pattern.equals(MATCH_EVERYTHING) && tagNames.isEmpty()) {
+		if (pattern.equals(MATCH_EVERYTHING) && tagGroups.isEmpty()) {
 			return new PostSearchResponse(List.of(), null);
 		}
 
-		List<String> tagParameter = tagNames.isEmpty() ? List.of(NO_TAG_PLACEHOLDER) : tagNames;
 		// Lấy dư một bài để biết còn trang sau hay không mà không cần đếm.
-		List<Integer> ids = postRepository.searchCommunityPostIds(viewer.getId(), pattern, tagParameter,
-				tagNames.size(), beforeId, pageSize + 1);
+		List<Integer> ids = postRepository.searchCommunityPostIds(viewer.getId(), pattern, tagGroupSlot(tagGroups, 0),
+				tagGroupSlot(tagGroups, 1), tagGroupSlot(tagGroups, 2), tagGroupSlot(tagGroups, 3),
+				tagGroupSlot(tagGroups, 4), beforeId, pageSize + 1);
 		boolean hasMore = ids.size() > pageSize;
 		List<Integer> pageIds = hasMore ? ids.subList(0, pageSize) : ids;
 		if (pageIds.isEmpty()) {
@@ -148,21 +151,43 @@ public class PostSearchService {
 		return "%" + escaped + "%";
 	}
 
-	// Tag trong DB luôn viết thường, không có dấu #; bỏ tag rỗng/trùng và chỉ giữ tối đa MAXIMUM_TAGS tag đầu.
-	static List<String> normalizeTags(List<String> tags) {
+	private static List<String> tagGroupSlot(List<List<String>> tagGroups, int index) {
+		return index < tagGroups.size() ? tagGroups.get(index) : UNUSED_TAG_GROUP;
+	}
+
+	// Mỗi giá trị tag là một nhóm "a||b" (có a hoặc b); các nhóm nối với nhau bằng AND. Tag trong DB luôn viết thường,
+	// không có dấu #; bỏ tag rỗng/trùng, nhóm rỗng thì bỏ, chỉ giữ MAXIMUM_TAG_GROUPS nhóm và MAXIMUM_TAGS_PER_GROUP tag đầu.
+	static List<List<String>> normalizeTagGroups(List<String> tags) {
 		if (tags == null) {
 			return List.of();
 		}
+		List<List<String>> groups = new ArrayList<>();
+		for (String value : tags) {
+			if (groups.size() >= MAXIMUM_TAG_GROUPS) {
+				break;
+			}
+			List<String> group = normalizeAlternatives(value);
+			if (!group.isEmpty()) {
+				groups.add(group);
+			}
+		}
+		return List.copyOf(groups);
+	}
+
+	private static List<String> normalizeAlternatives(String value) {
+		if (value == null) {
+			return List.of();
+		}
 		Set<String> unique = new LinkedHashSet<>();
-		for (String tag : tags) {
-			String name = tag == null ? "" : tag.strip().toLowerCase(Locale.ROOT);
+		for (String alternative : value.split(ALTERNATIVE_SEPARATOR)) {
+			String name = alternative.strip().toLowerCase(Locale.ROOT);
 			if (name.startsWith("#")) {
-				name = name.substring(1);
+				name = name.substring(1).strip();
 			}
 			if (!name.isEmpty()) {
 				unique.add(name);
 			}
-			if (unique.size() >= MAXIMUM_TAGS) {
+			if (unique.size() >= MAXIMUM_TAGS_PER_GROUP) {
 				break;
 			}
 		}

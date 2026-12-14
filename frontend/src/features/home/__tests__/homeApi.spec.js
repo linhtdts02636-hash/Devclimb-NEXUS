@@ -57,6 +57,14 @@ describe('homeApi', () => {
     expect(data).toEqual({ posts: [], nextCursor: 4 })
   })
 
+  it('searchPosts giữ nguyên nhóm hoặc a||b trong một tham số tag đã mã hóa', async () => {
+    mocks.get.mockResolvedValue({ data: { posts: [], nextCursor: null } })
+
+    await searchPosts({ tags: ['java||python', 'array'] })
+
+    expect(mocks.get.mock.calls[0][1].params.toString()).toBe('tag=java%7C%7Cpython&tag=array&limit=20')
+  })
+
   it('searchPosts bỏ q và before khi không có, giữ limit mặc định 20', async () => {
     mocks.get.mockResolvedValue({ data: { posts: [], nextCursor: null } })
 

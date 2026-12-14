@@ -6,7 +6,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyList;
-import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.lenient;
@@ -43,6 +42,8 @@ import com.devclimb.upload.AttachmentRepository;
 class PostSearchServiceTest {
 
 	private static final int VIEWER_ID = 7;
+	// Ô nhóm tag không dùng: repository nhận danh sách chỉ có chuỗi rỗng.
+	private static final List<String> UNUSED = List.of("");
 
 	@Mock
 	private PostRepository postRepository;
@@ -90,48 +91,90 @@ class PostSearchServiceTest {
 
 	@Test
 	void search_escapesLikeWildcardsAndLowercasesText() {
-		when(postRepository.searchCommunityPostIds(anyInt(), anyString(), anyList(), anyLong(), anyInt(), anyInt()))
+		when(postRepository.searchCommunityPostIds(anyInt(), anyString(), anyList(), anyList(), anyList(), anyList(), anyList(), anyInt(), anyInt()))
 				.thenReturn(List.of());
 
 		postSearchService.search(firebaseUser(), "  100%_Done\\ ", null, null, null);
 
-		verify(postRepository).searchCommunityPostIds(eq(VIEWER_ID), eq("%100\\%\\_done\\\\%"), eq(List.of("")), eq(0L),
-				eq(Integer.MAX_VALUE), anyInt());
+		verify(postRepository).searchCommunityPostIds(eq(VIEWER_ID), eq("%100\\%\\_done\\\\%"), eq(UNUSED), eq(UNUSED),
+				eq(UNUSED), eq(UNUSED), eq(UNUSED), eq(Integer.MAX_VALUE), anyInt());
 	}
 
 	@Test
-	void search_normalizesTagsAndRequiresAllOfThem() {
-		when(postRepository.searchCommunityPostIds(anyInt(), anyString(), anyList(), anyLong(), anyInt(), anyInt()))
-				.thenReturn(List.of());
+	void search_normalizesTagsIntoOneGroupPerValueAndDropsEmptyOnes() {
+		stubEmptySearch();
 
-		postSearchService.search(firebaseUser(), null, List.of("#Java", "java", "  DP ", ""), null, null);
+		postSearchService.search(firebaseUser(), null, List.of("#Java", "java", "  DP ", "", "#"), null, null);
 
-		verify(postRepository).searchCommunityPostIds(eq(VIEWER_ID), eq("%"), eq(List.of("java", "dp")), eq(2L),
-				eq(Integer.MAX_VALUE), anyInt());
+		verify(postRepository).searchCommunityPostIds(eq(VIEWER_ID), eq("%"), eq(List.of("java")), eq(List.of("java")),
+				eq(List.of("dp")), eq(UNUSED), eq(UNUSED), eq(Integer.MAX_VALUE), anyInt());
 	}
 
 	@Test
-	void search_keepsOnlyTheFirstFiveTags() {
-		when(postRepository.searchCommunityPostIds(anyInt(), anyString(), anyList(), anyLong(), anyInt(), anyInt()))
-				.thenReturn(List.of());
+	void search_splitsAlternativesOfOneValueIntoAnOrGroup() {
+		stubEmptySearch();
+
+		postSearchService.search(firebaseUser(), null, List.of("Java || #Python ||java", "array"), null, null);
+
+		verify(postRepository).searchCommunityPostIds(eq(VIEWER_ID), eq("%"), eq(List.of("java", "python")),
+				eq(List.of("array")), eq(UNUSED), eq(UNUSED), eq(UNUSED), eq(Integer.MAX_VALUE), anyInt());
+	}
+
+	@Test
+	void search_ignoresEmptyAlternativesAndGroupsThatAreEmpty() {
+		stubEmptySearch();
+
+		postSearchService.search(firebaseUser(), null, List.of("||", "a||||b||", "#||  ", "c"), null, null);
+
+		verify(postRepository).searchCommunityPostIds(eq(VIEWER_ID), eq("%"), eq(List.of("a", "b")),
+				eq(List.of("c")), eq(UNUSED), eq(UNUSED), eq(UNUSED), eq(Integer.MAX_VALUE), anyInt());
+	}
+
+	@Test
+	void search_keepsOnlyTheFirstFiveGroups() {
+		stubEmptySearch();
 
 		postSearchService.search(firebaseUser(), null, List.of("a", "b", "c", "d", "e", "f", "g"), null, null);
 
+		verify(postRepository).searchCommunityPostIds(eq(VIEWER_ID), eq("%"), eq(List.of("a")), eq(List.of("b")),
+				eq(List.of("c")), eq(List.of("d")), eq(List.of("e")), eq(Integer.MAX_VALUE), anyInt());
+	}
+
+	@Test
+	void search_keepsOnlyTheFirstFiveAlternativesOfAGroup() {
+		stubEmptySearch();
+
+		postSearchService.search(firebaseUser(), null, List.of("a||b||c||d||e||f||g"), null, null);
+
 		verify(postRepository).searchCommunityPostIds(eq(VIEWER_ID), eq("%"), eq(List.of("a", "b", "c", "d", "e")),
-				eq(5L), eq(Integer.MAX_VALUE), anyInt());
+				eq(UNUSED), eq(UNUSED), eq(UNUSED), eq(UNUSED), eq(Integer.MAX_VALUE), anyInt());
+	}
+
+	@Test
+	void search_combinesTextWithOrGroup() {
+		stubEmptySearch();
+
+		postSearchService.search(firebaseUser(), "Seed", List.of("java||python"), null, null);
+
+		verify(postRepository).searchCommunityPostIds(eq(VIEWER_ID), eq("%seed%"), eq(List.of("java", "python")),
+				eq(UNUSED), eq(UNUSED), eq(UNUSED), eq(UNUSED), eq(Integer.MAX_VALUE), anyInt());
 	}
 
 	@Test
 	void search_truncatesVeryLongText() {
-		when(postRepository.searchCommunityPostIds(anyInt(), anyString(), anyList(), anyLong(), anyInt(), anyInt()))
-				.thenReturn(List.of());
+		stubEmptySearch();
 
 		postSearchService.search(firebaseUser(), "a".repeat(500), null, null, null);
 
 		ArgumentCaptor<String> pattern = ArgumentCaptor.forClass(String.class);
-		verify(postRepository).searchCommunityPostIds(anyInt(), pattern.capture(), anyList(), anyLong(), anyInt(),
-				anyInt());
+		verify(postRepository).searchCommunityPostIds(anyInt(), pattern.capture(), anyList(), anyList(), anyList(),
+				anyList(), anyList(), anyInt(), anyInt());
 		assertThat(pattern.getValue()).hasSize(PostSearchService.MAXIMUM_TEXT_LENGTH + 2);
+	}
+
+	private void stubEmptySearch() {
+		when(postRepository.searchCommunityPostIds(anyInt(), anyString(), anyList(), anyList(), anyList(), anyList(),
+				anyList(), anyInt(), anyInt())).thenReturn(List.of());
 	}
 
 	@Test
@@ -146,7 +189,7 @@ class PostSearchServiceTest {
 	@Test
 	void search_fetchesOneExtraRowToBuildTheNextCursor() {
 		List<Integer> ids = new ArrayList<>(List.of(30, 20, 10));
-		when(postRepository.searchCommunityPostIds(anyInt(), anyString(), anyList(), anyLong(), anyInt(), eq(3)))
+		when(postRepository.searchCommunityPostIds(anyInt(), anyString(), anyList(), anyList(), anyList(), anyList(), anyList(), anyInt(), eq(3)))
 				.thenReturn(ids);
 		when(postRepository.findFeedPostsByIds(anyList())).thenReturn(List.of(postOf(30, 1), postOf(20, 1)));
 		when(communityRepository.findViewableByIds(anyList(), eq(VIEWER_ID))).thenReturn(List.of(communityOf(1, "java")));
@@ -159,7 +202,7 @@ class PostSearchServiceTest {
 
 	@Test
 	void search_lastPageHasNoCursor() {
-		when(postRepository.searchCommunityPostIds(anyInt(), anyString(), anyList(), anyLong(), anyInt(), anyInt()))
+		when(postRepository.searchCommunityPostIds(anyInt(), anyString(), anyList(), anyList(), anyList(), anyList(), anyList(), anyInt(), anyInt()))
 				.thenReturn(List.of(30));
 		when(postRepository.findFeedPostsByIds(anyList())).thenReturn(List.of(postOf(30, 1)));
 		when(communityRepository.findViewableByIds(anyList(), eq(VIEWER_ID))).thenReturn(List.of(communityOf(1, "java")));
@@ -175,7 +218,7 @@ class PostSearchServiceTest {
 
 	@Test
 	void search_dropsPostsWhoseCommunityTheViewerCannotSee() {
-		when(postRepository.searchCommunityPostIds(anyInt(), anyString(), anyList(), anyLong(), anyInt(), anyInt()))
+		when(postRepository.searchCommunityPostIds(anyInt(), anyString(), anyList(), anyList(), anyList(), anyList(), anyList(), anyInt(), anyInt()))
 				.thenReturn(List.of(30, 20));
 		when(postRepository.findFeedPostsByIds(anyList())).thenReturn(List.of(postOf(30, 1), postOf(20, 2)));
 		// Cộng đồng 2 riêng tư và người xem không tham gia nên findViewableByIds không trả về nó.
@@ -188,13 +231,13 @@ class PostSearchServiceTest {
 
 	@Test
 	void search_passesViewerIdToTheVisibilityQuery() {
-		when(postRepository.searchCommunityPostIds(anyInt(), anyString(), anyList(), anyLong(), anyInt(), anyInt()))
+		when(postRepository.searchCommunityPostIds(anyInt(), anyString(), anyList(), anyList(), anyList(), anyList(), anyList(), anyInt(), anyInt()))
 				.thenReturn(List.of());
 
 		postSearchService.search(firebaseUser(), "x", null, null, null);
 
-		verify(postRepository).searchCommunityPostIds(eq(VIEWER_ID), anyString(), anyList(), anyLong(), anyInt(),
-				anyInt());
+		verify(postRepository).searchCommunityPostIds(eq(VIEWER_ID), anyString(), anyList(), anyList(), anyList(),
+				anyList(), anyList(), anyInt(), anyInt());
 		verify(postRepository, never()).findFeedPostsByIds(any());
 	}
 }
