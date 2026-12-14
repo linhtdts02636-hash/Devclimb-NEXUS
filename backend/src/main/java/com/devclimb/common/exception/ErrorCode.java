@@ -55,6 +55,7 @@ public enum ErrorCode {
 	POST_FORBIDDEN(HttpStatus.FORBIDDEN, "Only the author can change this post."),
 	POST_CONTENT_EMPTY(HttpStatus.BAD_REQUEST, "The post content cannot be empty."),
 	POST_CONTENT_TOO_LONG(HttpStatus.BAD_REQUEST, "Post content can be at most 2000 characters long."),
+	COMMENT_CONTENT_TOO_LONG(HttpStatus.BAD_REQUEST, "A comment can be at most 5000 characters long."),
 	POST_TITLE_TOO_LONG(HttpStatus.BAD_REQUEST, "Post titles can be at most 255 characters long."),
 	PERMISSION_DENIED(HttpStatus.FORBIDDEN, "You do not have permission to do that in this community."),
 	PERMISSION_UNKNOWN(HttpStatus.BAD_REQUEST, "One of the selected permissions does not exist."),

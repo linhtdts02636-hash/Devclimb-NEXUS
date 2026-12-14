@@ -12,6 +12,7 @@ import static org.mockito.ArgumentMatchers.anyList;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.atLeastOnce;
 import static org.mockito.Mockito.lenient;
+import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
@@ -34,6 +35,8 @@ import com.devclimb.auth.AuthenticationService;
 import com.devclimb.common.exception.ErrorCode;
 import com.devclimb.community.Community;
 import com.devclimb.community.CommunityRepository;
+import com.devclimb.community.UserCommunity;
+import com.devclimb.community.UserCommunityId;
 import com.devclimb.community.UserCommunityRepository;
 import com.devclimb.notification.NotificationEvent;
 import com.devclimb.notification.NotificationKind;
@@ -205,5 +208,58 @@ class CommentServiceTest {
 				new CreateCommentRequest("@[Ghost](u:99)", null)), ErrorCode.MENTION_TARGET_INVALID);
 		verifyNoInteractions(notificationPublisher);
 		verify(postRepository, never()).save(any(Post.class));
+	}
+
+	@Test
+	void createInPublicCommunityWorksForNonMember() {
+		givenSavedCommentGetsAnId();
+		lenient().when(userCommunityRepository.existsByIdUserIdAndIdCommunityIdAndMemberTrue(ACTOR_ID, COMMUNITY_ID))
+				.thenReturn(false);
+
+		commentService.create(firebaseUser(), ROOT_POST_ID, new CreateCommentRequest("hello from outside", null));
+
+		verify(postRepository).save(any(Post.class));
+	}
+
+	@Test
+	void createInPublicCommunityIsRejectedForUserBannedFromIt() {
+		UserCommunity banned = mock(UserCommunity.class);
+		when(banned.isBanned()).thenReturn(true);
+		when(userCommunityRepository.findById(new UserCommunityId(ACTOR_ID, COMMUNITY_ID)))
+				.thenReturn(Optional.of(banned));
+
+		assertErrorCode(() -> commentService.create(firebaseUser(), ROOT_POST_ID,
+				new CreateCommentRequest("hi", null)), ErrorCode.USER_BANNED);
+		verify(postRepository, never()).save(any(Post.class));
+	}
+
+	@Test
+	void createInPrivateCommunityStillRequiresMembership() {
+		Community privateCommunity = community(COMMUNITY_ID, "secret", false, 3);
+		Post privateRoot = new Post(parentAuthor, privateCommunity, "Root", "Body");
+		ReflectionTestUtils.setField(privateRoot, "id", ROOT_POST_ID);
+		when(postRepository.findById(ROOT_POST_ID)).thenReturn(Optional.of(privateRoot));
+		when(communityRepository.findById(COMMUNITY_ID)).thenReturn(Optional.of(privateCommunity));
+		when(userCommunityRepository.existsByIdUserIdAndIdCommunityIdAndMemberTrue(ACTOR_ID, COMMUNITY_ID))
+				.thenReturn(false);
+
+		assertErrorCode(() -> commentService.create(firebaseUser(), ROOT_POST_ID,
+				new CreateCommentRequest("hi", null)), ErrorCode.NOT_A_MEMBER);
+	}
+
+	@Test
+	void createRejectsCommentLongerThan5000Characters() {
+		assertErrorCode(() -> commentService.create(firebaseUser(), ROOT_POST_ID,
+				new CreateCommentRequest("a".repeat(5001), null)), ErrorCode.COMMENT_CONTENT_TOO_LONG);
+		verify(postRepository, never()).save(any(Post.class));
+	}
+
+	@Test
+	void createAcceptsCommentOfExactly5000Characters() {
+		givenSavedCommentGetsAnId();
+
+		commentService.create(firebaseUser(), ROOT_POST_ID, new CreateCommentRequest("a".repeat(5000), null));
+
+		verify(postRepository).save(any(Post.class));
 	}
 }

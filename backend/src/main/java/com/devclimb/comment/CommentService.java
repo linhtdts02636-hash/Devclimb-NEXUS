@@ -41,6 +41,7 @@ public class CommentService {
 
 	private static final int DEFAULT_PAGE_SIZE = 20;
 	private static final int MAX_PAGE_SIZE = 50;
+	private static final int MAXIMUM_COMMENT_LENGTH = 5000;
 
 	private final PostRepository postRepository;
 	private final CommunityRepository communityRepository;
@@ -72,7 +73,7 @@ public class CommentService {
 		User author = authenticationService.findCurrentUser(firebaseUser);
 		Post rootPost = requireCommentableRootPost(postId);
 		Community community = requireActiveCommunity(rootPost);
-		requireMembership(author, community.getId());
+		requireCanComment(author, community);
 
 		String content = requireContent(request == null ? null : request.content());
 		Mentions mentions = Mentions.parse(content);
@@ -157,7 +158,7 @@ public class CommentService {
 		if (!comment.getAuthor().getId().equals(user.getId())) {
 			throw new ApiException(ErrorCode.POST_FORBIDDEN);
 		}
-		requireMembership(user, community.getId());
+		requireCanComment(user, community);
 
 		Mentions previousMentions = Mentions.parse(comment.getContent());
 		String content = requireContent(request == null ? null : request.content());
@@ -190,8 +191,8 @@ public class CommentService {
 			communityAccessService.requirePermission(user.getId(), community.getId(),
 					CommunityPermission.REMOVE_CONTENT);
 		} else {
-			// Chủ comment vẫn phải là thành viên hợp lệ của cộng đồng (không bị ban / không bị loại khỏi quyền).
-			requireMembership(user, community.getId());
+			// Chủ comment không cần là thành viên, nhưng người bị ban khỏi cộng đồng thì không được xóa.
+			requireCanComment(user, community);
 		}
 
 		List<Integer> subtreeIds = postRepository.findCommentSubtreeIds(commentId);
@@ -378,6 +379,19 @@ public class CommentService {
 				.orElseThrow(() -> new ApiException(ErrorCode.COMMUNITY_NOT_FOUND));
 	}
 
+	// Ai cũng được bình luận ở cộng đồng công khai mà không cần là thành viên; người bị ban khỏi cộng đồng thì bị chặn,
+	// cộng đồng riêng tư vẫn chỉ dành cho thành viên.
+	private void requireCanComment(User user, Community community) {
+		boolean isBanned = userCommunityRepository.findById(new UserCommunityId(user.getId(), community.getId()))
+				.map(UserCommunity::isBanned).orElse(false);
+		if (isBanned) {
+			throw new ApiException(ErrorCode.USER_BANNED);
+		}
+		if (!community.isPublic()) {
+			requireMembership(user, community.getId());
+		}
+	}
+
 	private void requireMembership(User user, Integer communityId) {
 		if (userCommunityRepository.existsByIdUserIdAndIdCommunityIdAndMemberTrue(user.getId(), communityId)) {
 			return;
@@ -391,6 +405,9 @@ public class CommentService {
 		String trimmed = content == null ? "" : content.strip();
 		if (trimmed.isEmpty()) {
 			throw new ApiException(ErrorCode.POST_CONTENT_EMPTY);
+		}
+		if (trimmed.length() > MAXIMUM_COMMENT_LENGTH) {
+			throw new ApiException(ErrorCode.COMMENT_CONTENT_TOO_LONG);
 		}
 		return trimmed;
 	}
