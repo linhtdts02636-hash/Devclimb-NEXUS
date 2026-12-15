@@ -120,7 +120,7 @@ onBeforeUnmount(() => stopWordmark?.())
         <RouterLink to="/puzzles">Puzzles</RouterLink>
         <RouterLink to="/contest">Contests</RouterLink>
         <RouterLink :to="{ path: '/', hash: '#compete' }">Leaderboards</RouterLink>
-        <RouterLink to="/communities">Communities</RouterLink>
+        <RouterLink to="/explore/communities">Communities</RouterLink>
       </div>
       <div>
         <h3>Help</h3>

@@ -1,4 +1,5 @@
 <script setup>
+import SkeletonCard from '../../components/common/SkeletonCard.vue'
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import UserNavbar from '../../components/layouts/user/UserNavbar.vue'
 import PuzzleDiscussion from '../../features/post/components/PuzzleDiscussion.vue'
@@ -277,7 +278,7 @@ onBeforeUnmount(() => {
               :aria-hidden="activeTab !== 'description'"
               :inert="activeTab !== 'description'"
             >
-              <div v-if="puzzleLoading" class="problem-state">Loading puzzle...</div>
+              <SkeletonCard v-if="puzzleLoading" height="320px" label="Loading puzzle" />
               <div v-else-if="puzzleError" class="problem-state problem-error">{{ puzzleError }}</div>
 
               <template v-else-if="puzzle">

@@ -74,29 +74,24 @@ onBeforeUnmount(() => {
       label="Notify me about new posts, puzzles and contests"
     />
 
-    <span v-if="community.membership?.isOwner" class="pill static">Owner</span>
-    <div v-else-if="community.membership?.isMember" class="anchor">
+    <div v-if="community.membership?.isMember && !community.membership?.isOwner" class="anchor">
       <button type="button" class="pill joined" aria-haspopup="menu" :aria-expanded="openMenu === 'joined'" @click.stop="toggleMenu('joined')">
         Joined
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
       </button>
       <div v-show="openMenu === 'joined'" class="menu" role="menu">
-        <button type="button" role="menuitem" class="danger" :disabled="busy" @click="emit('leave')">Leave community</button>
+        <button type="button" role="menuitem" class="danger" :disabled="busy" @click="emit('leave')"><svg class="menu-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" /><path d="M16 17l5-5-5-5M21 12H9" /></svg>Leave community</button>
       </div>
     </div>
-
-    <RouterLink v-if="community.membership?.isOwner" class="pill icon" :to="`/community/${community.name}/settings`" aria-label="Community settings">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3" /><path d="M19 12a7 7 0 0 0-.1-1.3l2-1.5-2-3.4-2.3.9a7 7 0 0 0-2.2-1.3L14 3h-4l-.4 2.4a7 7 0 0 0-2.2 1.3l-2.3-.9-2 3.4 2 1.5A7 7 0 0 0 5 12c0 .4 0 .9.1 1.3l-2 1.5 2 3.4 2.3-.9a7 7 0 0 0 2.2 1.3L10 21h4l.4-2.4a7 7 0 0 0 2.2-1.3l2.3.9 2-3.4-2-1.5c.1-.4.1-.9.1-1.3z" /></svg>
-    </RouterLink>
 
     <div class="anchor">
       <button type="button" class="pill icon" aria-haspopup="menu" :aria-expanded="openMenu === 'more'" aria-label="More options" @click.stop="toggleMenu('more')">
         <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1.2" /><circle cx="12" cy="12" r="1.2" /><circle cx="19" cy="12" r="1.2" /></svg>
       </button>
       <div v-show="openMenu === 'more'" class="menu" role="menu">
-        <button type="button" role="menuitem" @click="copyToClipboard(currentAddress())">Copy link</button>
-        <button type="button" role="menuitem" @click="copyToClipboard(community.name)">Copy community name</button>
-        <button v-if="!community.membership?.isOwner" type="button" role="menuitem" class="danger" @click="openMenu = ''; emit('report')"><svg class="menu-flag" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 21V4M5 4h11l-2 4 2 4H5" /></svg>Report community</button>
+        <RouterLink v-if="community.membership?.isOwner" role="menuitem" :to="`/community/${community.name}/settings`" @click="openMenu = ''"><svg class="menu-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3" /><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z" /></svg>Settings</RouterLink>
+        <button type="button" role="menuitem" @click="copyToClipboard(currentAddress())"><svg class="menu-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7" /><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7" /></svg>Copy link</button>
+        <button v-if="!community.membership?.isOwner" type="button" role="menuitem" class="danger" @click="openMenu = ''; emit('report')"><svg class="menu-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 21V4M5 4h11l-2 4 2 4H5" /></svg>Report community</button>
       </div>
     </div>
   </div>
@@ -170,8 +165,10 @@ svg {
   box-shadow: var(--sh-card);
 }
 
-.menu button {
+.menu button,
+.menu a {
   display: flex;
+  gap: var(--s-2);
   width: 100%;
   height: 36px;
   padding: 0 var(--s-3);
@@ -181,16 +178,16 @@ svg {
   border-radius: var(--r-sm);
 }
 
-.menu button:hover {
+.menu button:hover,
+.menu a:hover {
   background: var(--s2);
 }
 
 .menu .danger {
-  gap: var(--s-2);
   color: var(--bad);
 }
 
-.menu .menu-flag {
+.menu .menu-icon {
   flex: none;
   width: 16px;
   height: 16px;

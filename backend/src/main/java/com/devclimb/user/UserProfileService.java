@@ -11,6 +11,7 @@ import java.util.Set;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
+import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
@@ -46,6 +47,7 @@ public class UserProfileService {
 
 	private static final int RECENT_PUZZLES_LIMIT = 6;
 	private static final int TOP_TAGS_LIMIT = 15;
+	private static final int FOLLOWING_SIDEBAR_LIMIT = 20;
 	private static final Set<Integer> ALLOWED_PAGE_SIZES = Set.of(10, 30, 50);
 
 	private static final Map<String, String> LANGUAGE_COLORS = Map.of(
@@ -122,6 +124,13 @@ public class UserProfileService {
 			}
 		}
 		return toProfileDTO(user, following);
+	}
+
+	// Danh sách người dùng mình đang theo dõi cho sidebar; chỉ lấy tối đa FOLLOWING_SIDEBAR_LIMIT người.
+	@Transactional(readOnly = true)
+	public List<UserSearchResultDTO> getFollowedUsers(AuthenticatedFirebaseUser firebaseUser) {
+		User viewer = authenticationService.findCurrentUser(firebaseUser);
+		return followRepository.findFollowedUsers(viewer.getId(), PageRequest.of(0, FOLLOWING_SIDEBAR_LIMIT));
 	}
 
 	// Theo dõi người dùng khác (idempotent).

@@ -177,6 +177,12 @@ Tạo bài cần quyền `ATTACH_FILES` nếu có file không phải ảnh. URL 
 | GET | `/api/admin/reports/pending-count` | admin | Số báo cáo đang chờ, hiện ở sidebar admin |
 | PATCH | `/api/admin/reports/{id}/status` | admin | Body: `{status}` chỉ nhận RESOLVED hoặc DISMISSED. Trả 204 |
 
+### Bảo trì
+| Method | Đường dẫn | Quyền | Mô tả |
+| --- | --- | --- | --- |
+| GET | `/api/maintenance` | công khai | Trả `{enabled}`; trang bảo trì hỏi khi chưa đăng nhập |
+| PUT | `/api/admin/maintenance` | admin | Body: `{enabled: true \| false}`. Trả `{enabled}` |
+
 ### Puzzle, cuộc thi, nộp bài
 | Method | Đường dẫn | Mô tả |
 | --- | --- | --- |
@@ -188,6 +194,7 @@ Tạo bài cần quyền `ATTACH_FILES` nếu có file không phải ảnh. URL 
 | GET | `/api/contests?communityId&q&page&size` | Danh sách cuộc thi. `q` tìm không phân biệt hoa thường trong tiêu đề (tối đa 100 ký tự) và được ưu tiên hơn `communityId` |
 | GET | `/api/languages` | Danh sách tên ngôn ngữ lập trình (sắp theo tên, không phân biệt hoa thường) cho gợi ý lệnh `lang:` ở ô tìm trên navbar |
 | GET | `/api/users?q&size` | Tìm người dùng đang hoạt động theo tên, tên khớp đầu chuỗi xếp trước. `size` tối đa 20 (mặc định 8). `q` trống trả `[]`. Mỗi phần tử chỉ có `id, name, imageUrl`, không có email |
+| GET | `/api/users/me/following` | Những người dùng mình đang theo dõi (tối đa 20, sắp theo tên, chỉ tài khoản đang hoạt động) cho sidebar. Mỗi phần tử chỉ có `id, name, imageUrl` |
 | POST | `/api/contests` | Tạo cuộc thi. Body có `communityId`, người tạo cần `RUN_CONTESTS` trong cộng đồng đó |
 | GET | `/api/contests/{id}` | Chi tiết |
 | PATCH | `/api/contests/{id}` | Sửa, cần `RUN_CONTESTS` |
@@ -254,6 +261,12 @@ Các endpoint `GET /api/contests`, `GET /api/contests/{id}` và `GET /api/contes
 - Đang có báo cáo `PENDING` cùng người, cùng đối tượng thì trả `REPORT_ALREADY_EXISTS` (chỉ mục duy nhất một phần `uq_report_pending`). Sau khi admin đóng thì báo cáo lại được.
 - Bình luận là dòng `post` có `post_parentid`, báo cáo được qua `targetType = POST`; link trong trang admin dẫn về bài cha.
 - Admin chỉ xem và đổi trạng thái `PENDING` thành `RESOLVED` hoặc `DISMISSED` (ghi `repo_reviewedat`, `repo_reviewerid`). Đã đóng thì không đổi lại (`REPORT_ALREADY_CLOSED`). Cảnh cáo hoặc cấm vẫn làm ở chức năng admin có sẵn.
+
+### Chế độ bảo trì
+- Bảng `maintenance` chỉ có một dòng (`maint_id = 1`) với cột `maint_enabled`. Thiếu bảng hoặc lỗi DB thì coi như tắt (không tự làm sập hệ thống).
+- Khi bật, `FirebaseAuthenticationFilter` sau khi xác thực token sẽ trả 503 `MAINTENANCE_MODE` kèm header `Retry-After` cho mọi người không phải admin (kể cả người chưa có tài khoản). Admin dùng bình thường.
+- Không bị chặn: `OPTIONS`, `/actuator/health*`, `GET /api/maintenance`, các GET công khai của announcements.
+- Trạng thái được cache khoảng 3 giây trong mỗi backend (blue/green có cache riêng); đổi công tắc xoá cache của backend đang xử lý.
 
 ### Upload và file đính kèm
 Luồng tải file lên gồm ba bước:

@@ -34,7 +34,10 @@ const OWNER_COMMUNITY = {
 const stubs = {
   UserNavbar: true,
   RouterLink: { props: ['to'], template: '<a :href="to"><slot /></a>' },
-  CommunityForm: { template: '<form id="community-settings-form"><slot name="after-banner" /></form>' },
+  CommunityForm: {
+    emits: ['update:preview'],
+    template: '<form id="community-settings-form"><slot name="after-banner" /></form>',
+  },
   CommunityTagsField: true,
   RoleManager: { props: ['communityName'], template: '<section data-test="role-manager">{{ communityName }}</section>' },
   ModerationSettings: {
@@ -85,14 +88,14 @@ describe('CommunitySettingsPage (KH-UI-04)', () => {
     expect(wrapper.find('.menu').exists()).toBe(false)
   })
 
-  it('shows the four sections to the owner and starts on General', async () => {
+  it('shows the grouped sections to the owner and starts on General', async () => {
     const wrapper = await mountPage()
 
     expect(wrapper.findAll('.menu button').map((button) => button.text())).toEqual([
       'General',
       'Roles',
       'Moderation',
-      'Danger zone',
+      'Delete community',
     ])
     expect(menuButton(wrapper, 'General').attributes('aria-current')).toBe('true')
     expect(wrapper.find('[data-test="role-manager"]').exists()).toBe(false)
@@ -117,6 +120,20 @@ describe('CommunitySettingsPage (KH-UI-04)', () => {
     expect(wrapper.find('[data-test="moderation-settings"]').text()).toBe('limit 3')
   })
 
+  it('đưa giá trị đang nhập ở form và tag đang chọn vào thẻ xem trước', async () => {
+    const wrapper = await mountPage()
+    await wrapper.findComponent(stubs.CommunityForm).vm.$emit('update:preview', {
+      name: 'moi-ten',
+      description: 'Mô tả mới',
+      isPublic: false,
+      imagePreviewUrl: 'http://x/i.png',
+      bannerPreviewUrl: '',
+    })
+
+    const preview = wrapper.findComponent({ name: 'CommunityPreviewCard' })
+    expect(preview.props()).toMatchObject({ name: 'moi-ten', description: 'Mô tả mới', isPublic: false, imageUrl: 'http://x/i.png' })
+  })
+
   it('leaves a section out of the page again after switching away from it', async () => {
     const wrapper = await mountPage()
     await menuButton(wrapper, 'Roles').trigger('click')
@@ -139,11 +156,39 @@ describe('CommunitySettingsPage (KH-UI-04)', () => {
     expect(wrapper.find('.save-bar').classes()).not.toContain('visible')
   })
 
-  describe('deleting the community from the danger zone', () => {
+  describe('closing the settings', () => {
+    it('goes back to the community from the close button', async () => {
+      const wrapper = await mountPage()
+
+      await wrapper.find('button.close').trigger('click')
+
+      expect(routerMock.push).toHaveBeenCalledWith('/community/algorithms')
+    })
+
+    it('closes on Escape', async () => {
+      await mountPage()
+
+      window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))
+
+      expect(routerMock.push).toHaveBeenCalledWith('/community/algorithms')
+    })
+
+    it('stays and shakes the save bar while there are unsaved changes', async () => {
+      const wrapper = await mountPage()
+      wrapper.findComponent(stubs.CommunityForm).vm.$emit('edit')
+      await flushPromises()
+
+      await wrapper.find('button.close').trigger('click')
+
+      expect(routerMock.push).not.toHaveBeenCalled()
+      expect(wrapper.find('.save-bar').classes()).toContain('shake')
+    })
+  })
+
+  describe('deleting the community from the menu', () => {
     async function openDeleteDialog() {
       const wrapper = await mountPage()
-      await menuButton(wrapper, 'Danger zone').trigger('click')
-      await wrapper.find('button.delete').trigger('click')
+      await menuButton(wrapper, 'Delete community').trigger('click')
       return wrapper
     }
 
@@ -164,7 +209,7 @@ describe('CommunitySettingsPage (KH-UI-04)', () => {
       await flushPromises()
 
       expect(apiMock.deleteCommunity).toHaveBeenCalledWith('algorithms', 'typed-by-the-user')
-      expect(routerMock.push).toHaveBeenCalledWith('/communities')
+      expect(routerMock.push).toHaveBeenCalledWith('/explore/communities')
     })
 
     it('keeps the dialog open with the error when the server refuses', async () => {

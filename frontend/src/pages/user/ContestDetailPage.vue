@@ -4,6 +4,7 @@ import { RouterLink, useRoute, useRouter } from 'vue-router'
 import Avatar from '../../components/common/Avatar.vue'
 import ExpandableText from '../../components/common/ExpandableText.vue'
 import PuzzleCatalog from '../../components/common/PuzzleCatalog.vue'
+import SkeletonCard from '../../components/common/SkeletonCard.vue'
 import SiteFooter from '../../components/layouts/SiteFooter.vue'
 import UserNavbar from '../../components/layouts/user/UserNavbar.vue'
 import { describeApiError } from '../../config/apiClient'
@@ -257,14 +258,11 @@ const filteredLeaderboard = computed(() => {
 
     <main class="contest-shell">
       <!-- Trạng thái đang tải dữ liệu cuộc thi -->
-      <div v-if="loadStatus === 'loading'" class="contest-state-panel" role="status" aria-live="polite">
-        <div class="state-icon-box">
-          <svg class="state-ic spin" viewBox="0 0 24 24" aria-hidden="true">
-            <circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="2" fill="none" stroke-dasharray="40 20" />
-          </svg>
+      <div v-if="loadStatus === 'loading'" class="contest-skeleton" role="status" aria-busy="true" aria-label="Loading contest">
+        <SkeletonCard class="contest-skeleton__banner" />
+        <div class="contest-skeleton__grid">
+          <SkeletonCard v-for="n in 3" :key="n" />
         </div>
-        <h2 class="state-title">Loading contest details...</h2>
-        <p class="state-desc">Fetching contest rules, leaderboard standings, and puzzles.</p>
       </div>
 
       <!-- Trạng thái không tìm thấy hoặc lỗi tải dữ liệu -->
@@ -548,6 +546,21 @@ const filteredLeaderboard = computed(() => {
 </template>
 
 <style scoped>
+.contest-skeleton {
+  display: grid;
+  gap: var(--s-4);
+}
+
+.contest-skeleton__banner {
+  height: 240px;
+}
+
+.contest-skeleton__grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr));
+  gap: var(--s-4);
+}
+
 .contest-state-panel {
   display: flex;
   flex: 1;
@@ -606,16 +619,6 @@ const filteredLeaderboard = computed(() => {
   stroke-width: 2;
   stroke-linecap: round;
   stroke-linejoin: round;
-}
-
-.state-ic.spin {
-  animation: stateSpin 1s linear infinite;
-}
-
-@keyframes stateSpin {
-  to {
-    transform: rotate(360deg);
-  }
 }
 
 .state-title {

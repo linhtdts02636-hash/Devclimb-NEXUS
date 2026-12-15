@@ -1,9 +1,11 @@
 <script setup>
+import SkeletonCard from '../../components/common/SkeletonCard.vue'
 import { computed, onBeforeUnmount, ref, watch } from "vue"
 import { useRoute } from "vue-router"
 import PostCard from "../../components/common/PostCard.vue"
 import UserNavbar from "../../components/layouts/user/UserNavbar.vue"
 import CommentSection from "../../features/comment/components/CommentSection.vue"
+import { useCommentMembers } from "../../features/comment/useCommentMembers"
 import {
   createPostComment,
   deleteComment,
@@ -86,6 +88,7 @@ const commentSectionRef = ref(null)
 const currentUserId = computed(() => authStore.profile?.id ?? null)
 const communityName = computed(() => route.params.name || post.value?.communityName || "community")
 const postId = computed(() => Number(route.params.postId))
+const commentMembers = useCommentMembers(communityName)
 
 // Chuẩn hóa comment từ API để UI thread có chỗ lưu replies/cursor local.
 // Các helper thao tác comment tree được tách ra commentTree.js để dễ test và tái sử dụng.
@@ -340,7 +343,7 @@ function focusCommentComposer() {
   commentSectionRef.value?.scrollIntoView({ behavior: "smooth", block: "start" })
   // Đợi scroll/render xong rồi focus textarea trong composer.
   requestAnimationFrame(() => {
-    const textarea = commentSectionRef.value?.querySelector?.("textarea")
+    const textarea = commentSectionRef.value?.querySelector?.("[contenteditable=true], textarea")
     textarea?.focus?.()
   })
 }
@@ -366,7 +369,7 @@ watch(
   <main class="page">
     <RouterLink class="back" :to="`/community/${communityName}`">← c/{{ communityName }}</RouterLink>
 
-    <p v-if="loadingPost" class="state">Loading post...</p>
+    <SkeletonCard v-if="loadingPost" height="260px" label="Loading post" />
     <p v-else-if="postError" class="state state--error">{{ postError }}</p>
 
     <PostCard
@@ -387,6 +390,7 @@ watch(
 
     <div ref="commentSectionRef">
       <CommentSection
+        :mention-members="commentMembers"
         v-if="post"
         v-model:draft="commentDraft"
         :comments="comments"

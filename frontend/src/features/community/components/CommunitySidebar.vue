@@ -3,7 +3,7 @@ import { computed, onMounted, ref, watch } from 'vue'
 import Avatar from '../../../components/common/Avatar.vue'
 import { fetchCommunitiesByIds, fetchMyCommunities } from '../communityApi'
 import { FAVORITE_COMMUNITIES_KEY, RECENT_COMMUNITIES_KEY } from '../storageKeys'
-import { RESOURCES } from '../resources'
+import { fetchFollowingUsers } from '../../user/userApi'
 
 const props = defineProps({
   currentCommunity: { type: Object, default: null },
@@ -32,10 +32,11 @@ function writeStoredList(key, list) {
 }
 
 const communities = ref([])
+const followedUsers = ref([])
 // Bản lưu cũ dùng tên (chuỗi) thay vì id; bỏ qua ở đây, riêng mục yêu thích được chuyển đổi trong loadJoinedCommunities.
 const favoriteIds = ref(readStoredList(FAVORITE_KEY).filter(Number.isInteger))
 const recentCommunities = ref(readStoredList(RECENT_KEY).filter((entry) => Number.isInteger(entry?.id)))
-const openSections = ref({ communities: true, recent: true, resources: true })
+const openSections = ref({ communities: true, recent: true, following: true })
 
 const sortedCommunities = computed(() =>
   [...communities.value].sort((first, second) => favoriteIds.value.includes(second.id) - favoriteIds.value.includes(first.id)),
@@ -93,7 +94,16 @@ async function refreshRecentNames() {
   }
 }
 
+async function loadFollowedUsers() {
+  try {
+    followedUsers.value = await fetchFollowingUsers()
+  } catch {
+    // Danh sách người đang theo dõi chỉ là phụ; lỗi mạng thì để trống thay vì chặn trang.
+  }
+}
+
 onMounted(() => {
+  loadFollowedUsers()
   loadJoinedCommunities()
   refreshRecentNames()
 })
@@ -141,13 +151,17 @@ onMounted(() => {
     </section>
 
     <section class="group">
-      <button type="button" class="head" :aria-expanded="openSections.resources" aria-controls="sidebar-resources" @click="openSections.resources = !openSections.resources">
-        Resources<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
+      <button type="button" class="head" :aria-expanded="openSections.following" aria-controls="sidebar-following" @click="openSections.following = !openSections.following">
+        Following<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
       </button>
-      <ul v-show="openSections.resources" id="sidebar-resources" class="list">
-        <li v-for="resource in RESOURCES" :key="resource.slug">
-          <RouterLink class="item" :to="`/resources/${resource.slug}`"><span class="name">{{ resource.label }}</span></RouterLink>
+      <ul v-show="openSections.following" id="sidebar-following" class="list">
+        <li v-for="user in followedUsers" :key="user.id">
+          <RouterLink class="item" :to="`/user/${user.id}`">
+            <Avatar type="user" :src="user.imageUrl" :name="user.name" :size="26" :show-name="false" :clickable="false" />
+            <span class="name">{{ user.name }}</span>
+          </RouterLink>
         </li>
+        <li v-if="!followedUsers.length" class="empty">You are not following anyone yet.</li>
       </ul>
     </section>
   </nav>
@@ -231,6 +245,12 @@ a.item.router-link-exact-active {
   font-weight: 500;
 }
 
+
+.empty {
+  padding: var(--s-2);
+  font-size: var(--t-sm);
+  color: var(--tx2);
+}
 
 .name {
   flex: 1;

@@ -1,4 +1,5 @@
 <script setup>
+import SkeletonCard from '../../components/common/SkeletonCard.vue'
 import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import Avatar from '../../components/common/Avatar.vue'
@@ -499,9 +500,7 @@ onBeforeUnmount(() => {
     <UserNavbar />
 
     <div class="create-frame">
-      <div v-if="communityStatus === 'loading'" class="create-state" aria-busy="true">
-        <p>Loading community...</p>
-      </div>
+      <SkeletonCard v-if="communityStatus === 'loading'" height="320px" label="Loading community" />
 
       <div v-else-if="communityStatus !== 'ready'" class="create-state" role="alert">
         <h1>
@@ -516,7 +515,7 @@ onBeforeUnmount(() => {
         <p>{{ communityError }}</p>
         <RouterLink
           class="secondary-btn"
-          :to="community ? `/community/${community.name}` : '/communities'"
+          :to="community ? `/community/${community.name}` : '/explore/communities'"
         >
           {{ community ? 'Back to community' : 'Back to communities' }}
         </RouterLink>

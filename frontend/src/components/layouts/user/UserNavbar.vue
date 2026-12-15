@@ -3,8 +3,7 @@ import { onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { useAuthStore } from '../../../stores/authStore'
 import AppLogo from '../../common/AppLogo.vue'
-import Avatar from '../../common/Avatar.vue'
-import ThemeToggle from '../../common/ThemeToggle.vue'
+import UserMenu from './UserMenu.vue'
 import { activeWarningCount, forgetActiveWarnings, loadActiveWarningCount } from '../../../features/appeal/activeWarnings'
 import AdminNavButton from '../../../features/admin/components/AdminNavButton.vue'
 import NotificationBell from '../../../features/notification/components/NotificationBell.vue'
@@ -35,7 +34,7 @@ async function handleLogout() {
       <ul class="links">
         <li><RouterLink :to="{ path: '/puzzles' }">Puzzles</RouterLink></li>
         <li><RouterLink to="/contests">Contests</RouterLink></li>
-        <li><RouterLink to="/explore/communities">Explore communities</RouterLink></li>
+        <li><RouterLink to="/explore/communities">Communities</RouterLink></li>
         <li><RouterLink to="/announcements">Announcements</RouterLink></li>
       </ul>
       <div class="actions">
@@ -44,18 +43,7 @@ async function handleLogout() {
         <!-- Chỉ mở luồng thông báo khi đã đăng nhập: lúc đăng xuất trên trang kháng cáo, navbar này mount trong tích tắc và sẽ gọi API khi đã mất phiên (401). -->
         <NotificationBell v-if="authStore.status === 'authenticated'" />
         <AdminNavButton v-if="authStore.profile?.admin === true" />
-        <ThemeToggle />
-        <Avatar
-          v-if="authStore.profile"
-          type="user"
-          :src="authStore.profile.imageUrl"
-          :name="authStore.profile.name"
-          :user-id="authStore.profile.id"
-          :size="28"
-          :show-name="false"
-        />
-        <span class="member-name hide-on-phone">{{ authStore.profile?.name }}</span>
-        <button class="btn" type="button" @click="handleLogout">Log out</button>
+        <UserMenu v-if="authStore.profile" :profile="authStore.profile" @logout="handleLogout" />
       </div>
     </div>
     <NotificationToast />

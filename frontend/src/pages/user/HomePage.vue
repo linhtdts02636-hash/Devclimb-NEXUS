@@ -1,4 +1,5 @@
 <script setup>
+import SkeletonCard from '../../components/common/SkeletonCard.vue'
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import PostCard from '../../components/common/PostCard.vue'
@@ -260,9 +261,9 @@ onBeforeUnmount(() => {
 
         <div v-if="isSearching" class="feed-wrap">
           <div v-if="searchLoading" class="feed" aria-busy="true" aria-label="Searching posts">
-            <div class="skeleton-block" />
-            <div class="skeleton-block" />
-            <div class="skeleton-block" />
+            <SkeletonCard height="180px" />
+            <SkeletonCard height="180px" />
+            <SkeletonCard height="180px" />
           </div>
 
           <div v-else-if="searchError && !searchResults.length" class="error-box" role="alert">
@@ -304,9 +305,9 @@ onBeforeUnmount(() => {
 
         <div v-else class="feed-wrap">
           <div v-if="loading" class="feed" aria-busy="true" aria-label="Loading recommendations">
-            <div class="skeleton-block" />
-            <div class="skeleton-block" />
-            <div class="skeleton-block" />
+            <SkeletonCard height="180px" />
+            <SkeletonCard height="180px" />
+            <SkeletonCard height="180px" />
           </div>
 
           <div v-else-if="error && isEmpty" class="error-box" role="alert">
@@ -593,13 +594,6 @@ main {
   color: var(--tx2);
 }
 
-.skeleton-block {
-  height: 120px;
-  border-radius: var(--r);
-  background: var(--s2);
-  border: 1px solid var(--line);
-}
-
 .error-box,
 .empty {
   text-align: center;
@@ -623,6 +617,10 @@ main {
 .left-rail {
   position: sticky;
   top: 92px;
+  /* Sidebar dài hơn màn hình thì tự cuộn bên trong thay vì bị cắt. */
+  max-height: calc(100vh - 108px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
 }
 
 .toast {

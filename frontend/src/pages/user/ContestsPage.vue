@@ -1,6 +1,7 @@
 <script setup>
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
+import SkeletonCard from '../../components/common/SkeletonCard.vue'
 import SiteFooter from '../../components/layouts/SiteFooter.vue'
 import UserNavbar from '../../components/layouts/user/UserNavbar.vue'
 import ContestCard from '../../features/contest/components/ContestCard.vue'
@@ -95,7 +96,7 @@ onBeforeUnmount(() => {
       </div>
 
       <ul v-if="isLoading" class="grid" aria-busy="true" aria-label="Loading contests">
-        <li v-for="placeholder in 6" :key="placeholder" class="skeleton"></li>
+        <li v-for="placeholder in 6" :key="placeholder"><SkeletonCard /></li>
       </ul>
 
       <p v-else-if="errorMessage" class="state error" role="alert">{{ errorMessage }}</p>
@@ -172,19 +173,6 @@ h1 {
   height: 100%;
 }
 
-.skeleton {
-  height: 195px;
-  background: var(--s2);
-  border-radius: var(--r);
-  animation: pulse 1.2s ease-in-out infinite alternate;
-}
-
-@keyframes pulse {
-  to {
-    background: var(--s3);
-  }
-}
-
 .more {
   display: flex;
   justify-content: center;
@@ -223,12 +211,6 @@ h1 {
 
   .filter {
     width: 100%;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .skeleton {
-    animation: none;
   }
 }
 </style>

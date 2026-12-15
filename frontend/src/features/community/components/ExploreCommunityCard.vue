@@ -1,4 +1,5 @@
 <script setup>
+import CommunityDefaultBanner from './CommunityDefaultBanner.vue'
 import { computed } from 'vue'
 import Avatar from '../../../components/common/Avatar.vue'
 
@@ -9,13 +10,6 @@ const props = defineProps({
 
 defineEmits(['join'])
 
-// Banner có thể trống (cộng đồng không đặt ảnh): dùng nền màu sinh từ tên để cùng tên luôn ra cùng màu.
-const bannerBackground = computed(() => {
-  if (props.community.bannerUrl) return `center / cover url("${props.community.bannerUrl}")`
-  let hue = 0
-  for (const character of props.community.name) hue = (hue * 31 + character.charCodeAt(0)) % 360
-  return `linear-gradient(135deg, hsl(${hue} 55% 38%), hsl(${(hue + 50) % 360} 60% 22%))`
-})
 
 // Chỉ hiện vài tag đầu để card không bị kéo cao; phần còn lại gộp vào chip +N.
 const VISIBLE_TAG_LIMIT = 3
@@ -30,7 +24,7 @@ const memberLabel = computed(() => {
 
 <template>
   <article class="card">
-    <div class="banner" :style="{ background: bannerBackground }"></div>
+    <div class="banner"><CommunityDefaultBanner /></div>
     <Avatar class="avatar" :src="community.imageUrl" :name="community.name" :size="52" :show-name="false" :clickable="false" />
     <div class="body">
       <div class="name">
@@ -71,9 +65,12 @@ const memberLabel = computed(() => {
   transform: translateY(-2px);
 }
 
+/* Mọi thẻ trong trang khám phá dùng chung một banner mặc định để danh sách đồng đều. */
 .banner {
+  position: relative;
   height: 104px;
-  background: var(--s3);
+  overflow: hidden;
+  background: linear-gradient(135deg, var(--ac-soft), transparent 60%), var(--s2);
 }
 
 .avatar {

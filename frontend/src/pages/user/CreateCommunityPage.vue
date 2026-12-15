@@ -39,7 +39,7 @@ async function handleSubmit(community) {
 <template>
   <UserNavbar />
   <main class="page">
-    <RouterLink class="back" to="/communities">&larr; Communities</RouterLink>
+    <RouterLink class="back" to="/explore/communities">&larr; Communities</RouterLink>
     <h1>Create a community</h1>
     <p class="lead">You become its owner and can edit or delete it later.</p>
     <div class="card">

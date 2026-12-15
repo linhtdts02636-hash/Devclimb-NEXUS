@@ -10,6 +10,7 @@ import {
 } from '../../features/admin/adminStatisticsDates'
 import AdminDateField from '../../features/admin/components/AdminDateField.vue'
 import AdminLayout from '../../features/admin/components/AdminLayout.vue'
+import AdminMaintenanceCard from '../../features/admin/components/AdminMaintenanceCard.vue'
 import AdminOverviewSkeleton from '../../features/admin/components/AdminOverviewSkeleton.vue'
 import AdminPageHeader from '../../features/admin/components/AdminPageHeader.vue'
 import BreakdownChart from '../../features/admin/components/BreakdownChart.vue'
@@ -281,6 +282,8 @@ onMounted(() => loadStatistics({ ...range.value }))
         </div>
       </template>
     </AdminPageHeader>
+
+    <AdminMaintenanceCard />
 
     <!-- Bộ lọc chỉ ảnh hưởng newInRange và trend; total/breakdown vẫn là all-time. -->
     <form class="filters" aria-label="Statistics date range" @submit.prevent="applyRange">

@@ -3,6 +3,7 @@ import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import ContestCard from './ContestCard.vue'
 import { fetchContests } from '../contestApi'
 import { toContestCard } from '../contestMapper'
+import SkeletonCard from '../../../components/common/SkeletonCard.vue'
 
 const PAGE_SIZE = 6
 
@@ -114,10 +115,7 @@ onBeforeUnmount(() => {
     >
       <!-- Trạng thái Skeleton Shimmer khi đang tải (đồng bộ với ContestCatalog) -->
       <template v-if="loading && contestCards.length === 0">
-        <div v-for="n in 3" :key="`skeleton-${n}`" class="skeleton-card" aria-hidden="true">
-          <div class="skeleton-hero"></div>
-          <div class="skeleton-foot"></div>
-        </div>
+        <SkeletonCard v-for="n in 3" :key="`skeleton-${n}`" class="carousel-skeleton" />
       </template>
       <template v-else>
         <ContestCard
@@ -125,10 +123,7 @@ onBeforeUnmount(() => {
           :key="contest.id"
           v-bind="contest"
         />
-        <div v-if="loadingMore" class="skeleton-card" aria-hidden="true">
-          <div class="skeleton-hero"></div>
-          <div class="skeleton-foot"></div>
-        </div>
+        <SkeletonCard v-if="loadingMore" class="carousel-skeleton" />
       </template>
       <div
         v-if="hasMore && !loading"
@@ -211,50 +206,15 @@ onBeforeUnmount(() => {
   width: 1px;
 }
 
-/* Thẻ Skeleton Shimmer khi đang tải (đồng bộ với ContestCatalog) */
-.skeleton-card {
+/* Kích thước thẻ khung xương trong băng chuyền; kiểu shimmer nằm ở SkeletonCard. */
+.carousel-skeleton {
   flex: 0 0 420px;
-  height: 195px;
-  background: var(--s1);
-  border: 1px solid var(--line2);
-  border-radius: var(--r);
-  display: flex;
-  flex-direction: column;
-  overflow: hidden;
-}
-
-.skeleton-hero {
-  flex: 1;
-  background: linear-gradient(90deg, var(--s2) 25%, var(--s3) 50%, var(--s2) 75%);
-  background-size: 200% 100%;
-  animation: shimmer 1.5s infinite;
-}
-
-.skeleton-foot {
-  height: 48px;
-  border-top: 1px solid var(--line);
-  background: var(--s1);
-}
-
-@keyframes shimmer {
-  0% {
-    background-position: 200% 0;
-  }
-  100% {
-    background-position: -200% 0;
-  }
 }
 
 @media (max-width: 640px) {
-  .skeleton-card {
+  .carousel-skeleton {
     flex-basis: 320px;
     height: 180px;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .skeleton-hero {
-    animation: none;
   }
 }
 </style>

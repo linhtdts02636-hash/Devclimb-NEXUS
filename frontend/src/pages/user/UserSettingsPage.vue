@@ -1,4 +1,5 @@
 <script setup>
+import SkeletonCard from '../../components/common/SkeletonCard.vue'
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import Avatar from '../../components/common/Avatar.vue'
@@ -429,7 +430,10 @@ onBeforeUnmount(() => {
       </div>
     </header>
 
-    <p v-if="isLoading" class="state-msg">Loading settings...</p>
+    <div v-if="isLoading" class="loading-skeleton">
+      <SkeletonCard height="160px" label="Loading settings" />
+      <SkeletonCard height="240px" />
+    </div>
     <div v-else-if="loadError" class="card">
       <p class="msg error" role="alert">{{ loadError }}</p>
       <div class="retry-actions">
@@ -948,11 +952,6 @@ onBeforeUnmount(() => {
 h1 {
   font: 600 26px / 1.2 var(--f-head);
   letter-spacing: -0.025em;
-}
-
-.state-msg {
-  font-size: var(--t-sm);
-  color: var(--tx2);
 }
 
 .retry-actions {
@@ -1551,5 +1550,10 @@ textarea:focus {
     flex-direction: column;
     align-items: flex-start;
   }
+}
+
+.loading-skeleton {
+  display: grid;
+  gap: var(--s-4);
 }
 </style>

@@ -1,4 +1,5 @@
 <script setup>
+import SkeletonCard from '../../components/common/SkeletonCard.vue'
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { CalendarHeatmap } from 'vue3-calendar-heatmap'
@@ -497,7 +498,10 @@ watch(() => route.params.id, loadProfile, { immediate: true })
 <template>
   <UserNavbar />
   <main class="page">
-    <p v-if="isLoading" class="state" aria-busy="true">Loading profile…</p>
+    <div v-if="isLoading" class="loading-skeleton">
+      <SkeletonCard height="200px" label="Loading profile" />
+      <SkeletonCard v-for="placeholder in 2" :key="placeholder" height="120px" />
+    </div>
 
     <p v-else-if="errorMessage" class="state state--error" role="alert">{{ errorMessage }}</p>
 
@@ -516,6 +520,7 @@ watch(() => route.params.id, loadProfile, { immediate: true })
               type="user"
               :show-name="false"
               :clickable="false"
+              :admin="profile.admin === true"
             />
           </span>
 
@@ -1239,5 +1244,10 @@ watch(() => route.params.id, loadProfile, { immediate: true })
 .toast-leave-to {
   opacity: 0;
   transform: translateY(16px);
+}
+
+.loading-skeleton {
+  display: grid;
+  gap: var(--s-4);
 }
 </style>

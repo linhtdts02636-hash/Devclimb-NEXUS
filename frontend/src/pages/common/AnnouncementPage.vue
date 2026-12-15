@@ -1,4 +1,5 @@
 <script setup>
+import SkeletonCard from '../../components/common/SkeletonCard.vue'
 import { computed, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { describeApiError } from '../../config/apiClient'
@@ -299,7 +300,7 @@ onMounted(async () => {
       </div>
 
       <div v-if="isLoading" class="feed" aria-label="Loading announcements">
-        <span v-for="index in 3" :key="index" class="skeleton-card"></span>
+        <SkeletonCard v-for="index in 3" :key="index" height="148px" :label="index === 1 ? 'Loading announcements' : ''" />
       </div>
 
       <div v-else-if="listError" class="state-block" role="alert">
@@ -578,22 +579,6 @@ h1 {
 .empty-state p {
   color: var(--tx2);
   font-size: var(--t-sm);
-}
-
-.skeleton-card {
-  display: block;
-  height: 148px;
-  border: 1px solid var(--line);
-  border-radius: var(--r);
-  background: linear-gradient(90deg, var(--s1), var(--s2), var(--s1));
-  background-size: 200% 100%;
-  animation: shimmer 1.4s linear infinite;
-}
-
-@keyframes shimmer {
-  to {
-    background-position: -200% 0;
-  }
 }
 
 @media (max-width: 760px) {

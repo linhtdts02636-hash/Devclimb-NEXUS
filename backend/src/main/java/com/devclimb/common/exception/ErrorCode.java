@@ -66,6 +66,7 @@ public enum ErrorCode {
 	ANNOUNCEMENT_NOT_FOUND(HttpStatus.NOT_FOUND, "This announcement does not exist."),
 	ANNOUNCEMENT_TITLE_INVALID(HttpStatus.BAD_REQUEST, "Announcement titles must be 1 to 255 characters long."),
 	ANNOUNCEMENT_CONTENT_INVALID(HttpStatus.BAD_REQUEST, "Write the announcement content."),
+	ANNOUNCEMENT_CONTENT_TOO_LONG(HttpStatus.BAD_REQUEST, "Announcement content can be at most 10000 characters long."),
 	ANNOUNCEMENT_TYPE_INVALID(HttpStatus.BAD_REQUEST, "Select a valid announcement type."),
 	ANNOUNCEMENT_PIN_LIMIT_REACHED(HttpStatus.CONFLICT, "Up to 5 announcements can be pinned. Unpin one first."),
 	INCOMPLETE_DATE_RANGE(HttpStatus.BAD_REQUEST, "Provide both from and to dates, or omit both."),
@@ -111,6 +112,7 @@ public enum ErrorCode {
 	EMAIL_IN_USE(HttpStatus.CONFLICT, "This email address is already used by another account."),
 	CANNOT_DEACTIVATE_COMMUNITY_OWNER(HttpStatus.CONFLICT,
 			"Transfer or delete the communities you own before deactivating your account."),
+	MAINTENANCE_MODE(HttpStatus.SERVICE_UNAVAILABLE, "The system is under maintenance. Please try again later."),
 	INTERNAL_ERROR(HttpStatus.INTERNAL_SERVER_ERROR, "Something went wrong on our side. Try again in a moment.");
 
 	private final HttpStatus httpStatus;

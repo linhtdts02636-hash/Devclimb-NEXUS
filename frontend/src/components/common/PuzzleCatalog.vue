@@ -3,6 +3,7 @@ import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import PuzzleCard from '../../features/puzzle/components/PuzzleCard.vue'
 import { fetchTags } from '../../features/puzzle/puzzleApi'
 import SearchSuggestionMenu from './SearchSuggestionMenu.vue'
+import SkeletonCard from './SkeletonCard.vue'
 
 const props = defineProps({
   items: { type: Array, default: null },
@@ -598,10 +599,7 @@ const hasActiveFilters = computed(() => Boolean(localQuery.value.trim() || local
         aria-busy="true"
         aria-label="Loading puzzles"
       >
-        <div v-for="n in (columns > 1 ? 6 : 3)" :key="n" class="skeleton-card">
-          <div class="skeleton-hero"></div>
-          <div class="skeleton-foot"></div>
-        </div>
+        <SkeletonCard v-for="n in (columns > 1 ? 6 : 3)" :key="n" />
       </div>
 
       <div v-else-if="!displayedPuzzles.length" class="empty">
@@ -847,39 +845,6 @@ const hasActiveFilters = computed(() => Boolean(localQuery.value.trim() || local
 
 .puzzle-grid.is-loading {
   opacity: 0.55;
-}
-
-/* Thẻ Skeleton Shimmer khi đang tải (đồng bộ với ContestCatalog) */
-.skeleton-card {
-  height: 195px;
-  background: var(--s1);
-  border: 1px solid var(--line2);
-  border-radius: var(--r);
-  display: flex;
-  flex-direction: column;
-  overflow: hidden;
-}
-
-.skeleton-hero {
-  flex: 1;
-  background: linear-gradient(90deg, var(--s2) 25%, var(--s3) 50%, var(--s2) 75%);
-  background-size: 200% 100%;
-  animation: shimmer 1.5s infinite;
-}
-
-.skeleton-foot {
-  height: 48px;
-  border-top: 1px solid var(--line);
-  background: var(--s1);
-}
-
-@keyframes shimmer {
-  0% {
-    background-position: 200% 0;
-  }
-  100% {
-    background-position: -200% 0;
-  }
 }
 
 .empty {

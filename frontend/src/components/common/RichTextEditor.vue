@@ -20,6 +20,7 @@ const CONTENT_LIMITS = {
   puzzle: { title: 255, content: 5000 },
   announcement: { title: 255, content: 10000 },
   profile: { title: 255, content: 160 },
+  comment: { title: 255, content: 5000 },
 }
 
 const props = defineProps({
@@ -35,11 +36,11 @@ const props = defineProps({
     type: Boolean,
     default: false,
   },
-  // Loại nội dung quyết định giới hạn ký tự: 'post' (255/2000), 'puzzle' (5000), 'announcement' (10000), 'profile' (160).
+  // Loại nội dung quyết định giới hạn ký tự: 'post' (255/2000), 'puzzle' (5000), 'announcement' (10000), 'profile' (160), 'comment' (5000).
   type: {
     type: String,
     default: 'post',
-    validator: (value) => ['post', 'puzzle', 'announcement', 'profile'].includes(value),
+    validator: (value) => ['post', 'puzzle', 'announcement', 'profile', 'comment'].includes(value),
   },
   // Bật/tắt ô tiêu đề ở đầu vùng soạn thảo (ví dụ dùng cho bài viết thì bật, mô tả puzzle thì tắt).
   showTitle: {

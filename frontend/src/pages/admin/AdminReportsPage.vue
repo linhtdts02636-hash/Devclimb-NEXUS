@@ -1,5 +1,6 @@
 <script setup>
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import BaseModal from '../../components/common/BaseModal.vue'
 import { describeApiError } from '../../config/apiClient'
 import { adminReportApi } from '../../features/admin/adminReportApi'
 import { VIOLATION_TYPES } from '../../features/admin/adminModerationApi'
@@ -64,15 +65,8 @@ async function load() {
   }
 }
 
-function toggleSelected(report) {
-  selectedId.value = report.id === selectedId.value ? null : report.id
-}
-
-// Esc đóng chi tiết, trừ khi đang gõ trong ô nhập hoặc có hộp thoại mở.
-function closeOnEscape(event) {
-  if (event.key !== 'Escape' || selectedId.value === null) return
-  if (/input|textarea|select/i.test(event.target.tagName) || document.querySelector('dialog[open]')) return
-  selectedId.value = null
+function openReport(report) {
+  selectedId.value = report.id
 }
 
 function goToPage(next) {
@@ -88,6 +82,7 @@ async function close(report, newStatus) {
   try {
     await adminReportApi.changeStatus(report.id, newStatus)
     showToast(newStatus === 'RESOLVED' ? 'Marked as resolved.' : 'Report dismissed.')
+    selectedId.value = null
     await load()
     window.dispatchEvent(new CustomEvent('admin-reports-changed'))
   } catch (error) {
@@ -126,12 +121,8 @@ watch([status, targetType], () => {
   else page.value = 0
 })
 watch(page, load)
-onMounted(() => {
-  load()
-  window.addEventListener('keydown', closeOnEscape)
-})
+onMounted(load)
 onBeforeUnmount(() => {
-  window.removeEventListener('keydown', closeOnEscape)
   if (toastTimer) window.clearTimeout(toastTimer)
 })
 </script>
@@ -151,20 +142,20 @@ onBeforeUnmount(() => {
 
     <p v-if="errorMessage" class="error" role="alert">{{ errorMessage }}</p>
 
-    <AdminInboxSplit :detail-open="selected !== null" :busy="isLoading">
+    <AdminInboxSplit :busy="isLoading">
       <template #empty>
         <p v-if="!isLoading && result.items.length === 0" class="empty">No reports in this view.</p>
       </template>
 
       <template #rows>
-        <button v-for="report in result.items" :key="report.id" type="button" class="row" :aria-selected="report.id === selectedId" @click="toggleSelected(report)">
+        <button v-for="report in result.items" :key="report.id" type="button" class="row" @click="openReport(report)">
           <span class="row__title">
             <span class="chip">{{ TARGET_NAMES[report.targetType] }}</span>
             <span class="row__label">{{ report.targetLabel }}</span>
             <span class="chip" :class="`chip--${report.status.toLowerCase()}`">{{ report.status.toLowerCase() }}</span>
           </span>
           <small>{{ REASON_LABELS[report.type] }} · by {{ report.reporterName }} · {{ formatDate(report.createdAt) }}</small>
-          <small v-if="!selected && report.description" class="row__note">{{ report.description }}</small>
+          <small v-if="report.description" class="row__note">{{ report.description }}</small>
         </button>
       </template>
 
@@ -175,15 +166,14 @@ onBeforeUnmount(() => {
           <button class="btn" type="button" :disabled="page + 1 >= pageCount || isLoading" @click="goToPage(page + 1)">Next</button>
         </nav>
       </template>
+    </AdminInboxSplit>
 
-      <template #detail>
-        <h2>
-          {{ selected.targetLabel }}
+    <BaseModal :open="selected !== null" :title="selected ? selected.targetLabel : 'Report'" size="lg" @close="selectedId = null">
+      <div v-if="selected" class="detail" data-test="report-detail">
+        <p class="chips">
           <span class="chip">{{ TARGET_NAMES[selected.targetType] }}</span>
           <span class="chip" :class="`chip--${selected.status.toLowerCase()}`">{{ selected.status.toLowerCase() }}</span>
-          <span class="spacer"></span>
-          <button type="button" class="btn ghost" aria-label="Close report" @click="selectedId = null">Close <kbd>Esc</kbd></button>
-        </h2>
+        </p>
         <dl class="facts">
           <div><dt>Reason</dt><dd>{{ REASON_LABELS[selected.type] }}</dd></div>
           <div><dt>Reported by</dt><dd>{{ selected.reporterName }}</dd></div>
@@ -192,18 +182,20 @@ onBeforeUnmount(() => {
         <p class="eyebrow">Reporter's note</p>
         <blockquote v-if="selected.description">{{ selected.description }}</blockquote>
         <blockquote v-else class="none">No description given.</blockquote>
-        <div class="actions">
+        <p v-if="selected.status === 'PENDING'" class="hint">Warn or ban stays in Users and Communities: open the target, then act there.</p>
+      </div>
+      <template #footer>
+        <template v-if="selected">
           <RouterLink v-if="targetLink(selected)" class="btn" :to="targetLink(selected)">Open {{ TARGET_NAMES[selected.targetType].toLowerCase() }} ↗</RouterLink>
           <span v-else class="chip">Target no longer exists</span>
+          <span class="spacer"></span>
           <template v-if="selected.status === 'PENDING'">
-            <span class="spacer"></span>
             <button type="button" class="btn" :disabled="isChanging" @click="close(selected, 'DISMISSED')">Dismiss</button>
             <button type="button" class="btn p" :disabled="isChanging" @click="close(selected, 'RESOLVED')">Mark resolved</button>
           </template>
-        </div>
-        <p v-if="selected.status === 'PENDING'" class="hint">Warn or ban stays in Users and Communities: open the target, then act there.</p>
+        </template>
       </template>
-    </AdminInboxSplit>
+    </BaseModal>
 
     <Transition name="toast">
       <div v-if="toast" class="toast" role="status">{{ toast }}</div>
@@ -252,10 +244,6 @@ onBeforeUnmount(() => {
   color: var(--bad);
 }
 
-.split--wide .row {
-  padding: var(--s-4) var(--s-5);
-}
-
 .row__note {
   color: var(--tx2);
 }
@@ -264,7 +252,7 @@ onBeforeUnmount(() => {
   display: grid;
   gap: 2px;
   width: 100%;
-  padding: var(--s-3) var(--s-4);
+  padding: var(--s-4) var(--s-5);
   text-align: left;
   background: none;
   border: 0;
@@ -274,11 +262,6 @@ onBeforeUnmount(() => {
 
 .row:hover {
   background: var(--s2);
-}
-
-.row[aria-selected='true'] {
-  background: var(--ac-soft);
-  box-shadow: inset 2px 0 var(--ac);
 }
 
 .row__title {
@@ -342,13 +325,15 @@ onBeforeUnmount(() => {
   color: var(--tx2);
 }
 
-h2 {
+.detail {
+  display: grid;
+  gap: var(--s-4);
+}
+
+.chips {
   display: flex;
-  flex-wrap: wrap;
-  gap: var(--s-3);
-  align-items: center;
-  font: 600 var(--t-lg) var(--f-head);
-  overflow-wrap: anywhere;
+  gap: var(--s-2);
+  margin: 0;
 }
 
 .facts,
@@ -390,13 +375,6 @@ blockquote.none {
   border-left-color: var(--line2);
 }
 
-.actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--s-2);
-  align-items: center;
-}
-
 .spacer {
   flex: 1;
 }
@@ -404,21 +382,6 @@ blockquote.none {
 .hint {
   font: 400 var(--t-xs) var(--f-mono);
   color: var(--tx2);
-}
-
-kbd {
-  padding: 1px 6px;
-  font: 400 11px var(--f-mono);
-  border: 1px solid var(--line2);
-  border-radius: 5px;
-}
-
-.btn.ghost {
-  height: 28px;
-  padding: 0 var(--s-3);
-  font-size: var(--t-xs);
-  color: var(--tx2);
-  background: none;
 }
 
 .toast {

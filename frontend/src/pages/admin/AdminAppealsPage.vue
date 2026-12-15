@@ -1,5 +1,7 @@
 <script setup>
+import SkeletonCard from '../../components/common/SkeletonCard.vue'
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import BaseModal from '../../components/common/BaseModal.vue'
 import { describeApiError } from '../../config/apiClient'
 import { adminAppealApi } from '../../features/admin/adminAppealApi'
 import { adminCommunitiesApi, adminUsersApi, VIOLATION_TYPES } from '../../features/admin/adminModerationApi'
@@ -79,15 +81,8 @@ async function loadHistory(appeal) {
   }
 }
 
-function toggleSelected(appeal) {
-  selectedId.value = appeal.id === selectedId.value ? null : appeal.id
-}
-
-// Esc đóng chi tiết, trừ khi đang gõ trong ô nhập hoặc có hộp thoại mở.
-function closeOnEscape(event) {
-  if (event.key !== 'Escape' || selectedId.value === null) return
-  if (/input|textarea|select/i.test(event.target.tagName) || document.querySelector('dialog[open]')) return
-  selectedId.value = null
+function openAppeal(appeal) {
+  selectedId.value = appeal.id
 }
 
 function goToPage(next) {
@@ -103,6 +98,7 @@ async function decide(appeal, newStatus) {
   try {
     await adminAppealApi.changeStatus(appeal.id, newStatus)
     showToast(newStatus === 'APPROVED' ? 'Appeal approved.' : 'Appeal rejected.')
+    selectedId.value = null
     await load()
     window.dispatchEvent(new CustomEvent('admin-appeals-changed'))
   } catch (error) {
@@ -148,12 +144,8 @@ watch(status, () => {
 })
 watch(page, load)
 watch(selectedId, () => loadHistory(selected.value))
-onMounted(() => {
-  load()
-  window.addEventListener('keydown', closeOnEscape)
-})
+onMounted(load)
 onBeforeUnmount(() => {
-  window.removeEventListener('keydown', closeOnEscape)
   if (toastTimer) window.clearTimeout(toastTimer)
 })
 </script>
@@ -170,20 +162,20 @@ onBeforeUnmount(() => {
 
     <p v-if="errorMessage" class="error" role="alert">{{ errorMessage }}</p>
 
-    <AdminInboxSplit :detail-open="selected !== null" :busy="isLoading">
+    <AdminInboxSplit :busy="isLoading">
       <template #empty>
         <p v-if="!isLoading && result.items.length === 0" class="empty">No appeals in this view.</p>
       </template>
 
       <template #rows>
-        <button v-for="appeal in result.items" :key="appeal.id" type="button" class="row" :aria-selected="appeal.id === selectedId" @click="toggleSelected(appeal)">
+        <button v-for="appeal in result.items" :key="appeal.id" type="button" class="row" @click="openAppeal(appeal)">
           <span class="row__title">
             <span class="row__label">{{ subjectLabel(appeal) }}</span>
             <span v-if="appeal.banned" class="chip chip--banned">banned</span>
             <span class="chip" :class="`chip--${appeal.status.toLowerCase()}`">{{ appeal.status.toLowerCase() }}</span>
           </span>
           <small>{{ WARN_TYPE_LABELS[appeal.warnType] }} · appealed {{ formatDate(appeal.createdAt) }}</small>
-          <small v-if="!selected" class="row__note">{{ appeal.content }}</small>
+          <small class="row__note">{{ appeal.content }}</small>
         </button>
       </template>
 
@@ -194,15 +186,14 @@ onBeforeUnmount(() => {
           <button class="btn" type="button" :disabled="page + 1 >= pageCount || isLoading" @click="goToPage(page + 1)">Next</button>
         </nav>
       </template>
+    </AdminInboxSplit>
 
-      <template #detail>
-        <h2>
-          {{ subjectLabel(selected) }}
+    <BaseModal :open="selected !== null" :title="selected ? subjectLabel(selected) : 'Appeal'" size="lg" @close="selectedId = null">
+      <div v-if="selected" class="detail" data-test="appeal-detail">
+        <p class="chips">
           <span v-if="selected.banned" class="chip chip--banned">banned</span>
           <span class="chip" :class="`chip--${selected.status.toLowerCase()}`">{{ selected.status.toLowerCase() }}</span>
-          <span class="spacer"></span>
-          <button type="button" class="btn ghost" aria-label="Close appeal" @click="selectedId = null">Close <kbd>Esc</kbd></button>
-        </h2>
+        </p>
         <dl class="facts">
           <div><dt>Type</dt><dd>{{ WARN_TYPE_LABELS[selected.warnType] }}</dd></div>
           <div><dt>Issued</dt><dd>{{ formatDate(selected.warnedAt) }}</dd></div>
@@ -213,7 +204,7 @@ onBeforeUnmount(() => {
         <p class="eyebrow">{{ selected.appellantName }}'s appeal</p>
         <blockquote>{{ selected.content }}</blockquote>
         <p class="eyebrow">Warning history</p>
-        <p v-if="isHistoryLoading" class="hint">Loading…</p>
+        <SkeletonCard v-if="isHistoryLoading" height="40px" plain label="Loading warning history" />
         <p v-else-if="history.length === 0" class="hint">No warnings on record.</p>
         <ul v-else class="history">
           <li v-for="warn in history" :key="warn.id" :class="{ 'is-current': warn.id === selected.warnId }">
@@ -222,17 +213,19 @@ onBeforeUnmount(() => {
             <small>{{ formatDate(warn.startDate) }} · {{ warn.reason }}</small>
           </li>
         </ul>
-        <div class="actions">
+        <p v-if="selected.status === 'PENDING'" class="hint">{{ approveHint(selected) }} A rejection is final.</p>
+      </div>
+      <template #footer>
+        <template v-if="selected">
           <RouterLink class="btn" :to="subjectLink(selected)">Open {{ selected.communityName ? 'community' : 'user' }} ↗</RouterLink>
+          <span class="spacer"></span>
           <template v-if="selected.status === 'PENDING'">
-            <span class="spacer"></span>
             <button type="button" class="btn" :disabled="isChanging" @click="decide(selected, 'REJECTED')">Reject</button>
             <button type="button" class="btn p" :disabled="isChanging" @click="decide(selected, 'APPROVED')">Approve</button>
           </template>
-        </div>
-        <p v-if="selected.status === 'PENDING'" class="hint">{{ approveHint(selected) }} A rejection is final.</p>
+        </template>
       </template>
-    </AdminInboxSplit>
+    </BaseModal>
 
     <Transition name="toast">
       <div v-if="toast" class="toast" role="status">{{ toast }}</div>
@@ -284,7 +277,7 @@ onBeforeUnmount(() => {
   display: grid;
   gap: 2px;
   width: 100%;
-  padding: var(--s-3) var(--s-4);
+  padding: var(--s-4) var(--s-5);
   text-align: left;
   background: none;
   border: 0;
@@ -294,15 +287,6 @@ onBeforeUnmount(() => {
 
 .row:hover {
   background: var(--s2);
-}
-
-.row[aria-selected='true'] {
-  background: var(--ac-soft);
-  box-shadow: inset 2px 0 var(--ac);
-}
-
-.split--wide .row {
-  padding: var(--s-4) var(--s-5);
 }
 
 .row__title {
@@ -376,13 +360,15 @@ onBeforeUnmount(() => {
   border-top: 1px solid var(--line);
 }
 
-h2 {
+.detail {
+  display: grid;
+  gap: var(--s-4);
+}
+
+.chips {
   display: flex;
-  flex-wrap: wrap;
-  gap: var(--s-3);
-  align-items: center;
-  font: 600 var(--t-lg) var(--f-head);
-  overflow-wrap: anywhere;
+  gap: var(--s-2);
+  margin: 0;
 }
 
 .facts,
@@ -423,13 +409,6 @@ blockquote.reason {
   border-left-color: var(--bad);
 }
 
-.actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--s-2);
-  align-items: center;
-}
-
 .spacer {
   flex: 1;
 }
@@ -468,21 +447,6 @@ blockquote.reason {
   flex-basis: 100%;
   color: var(--tx2);
   overflow-wrap: anywhere;
-}
-
-kbd {
-  padding: 1px 6px;
-  font: 400 11px var(--f-mono);
-  border: 1px solid var(--line2);
-  border-radius: 5px;
-}
-
-.btn.ghost {
-  height: 28px;
-  padding: 0 var(--s-3);
-  font-size: var(--t-xs);
-  color: var(--tx2);
-  background: none;
 }
 
 .toast {

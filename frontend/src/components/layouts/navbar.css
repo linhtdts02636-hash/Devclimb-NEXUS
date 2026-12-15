@@ -21,12 +21,14 @@
 
 .links {
   display: flex;
+  flex-shrink: 0;
   gap: var(--s-5);
   margin: 0 0 0 auto;
   padding: 0;
   list-style: none;
   font-size: var(--t-sm);
   color: var(--tx2);
+  white-space: nowrap;
 }
 
 .links a:hover,
@@ -36,8 +38,9 @@
 
 .actions {
   display: flex;
+  flex-shrink: 0;
   align-items: center;
-  gap: var(--s-2);
+  gap: var(--s-1);
 }
 
 .warnings-link {
@@ -50,22 +53,6 @@
   font: 400 var(--t-xs) var(--f-mono);
   background: color-mix(in srgb, var(--warn) 14%, transparent);
   border-radius: 999px;
-}
-
-.member-name {
-  max-width: 160px;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  font: 400 var(--t-sm) var(--f-head);
-  color: var(--tx2);
-}
-
-/* Màn hình vừa: bỏ tên người dùng (vẫn còn avatar) để ô tìm kiếm không bị bóp nhỏ. */
-@media (max-width: 1320px) {
-  .member-name {
-    display: none;
-  }
 }
 
 @media (max-width: 1000px) {

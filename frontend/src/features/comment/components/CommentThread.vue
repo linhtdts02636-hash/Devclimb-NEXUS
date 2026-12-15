@@ -3,6 +3,7 @@ import { computed, ref, watch } from "vue"
 import Avatar from "../../../components/common/Avatar.vue"
 import { formatFullDate, formatRelativeTime } from "../../../composables/useRelativeTime"
 import CommentComposer from "./CommentComposer.vue"
+import { commentToDisplayHtml, commentToPlainText } from "../commentContent"
 import CommentReaction from "./CommentReaction.vue"
 
 defineOptions({ name: "CommentThread" })
@@ -198,7 +199,7 @@ function handleChildDelete(replyItem) {
           @submit="saveEdit"
           @cancel="cancelEdit"
         />
-        <p v-else class="comment-thread__content">{{ comment.content }}</p>
+        <div v-else class="comment-thread__content rich-content" v-html="commentToDisplayHtml(comment.content)"></div>
 
         <div class="comment-thread__actions">
           <!-- Reaction cho comment gốc. -->
@@ -214,7 +215,7 @@ function handleChildDelete(replyItem) {
           <!-- Chủ comment không tự báo cáo mình; người khác báo cáo cho quản trị viên nền tảng. -->
           <template v-else>
             <button v-if="canRemoveOthers" type="button" class="comment-thread__action comment-thread__action--danger" @click="handleDelete">Delete</button>
-            <button v-if="canReport" type="button" class="comment-thread__action comment-thread__action--danger" @click="emit('report', { commentId: comment.id, content: comment.content })">Report</button>
+            <button v-if="canReport" type="button" class="comment-thread__action comment-thread__action--danger" @click="emit('report', { commentId: comment.id, content: commentToPlainText(comment.content) })">Report</button>
           </template>
         </div>
 
@@ -272,7 +273,7 @@ function handleChildDelete(replyItem) {
               @cancel="cancelChildEdit(reply)"
             />
             <!-- Nội dung reply cấp 2; trước đây thiếu nên reply chỉ hiện tên và thời gian. -->
-            <p v-else class="comment-thread__content">{{ reply.content }}</p>
+            <div v-else class="comment-thread__content rich-content" v-html="commentToDisplayHtml(reply.content)"></div>
 
             <div class="comment-thread__actions">
               <CommentReaction
@@ -286,7 +287,7 @@ function handleChildDelete(replyItem) {
               </template>
               <template v-else>
                 <button v-if="canRemoveOthers" type="button" class="comment-thread__action comment-thread__action--danger" @click="handleChildDelete(reply)">Delete</button>
-                <button v-if="canReport" type="button" class="comment-thread__action comment-thread__action--danger" @click="emit('report', { commentId: reply.id, content: reply.content })">Report</button>
+                <button v-if="canReport" type="button" class="comment-thread__action comment-thread__action--danger" @click="emit('report', { commentId: reply.id, content: commentToPlainText(reply.content) })">Report</button>
               </template>
             </div>
 
@@ -364,7 +365,6 @@ function handleChildDelete(replyItem) {
   color: var(--tx);
   font-size: var(--t-sm);
   line-height: 1.65;
-  white-space: pre-wrap;
   overflow-wrap: anywhere;
   word-break: break-word;
 }

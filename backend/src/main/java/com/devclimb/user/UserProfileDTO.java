@@ -11,7 +11,8 @@ public record UserProfileDTO(
 		Instant joinedAt,
 		int followingCount,
 		int followersCount,
-		boolean following) {
+		boolean following,
+		boolean admin) {
 
 	public static UserProfileDTO from(User user, int followingCount, int followersCount) {
 		return from(user, followingCount, followersCount, false);
@@ -19,6 +20,6 @@ public record UserProfileDTO(
 
 	public static UserProfileDTO from(User user, int followingCount, int followersCount, boolean following) {
 		return new UserProfileDTO(user.getId(), user.getName(), user.getBio(), user.getImageUrl(),
-				user.getBannerUrl(), user.getCreatedAt(), followingCount, followersCount, following);
+				user.getBannerUrl(), user.getCreatedAt(), followingCount, followersCount, following, user.isAdmin());
 	}
 }

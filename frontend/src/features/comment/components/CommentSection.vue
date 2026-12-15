@@ -1,6 +1,8 @@
 ﻿<script setup>
-import { computed } from "vue"
+import SkeletonCard from '../../../components/common/SkeletonCard.vue'
+import { computed, provide } from "vue"
 import CommentComposer from "./CommentComposer.vue"
+import { COMMENT_MENTION_KEY } from "../commentMentionKey"
 import CommentThread from "./CommentThread.vue"
 
 const props = defineProps({
@@ -18,9 +20,16 @@ const props = defineProps({
   submitting: { type: Boolean, default: false },
   // Draft của ô tạo comment cấp 1 (page điều khiển để clear sau khi tạo thành công).
   draft: { type: String, default: "" },
+  // Thành viên cộng đồng để gõ @ gợi ý trong ô soạn comment.
+  mentionMembers: { type: Array, default: () => [] },
 })
 
 const emit = defineEmits(["update:draft", "create", "reply", "edit", "delete", "react", "report", "load-more", "load-more-replies"])
+
+provide(COMMENT_MENTION_KEY, {
+  members: computed(() => props.mentionMembers),
+  currentUserId: computed(() => props.currentUserId),
+})
 
 const hasMore = computed(() => props.nextCursor != null)
 </script>
@@ -48,7 +57,7 @@ const hasMore = computed(() => props.nextCursor != null)
     </div>
 
     <p v-if="error" class="comment-section__error">{{ error }}</p>
-    <p v-if="loading" class="comment-section__hint">Loading comments...</p>
+    <SkeletonCard v-if="loading" height="72px" plain label="Loading comments" />
 
     <div class="comment-section__list">
       <p v-if="!loading && !comments.length" class="comment-section__empty">No comments yet. Start the discussion.</p>
