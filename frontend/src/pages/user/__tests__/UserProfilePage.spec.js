@@ -39,6 +39,7 @@ vi.mock('../../../features/notification/notificationApi', () => ({
 }))
 
 import UserProfilePage from '../UserProfilePage.vue'
+import ExpandableText from '../../../components/common/ExpandableText.vue'
 import { useAuthStore } from '../../../stores/authStore'
 
 // Kiểm thử trang hồ sơ người dùng UserProfilePage: tải profile, overview, follow và chuyển tab.
@@ -110,6 +111,10 @@ describe('UserProfilePage', () => {
 
     expect(wrapper.text()).toContain('TargetDev')
     expect(wrapper.text()).toContain('75.0%')
+    const bioExpandable = wrapper.findComponent(ExpandableText)
+    expect(bioExpandable.exists()).toBe(true)
+    expect(bioExpandable.props('text')).toBe('Loves DP')
+    expect(bioExpandable.text()).toContain('Loves DP')
 
     const followBtn = wrapper.findAll('button').find((b) => b.text().trim() === 'Follow')
     expect(followBtn).toBeTruthy()

@@ -1,10 +1,13 @@
 <script setup>
-import { computed, onMounted, ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import Avatar from '../../components/common/Avatar.vue'
 import BaseModal from '../../components/common/BaseModal.vue'
 import ImageCropDialog from '../../components/common/ImageCropDialog.vue'
+import RichTextEditor from '../../components/common/RichTextEditor.vue'
 import UserNavbar from '../../components/layouts/user/UserNavbar.vue'
+import '../../styles/richText.css'
+import { isRichHtml, sanitizeRichHtml } from '../../utils/sanitizeRichHtml'
 import { describeApiError } from '../../config/apiClient'
 import { uploadImage } from '../../config/uploadApi'
 import { describeAuthError } from '../../features/auth/authErrors'
@@ -82,7 +85,6 @@ const isDeleteDialogOpen = ref(false)
 const isDeactivating = ref(false)
 const deactivateError = ref('')
 
-const bioLength = computed(() => bio.value.length)
 const activeWarnCount = computed(() => warns.value.filter((item) => item.active).length)
 const isGoodStanding = computed(() => activeWarnCount.value === 0)
 const canChangePassword = computed(() => hasPasswordProvider())
@@ -192,7 +194,7 @@ async function removeBanner() {
       name: profile.value.name,
       bio: profile.value.bio,
       imageUrl: profile.value.imageUrl || null,
-      bannerUrl: null,
+      bannerUrl: '',
     })
     profile.value.bannerUrl = saved.bannerUrl ?? ''
     syncAuthProfile(saved)
@@ -231,12 +233,19 @@ async function handleSaveProfile() {
     profileError.value = 'Display name cannot be empty.'
     return
   }
+  const rawBio = (bio.value || '').trim()
+  const bioPlain = rawBio.replace(/<[^>]*>/g, ' ').replace(/&nbsp;/gi, ' ').trim()
+  const normalizedBio = bioPlain || /<img\b/i.test(rawBio) ? rawBio : ''
+  if (normalizedBio.length > MAX_BIO_LENGTH) {
+    profileError.value = `Bio cannot exceed ${MAX_BIO_LENGTH} characters.`
+    return
+  }
 
   isSavingProfile.value = true
   try {
     const saved = await updateMyProfile({
       name: trimmedName,
-      bio: bio.value.trim(),
+      bio: normalizedBio,
       imageUrl: profile.value.imageUrl || null,
       bannerUrl: profile.value.bannerUrl || null,
     })
@@ -378,7 +387,36 @@ function formatWarnPeriod(warn) {
   return `${formatDate(warn.issuedAt)} — ${formatDate(warn.expiresAt)}`
 }
 
-onMounted(loadSettingsData)
+const THEME_STORAGE_KEY = 'dc-theme'
+const currentTheme = ref(document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light')
+
+function setTheme(nextTheme) {
+  if (nextTheme !== 'light' && nextTheme !== 'dark') return
+  currentTheme.value = nextTheme
+  document.documentElement.dataset.theme = nextTheme
+  window.dispatchEvent(new CustomEvent('themechange', { detail: nextTheme }))
+  try {
+    localStorage.setItem(THEME_STORAGE_KEY, nextTheme)
+  } catch {
+    // Trình duyệt ẩn danh có thể chặn localStorage; giao diện vẫn được áp dụng trong phiên hiện tại.
+  }
+}
+
+function handleExternalThemeChange(event) {
+  const next = event?.detail || document.documentElement.dataset.theme
+  if (next === 'light' || next === 'dark') {
+    currentTheme.value = next
+  }
+}
+
+onMounted(() => {
+  window.addEventListener('themechange', handleExternalThemeChange)
+  loadSettingsData()
+})
+
+onBeforeUnmount(() => {
+  window.removeEventListener('themechange', handleExternalThemeChange)
+})
 </script>
 
 <template>
@@ -403,10 +441,6 @@ onMounted(loadSettingsData)
       <!-- 1. Hồ sơ công khai -->
       <section class="panel" aria-labelledby="profile-heading">
         <header class="panel-head">
-          <div>
-            <h2 id="profile-heading">Public Profile</h2>
-            <p>Customize your banner, avatar, display name, and bio.</p>
-          </div>
         </header>
 
         <div class="card divide">
@@ -490,7 +524,13 @@ onMounted(loadSettingsData)
               </div>
               <div>
                 <div class="label">BIO</div>
-                <p class="summary-bio" data-test="current-bio">{{ profile.bio || 'No bio set.' }}</p>
+                <div
+                  v-if="profile.bio && isRichHtml(profile.bio)"
+                  class="summary-bio rich-content"
+                  data-test="current-bio"
+                  v-html="sanitizeRichHtml(profile.bio)"
+                ></div>
+                <p v-else class="summary-bio" data-test="current-bio">{{ profile.bio || 'No bio set.' }}</p>
               </div>
             </div>
             <button
@@ -507,7 +547,79 @@ onMounted(loadSettingsData)
         </div>
       </section>
 
-      <!-- 2. Tài khoản & bảo mật -->
+      <!-- 2. Giao diện (Light / Dark) -->
+      <section class="panel" aria-labelledby="appearance-heading">
+        <header class="panel-head">
+          <div>
+            <h2 id="appearance-heading">Appearance</h2>
+            <p>Choose between light and dark mode.</p>
+          </div>
+        </header>
+
+        <div class="card theme-card-wrap">
+          <div class="theme-cards" role="group" aria-label="Theme mode">
+            <button
+              type="button"
+              class="theme-card"
+              :class="{ active: currentTheme === 'light' }"
+              :aria-pressed="currentTheme === 'light'"
+              data-test="theme-light-btn"
+              @click="setTheme('light')"
+            >
+              <div class="theme-preview theme-preview--light" aria-hidden="true">
+                <div class="tp-nav">
+                  <span class="tp-dot"></span>
+                  <span class="tp-bar tp-bar--short"></span>
+                  <span class="tp-pill"></span>
+                </div>
+                <div class="tp-surface">
+                  <div class="tp-bar tp-bar--title"></div>
+                  <div class="tp-bar"></div>
+                  <div class="tp-row">
+                    <span class="tp-chip"></span>
+                    <span class="tp-btn"></span>
+                  </div>
+                </div>
+              </div>
+              <div class="theme-card-foot">
+                <span class="theme-card-title">Light</span>
+                <span class="theme-card-state">{{ currentTheme === 'light' ? 'Active' : 'Select' }}</span>
+              </div>
+            </button>
+
+            <button
+              type="button"
+              class="theme-card"
+              :class="{ active: currentTheme === 'dark' }"
+              :aria-pressed="currentTheme === 'dark'"
+              data-test="theme-dark-btn"
+              @click="setTheme('dark')"
+            >
+              <div class="theme-preview theme-preview--dark" aria-hidden="true">
+                <div class="tp-nav">
+                  <span class="tp-dot"></span>
+                  <span class="tp-bar tp-bar--short"></span>
+                  <span class="tp-pill"></span>
+                </div>
+                <div class="tp-surface">
+                  <div class="tp-bar tp-bar--title"></div>
+                  <div class="tp-bar"></div>
+                  <div class="tp-row">
+                    <span class="tp-chip"></span>
+                    <span class="tp-btn"></span>
+                  </div>
+                </div>
+              </div>
+              <div class="theme-card-foot">
+                <span class="theme-card-title">Dark</span>
+                <span class="theme-card-state">{{ currentTheme === 'dark' ? 'Active' : 'Select' }}</span>
+              </div>
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- 3. Tài khoản & bảo mật -->
       <section class="panel" aria-labelledby="security-heading">
         <header class="panel-head">
           <div>
@@ -665,7 +777,7 @@ onMounted(loadSettingsData)
     <BaseModal
       :open="isProfileModalOpen"
       title="Edit Profile"
-      max-width="480px"
+      size="lg"
       @update:open="closeProfileModal"
     >
       <form class="form" data-test="profile-form" @submit.prevent="handleSaveProfile">
@@ -682,17 +794,15 @@ onMounted(loadSettingsData)
         </div>
 
         <div class="field">
-          <div class="label-row">
-            <label class="label" for="bio-input">BIO</label>
-            <span class="counter" data-test="bio-counter">{{ bioLength }} / {{ MAX_BIO_LENGTH }}</span>
-          </div>
-          <textarea
-            id="bio-input"
+          <label class="label">BIO</label>
+          <RichTextEditor
             v-model="bio"
-            :maxlength="MAX_BIO_LENGTH"
+            type="profile"
+            :show-title="false"
+            :enable-post-tags="false"
+            placeholder="Tell others a bit about yourself..."
             :disabled="isSavingProfile"
-            rows="3"
-          ></textarea>
+          />
         </div>
 
         <p v-if="profileError" class="msg error" role="alert">{{ profileError }}</p>
@@ -1005,7 +1115,8 @@ h1 {
 .field {
   display: grid;
   gap: var(--s-2);
-  max-width: 64ch;
+  width: 100%;
+  min-width: 0;
 }
 
 .label-row {
@@ -1036,7 +1147,7 @@ textarea {
   padding: var(--s-2) var(--s-3);
   font: 400 var(--t-sm) / 1.5 var(--f-head);
   color: var(--tx);
-  background: var(--bg);
+  background: var(--s1);
   border: 1px solid var(--line2);
   border-radius: var(--r-sm);
   transition: border-color 0.15s var(--ease), box-shadow 0.15s var(--ease);
@@ -1088,6 +1199,167 @@ textarea:focus {
 .mono-data.muted {
   color: var(--tx2);
   margin-top: var(--s-1);
+}
+
+.theme-card-wrap {
+  padding: var(--s-5);
+}
+
+.theme-cards {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--s-4);
+}
+
+.theme-card {
+  display: grid;
+  gap: var(--s-3);
+  padding: var(--s-3);
+  text-align: left;
+  background: var(--bg);
+  border: 1px solid var(--line2);
+  border-radius: var(--r);
+  transition: border-color 0.18s var(--ease), box-shadow 0.18s var(--ease);
+}
+
+.theme-card:hover {
+  border-color: var(--tx2);
+}
+
+.theme-card.active {
+  border-color: var(--ac);
+  box-shadow: 0 0 0 2px var(--ac-soft);
+}
+
+.theme-preview {
+  display: grid;
+  gap: 8px;
+  padding: 10px;
+  border-radius: var(--r-sm);
+  border: 1px solid;
+}
+
+.theme-preview--light {
+  --tp-bg: #f9f9f8;
+  --tp-s1: #ffffff;
+  --tp-s2: #f1f1ef;
+  --tp-line: rgba(20, 20, 20, 0.08);
+  --tp-tx: #1f1f1e;
+  --tp-tx2: #66665f;
+  --tp-ac: #2554e8;
+  --tp-ac-soft: rgba(37, 84, 232, 0.1);
+  background: var(--tp-bg);
+  border-color: var(--tp-line);
+}
+
+.theme-preview--dark {
+  --tp-bg: #0d0d0c;
+  --tp-s1: #151514;
+  --tp-s2: #1c1c1a;
+  --tp-line: rgba(255, 255, 255, 0.07);
+  --tp-tx: #ecebe6;
+  --tp-tx2: #9c9b93;
+  --tp-ac: #6f93ff;
+  --tp-ac-soft: rgba(111, 147, 255, 0.14);
+  background: var(--tp-bg);
+  border-color: var(--tp-line);
+}
+
+.tp-nav {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.tp-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--tp-ac);
+}
+
+.tp-pill {
+  margin-left: auto;
+  width: 24px;
+  height: 8px;
+  border-radius: 999px;
+  background: var(--tp-s2);
+}
+
+.tp-surface {
+  display: grid;
+  gap: 6px;
+  padding: 8px;
+  background: var(--tp-s1);
+  border: 1px solid var(--tp-line);
+  border-radius: 6px;
+}
+
+.tp-bar {
+  height: 6px;
+  width: 82%;
+  border-radius: 999px;
+  background: var(--tp-tx2);
+  opacity: 0.55;
+}
+
+.tp-bar--title {
+  width: 54%;
+  height: 8px;
+  background: var(--tp-tx);
+  opacity: 0.9;
+}
+
+.tp-bar--short {
+  width: 34%;
+}
+
+.tp-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 2px;
+}
+
+.tp-chip {
+  width: 34px;
+  height: 12px;
+  border-radius: 4px;
+  background: var(--tp-ac-soft);
+}
+
+.tp-btn {
+  width: 28px;
+  height: 12px;
+  border-radius: 4px;
+  background: var(--tp-ac);
+}
+
+.theme-card-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s-2);
+}
+
+.theme-card-title {
+  font: 600 var(--t-sm) / 1.2 var(--f-head);
+  color: var(--tx);
+}
+
+.theme-card-state {
+  font: 500 var(--t-xs) / 1 var(--f-mono);
+  color: var(--tx2);
+}
+
+.theme-card.active .theme-card-state {
+  color: var(--ac);
+}
+
+@media (max-width: 600px) {
+  .theme-cards {
+    grid-template-columns: 1fr;
+  }
 }
 
 .badge {

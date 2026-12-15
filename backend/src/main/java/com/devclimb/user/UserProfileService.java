@@ -404,10 +404,13 @@ public class UserProfileService {
 		return new int[] { currentStreak, longestStreak };
 	}
 
-	// Ảnh không đổi được giữ nguyên, kể cả URL bên ngoài (ví dụ ảnh Google cũ).
+	// null giữ nguyên ảnh hiện tại; chuỗi rỗng "" xóa ảnh; URL mới phải thuộc thư mục của user.
 	private String resolveImageUrl(String requestedUrl, String currentUrl, String folder) {
-		if (requestedUrl == null || requestedUrl.isBlank()) {
+		if (requestedUrl == null) {
 			return currentUrl;
+		}
+		if (requestedUrl.isBlank()) {
+			return null;
 		}
 		if (requestedUrl.equals(currentUrl)) {
 			return currentUrl;

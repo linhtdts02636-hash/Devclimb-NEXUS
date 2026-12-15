@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { flushPromises, mount } from '@vue/test-utils'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import RichTextEditor from '../../../components/common/RichTextEditor.vue'
 
 const routerMock = vi.hoisted(() => ({ push: vi.fn() }))
 const authStoreMock = vi.hoisted(() => ({
@@ -120,13 +121,18 @@ describe('UserSettingsPage', () => {
 
     await wrapper.find('[data-test="open-profile-modal-btn"]').trigger('click')
     await wrapper.find('#display-name').setValue('Linh Tran')
-    await wrapper.find('#bio-input').setValue('Updated bio')
+    const rte = wrapper.findComponent(RichTextEditor)
+    expect(rte.exists()).toBe(true)
+    expect(rte.props('type')).toBe('profile')
+    expect(rte.props('showTitle')).toBe(false)
+    rte.vm.$emit('update:modelValue', '<p>Updated bio</p>')
+    await wrapper.vm.$nextTick()
     await wrapper.find('[data-test="profile-form"]').trigger('submit')
     await flushPromises()
 
     expect(userApiMock.updateMyProfile).toHaveBeenCalledWith({
       name: 'Linh Tran',
-      bio: 'Updated bio',
+      bio: '<p>Updated bio</p>',
       imageUrl: null,
       bannerUrl: null,
     })
@@ -180,5 +186,51 @@ describe('UserSettingsPage', () => {
     expect(userApiMock.deactivateMyAccount).toHaveBeenCalled()
     expect(authStoreMock.logout).toHaveBeenCalled()
     expect(routerMock.push).toHaveBeenCalledWith('/login')
+  })
+
+  it('chuyển đổi giao diện sáng/tối và đồng bộ dataset.theme + localStorage', async () => {
+    document.documentElement.dataset.theme = 'light'
+    const wrapper = await mountPage()
+
+    expect(wrapper.find('[data-test="theme-light-btn"]').attributes('aria-pressed')).toBe('true')
+    await wrapper.find('[data-test="theme-dark-btn"]').trigger('click')
+    expect(document.documentElement.dataset.theme).toBe('dark')
+    expect(localStorage.getItem('dc-theme')).toBe('dark')
+    expect(wrapper.find('[data-test="theme-dark-btn"]').attributes('aria-pressed')).toBe('true')
+
+    await wrapper.find('[data-test="theme-light-btn"]').trigger('click')
+    expect(document.documentElement.dataset.theme).toBe('light')
+    expect(localStorage.getItem('dc-theme')).toBe('light')
+    wrapper.unmount()
+  })
+
+  it('xóa ảnh bìa gửi bannerUrl rỗng và cập nhật giao diện', async () => {
+    userApiMock.fetchUserProfile.mockResolvedValueOnce({
+      id: 7,
+      name: 'Duy Linh',
+      email: 'linh@example.com',
+      bio: 'Hello',
+      imageUrl: 'https://cdn.example.com/a.png',
+      bannerUrl: 'https://cdn.example.com/b.png',
+    })
+    userApiMock.updateMyProfile.mockResolvedValueOnce({
+      id: 7,
+      name: 'Duy Linh',
+      email: 'linh@example.com',
+      bio: 'Hello',
+      imageUrl: 'https://cdn.example.com/a.png',
+      bannerUrl: null,
+    })
+
+    const wrapper = await mountPage()
+    await wrapper.find('.banner-actions .btn.sm.ghost').trigger('click')
+    await flushPromises()
+
+    expect(userApiMock.updateMyProfile).toHaveBeenCalledWith(
+      expect.objectContaining({ bannerUrl: '' }),
+    )
+    expect(wrapper.find('.banner-actions .btn.sm.ghost').exists()).toBe(false)
+    expect(wrapper.text()).toContain('Banner removed.')
+    wrapper.unmount()
   })
 })
