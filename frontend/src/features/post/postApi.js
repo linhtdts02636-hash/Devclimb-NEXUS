@@ -42,6 +42,12 @@ export async function getPuzzlePosts(puzzleId, before = null) {
   return data
 }
 
+// Lấy một bài thảo luận của puzzle cho trang chi tiết (cần đã giải puzzle như danh sách thảo luận).
+export async function getPuzzlePost(puzzleId, postId) {
+  const { data } = await apiClient.get(`/puzzles/${puzzleId}/posts/${postId}`)
+  return data
+}
+
 export async function getPinnedPosts(communityId) {
   const { data } = await apiClient.get(`/communities/${communityId}/posts/pinned`)
   return data
@@ -75,5 +81,13 @@ export async function removePostReaction(postId) {
 // Một bài trong cộng đồng; dùng làm đích khi bấm vào thông báo.
 export async function getPost(postId) {
   const { data } = await apiClient.get(`/posts/${postId}`)
+  return data
+}
+
+// Tìm tối đa 10 thẻ bài viết (#tag) khớp từ khóa kèm số lượt sử dụng.
+export async function fetchPostTags(search = '') {
+  const { data } = await apiClient.get('/post-tags', {
+    params: search ? { search } : undefined,
+  })
   return data
 }

@@ -1,11 +1,13 @@
 package com.devclimb.post;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.stream.Collectors;
 
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -14,6 +16,7 @@ import com.devclimb.notification.Mentions;
 import com.devclimb.notification.NotificationEvent;
 import com.devclimb.notification.NotificationKind;
 import com.devclimb.notification.NotificationPublisher;
+import com.devclimb.posttag.PostTagService;
 import com.devclimb.upload.Attachment;
 import com.devclimb.upload.AttachmentDTO;
 import com.devclimb.upload.AttachmentRepository;
@@ -46,6 +49,7 @@ import com.devclimb.user.User;
 public class PostService {
 
 	private static final int MAXIMUM_TITLE_LENGTH = 255;
+	private static final int MAXIMUM_CONTENT_LENGTH = 2000;
 	private static final int PAGE_SIZE = 20;
 	private static final int MAXIMUM_ATTACHMENTS = 10;
 	private static final int MAXIMUM_ATTACHMENT_NAME_LENGTH = 255;
@@ -63,6 +67,7 @@ public class PostService {
 	private final PostAttachmentUploadService postAttachmentUploadService;
 	private final AttachmentCleanupService attachmentCleanupService;
 	private final NotificationPublisher notificationPublisher;
+	private final PostTagService postTagService;
 
 	public PostService(PostRepository postRepository, CommunityRepository communityRepository,
 			UserCommunityRepository userCommunityRepository, PuzzleRepository puzzleRepository,
@@ -71,6 +76,19 @@ public class PostService {
 			ReactionService reactionService, AttachmentRepository attachmentRepository,
 			PostAttachmentUploadService postAttachmentUploadService, AttachmentCleanupService attachmentCleanupService,
 			NotificationPublisher notificationPublisher) {
+		this(postRepository, communityRepository, userCommunityRepository, puzzleRepository, submissionRepository,
+				authenticationService, communityAccessService, roleService, reactionService, attachmentRepository,
+				postAttachmentUploadService, attachmentCleanupService, notificationPublisher, null);
+	}
+
+	@Autowired
+	public PostService(PostRepository postRepository, CommunityRepository communityRepository,
+			UserCommunityRepository userCommunityRepository, PuzzleRepository puzzleRepository,
+			SubmissionRepository submissionRepository, AuthenticationService authenticationService,
+			CommunityAccessService communityAccessService, RoleService roleService,
+			ReactionService reactionService, AttachmentRepository attachmentRepository,
+			PostAttachmentUploadService postAttachmentUploadService, AttachmentCleanupService attachmentCleanupService,
+			NotificationPublisher notificationPublisher, PostTagService postTagService) {
 		this.notificationPublisher = notificationPublisher;
 		this.postRepository = postRepository;
 		this.communityRepository = communityRepository;
@@ -84,6 +102,7 @@ public class PostService {
 		this.attachmentRepository = attachmentRepository;
 		this.attachmentCleanupService = attachmentCleanupService;
 		this.postAttachmentUploadService = postAttachmentUploadService;
+		this.postTagService = postTagService;
 	}
 
 	@Transactional
@@ -95,18 +114,21 @@ public class PostService {
 		String content = requireContent(request.content());
 		Mentions mentions = Mentions.parse(content);
 		requireMentionsAllowed(author, communityId, mentions);
-		// Kiểm tra mọi file đính kèm trước khi lưu bài, để bài không bị lưu dở nếu một file bị từ chối.
+		// Ki���m tra m��?i file �`A-nh kA"m tr����>c khi l��u bA�i, �`��� bA�i khA'ng b��< l��u d��Y n���u m��Tt file b��< t��� ch��`i.
 		List<AttachmentRequest> attachmentRequests = requireValidAttachments(author, communityId,
 				request.attachments());
 
 		Post saved = postRepository.save(new Post(author, community, title, content));
+		if (postTagService != null) {
+			postTagService.syncPostTags(saved, content);
+		}
 		attachmentRepository.saveAll(attachmentRequests.stream()
 				.map(attachment -> toAttachment(saved, attachment)).toList());
 		publishNewPostNotifications(author, communityId, saved, mentions);
 		return withAuthorRole(PostDTO.of(saved), author.getId());
 	}
 
-	// Nhắc từng người thì ai là thành viên cũng được; @everyone và vai trò cần quyền MENTION_EVERYONE.
+	// Nh��_c t���ng ng����?i thA� ai lA� thA�nh viA�n c�cng �`�����c; @everyone vA� vai trA� c��n quy��?n MENTION_EVERYONE.
 	private void requireMentionsAllowed(User author, Integer communityId, Mentions mentions) {
 		if (mentions.isEmpty()) {
 			return;
@@ -127,7 +149,7 @@ public class PostService {
 		}
 	}
 
-	// Sửa bài không gửi thông báo, nhưng không được dùng để thêm mention mà lúc đăng bị từ chối.
+	// S��-a bA�i khA'ng g��-i thA'ng bA�o, nh��ng khA'ng �`�����c dA1ng �`��� thA�m mention mA� lA�c �`��ng b��< t��� ch��`i.
 	private void validateMentionsOnEdit(User user, Post post, String content) {
 		Mentions mentions = Mentions.parse(content);
 		if (post.getCommunity() == null) {
@@ -141,7 +163,7 @@ public class PostService {
 
 	private void publishNewPostNotifications(User author, Integer communityId, Post post, Mentions mentions) {
 		if (mentions.everyone()) {
-			// @everyone đã đến mọi thành viên, kể cả người đăng ký, nên không gửi thêm thông báo bài mới.
+			// @everyone �`A� �`���n m��?i thA�nh viA�n, k��� c��� ng����?i �`��ng kA�, nA�n khA'ng g��-i thA�m thA'ng bA�o bA�i m��>i.
 			notificationPublisher.publish(NotificationEvent.mention(NotificationKind.MENTION_EVERYONE,
 					author.getId(), List.of(), true, List.of(), List.of(), communityId, post.getId()));
 			return;
@@ -154,7 +176,7 @@ public class PostService {
 			notificationPublisher.publish(NotificationEvent.mention(NotificationKind.MENTION_ROLE, author.getId(),
 					List.of(), false, mentions.roleIdList(), mentions.userIdList(), communityId, post.getId()));
 		}
-		// Người giữ vai trò được nhắc đã nhận MENTION_ROLE nên không nhận thêm NEW_POST.
+		// Ng����?i gi��_ vai trA� �`�����c nh��_c �`A� nh��-n MENTION_ROLE nA�n khA'ng nh��-n thA�m NEW_POST.
 		notificationPublisher.publish(NotificationEvent.toSubscribers(NotificationKind.NEW_POST, author.getId(),
 				mentions.userIdList(), communityId, post.getId(), null, null)
 				.withExcludedRoles(mentions.roleIdList()));
@@ -170,14 +192,18 @@ public class PostService {
 		String trimmedTitle = validateTitle(request.title());
 		validateMentionsOnEdit(user, post, trimmedContent);
 
-		// Không đánh dấu "đã chỉnh sửa" nếu nội dung gửi lên không thay đổi.
+		// KhA'ng �`A�nh d���u "�`A� ch��%nh s��-a" n���u n��Ti dung g��-i lA�n khA'ng thay �`��i.
 		if (Objects.equals(post.getTitle(), trimmedTitle)
 				&& Objects.equals(post.getContent(), trimmedContent)) {
 			return withAuthorRole(PostDTO.of(post), user.getId());
 		}
 
 		post.update(trimmedTitle, trimmedContent);
-		return withAuthorRole(PostDTO.of(postRepository.save(post)), user.getId());
+		Post saved = postRepository.save(post);
+		if (postTagService != null) {
+			postTagService.syncPostTags(saved, trimmedContent);
+		}
+		return withAuthorRole(PostDTO.of(saved), user.getId());
 	}
 
 	@Transactional
@@ -207,13 +233,13 @@ public class PostService {
 		attachmentCleanupService.removeFilesOfPost(postId);
 		postRepository.delete(post);
 		if (!isAuthor) {
-			// Chỉ báo khi người điều hành gỡ bài; postId để null vì bài đã bị xoá.
+			// Ch��% bA�o khi ng����?i �`i��?u hA�nh g��� bA�i; postId �`��� null vA� bA�i �`A� b��< xoA�.
 			notificationPublisher.publish(NotificationEvent.toUsers(NotificationKind.CONTENT_REMOVED, user.getId(),
 					List.of(post.getAuthor().getId()), post.getCommunity().getId(), null, null));
 		}
 	}
 
-	// Đích của đường dẫn trong thông báo. Chỉ bài trong cộng đồng; bài thảo luận puzzle không có trang riêng.
+	// �?A-ch c��a �`����?ng d���n trong thA'ng bA�o. Ch��% bA�i trong c��Tng �`��"ng; bA�i th���o lu��-n puzzle khA'ng cA3 trang riA�ng.
 	@Transactional(readOnly = true)
 	public PostDTO get(AuthenticatedFirebaseUser firebaseUser, Integer postId) {
 		Post post = findPost(postId);
@@ -230,7 +256,7 @@ public class PostService {
 		User user = requireReadable(firebaseUser, communityId);
 
 		int beforeId = before == null ? Integer.MAX_VALUE : before;
-		// Lấy dư một bài để biết còn trang sau hay không mà không cần đếm.
+		// L���y d�� m��Tt bA�i �`��� bi���t cA�n trang sau hay khA'ng mA� khA'ng c��n �`���m.
 		List<PostDTO> fetched = postRepository.findFeedPage(communityId, beforeId, PageRequest.of(0, PAGE_SIZE + 1));
 		boolean hasMore = fetched.size() > PAGE_SIZE;
 		List<PostDTO> page = hasMore ? fetched.subList(0, PAGE_SIZE) : fetched;
@@ -246,13 +272,32 @@ public class PostService {
 		requirePuzzleReadable(author, puzzle);
 		requirePuzzleDiscussionUnlocked(author, puzzleId);
 		String content = requireContent(request.content());
-		// Thảo luận trong puzzle không có mention.
+		// Th���o lu��-n trong puzzle khA'ng cA3 mention.
 		if (!Mentions.parse(content).isEmpty()) {
 			throw new ApiException(ErrorCode.MENTION_NOT_SUPPORTED);
 		}
 		Post post = new Post(author, puzzle, validateTitle(request.title()), content);
+		Post saved = postRepository.save(post);
+		if (postTagService != null) {
+			postTagService.syncPostTags(saved, content);
+		}
 		Integer communityId = puzzle.getCommunity() != null ? puzzle.getCommunity().getId() : null;
-		return withAuthorRoles(List.of(PostDTO.of(postRepository.save(post))), communityId, author.getId()).get(0);
+		return withAuthorRoles(List.of(PostDTO.of(saved)), communityId, author.getId()).get(0);
+	}
+
+	// Trang chi tiết một bài thảo luận puzzle (cùng điều kiện đọc như danh sách thảo luận).
+	@Transactional(readOnly = true)
+	public PostDTO getForPuzzle(AuthenticatedFirebaseUser firebaseUser, Integer puzzleId, Integer postId) {
+		User user = authenticationService.findCurrentUser(firebaseUser);
+		Puzzle puzzle = findPuzzle(puzzleId);
+		requirePuzzleReadable(user, puzzle);
+		requirePuzzleDiscussionUnlocked(user, puzzleId);
+		Post post = findPost(postId);
+		if (post.getPuzzle() == null || !post.getPuzzle().getId().equals(puzzleId)) {
+			throw new ApiException(ErrorCode.POST_NOT_FOUND);
+		}
+		Integer communityId = puzzle.getCommunity() != null ? puzzle.getCommunity().getId() : null;
+		return withAuthorRoles(List.of(PostDTO.of(post)), communityId, user.getId()).get(0);
 	}
 
 	@Transactional(readOnly = true)
@@ -263,7 +308,7 @@ public class PostService {
 		requirePuzzleDiscussionUnlocked(user, puzzleId);
 
 		int beforeId = before == null ? Integer.MAX_VALUE : before;
-		// Lấy dư một bài để xác định còn trang sau hay không cho cuộn vô hạn.
+		// L���y d�� m��Tt bA�i �`��� xA�c �`��<nh cA�n trang sau hay khA'ng cho cu��Tn vA' h���n.
 		List<PostDTO> fetched = postRepository.findPuzzleDiscussions(puzzleId, beforeId,
 				PageRequest.of(0, PAGE_SIZE + 1));
 		boolean hasMore = fetched.size() > PAGE_SIZE;
@@ -291,10 +336,16 @@ public class PostService {
 		if (page.isEmpty()) {
 			return new PostPageDTO(page, null);
 		}
-		Map<Integer, ReactionSummaryDTO> reactions = reactionService.summariesFor(
-				page.stream().map(PostDTO::id).toList(), viewerId);
+		List<Integer> postIds = page.stream().map(PostDTO::id).toList();
+		Map<Integer, ReactionSummaryDTO> reactions = reactionService.summariesFor(postIds, viewerId);
+		Map<Integer, List<String>> tagsByPost = postTagService != null
+				? postTagService.tagsByPostIds(postIds)
+				: Map.of();
+		Map<Integer, Long> commentCounts = commentCountsFor(postIds);
 		List<PostDTO> enriched = page.stream()
-				.map(post -> post.withReaction(reactions.get(post.id())))
+				.map(post -> post.withReaction(reactions.get(post.id()))
+						.withTags(tagsFor(tagsByPost, post.id()))
+						.withCommentCount(commentCounts.getOrDefault(post.id(), 0L)))
 				.toList();
 		return new PostPageDTO(enriched, nextCursor);
 	}
@@ -308,7 +359,7 @@ public class PostService {
 		return user;
 	}
 
-	// Gắn vai trò tác giả (nếu bài thuộc cộng đồng) và reaction cho cả trang chỉ bằng một lượt truy vấn mỗi loại.
+	// G��_n vai trA� tA�c gi��� (n���u bA�i thu��Tc c��Tng �`��"ng) vA� reaction cho c��� trang ch��% b���ng m��Tt l�����t truy v���n m��-i lo���i.
 	private List<PostDTO> withAuthorRoles(List<PostDTO> posts, Integer communityId, Integer viewerId) {
 		if (posts.isEmpty()) {
 			return posts;
@@ -320,11 +371,37 @@ public class PostService {
 		Map<Integer, ReactionSummaryDTO> reactions = reactionService.summariesFor(postIds, viewerId);
 		Map<Integer, List<Attachment>> attachmentsByPost = attachmentRepository.findByPostIdInOrderByIdAsc(postIds)
 				.stream().collect(Collectors.groupingBy(Attachment::getPostId));
+		Map<Integer, List<String>> tagsByPost = postTagService != null
+				? postTagService.tagsByPostIds(postIds)
+				: Map.of();
+		// Gắn commentCount bằng batch query riêng để không làm thay đổi query PostDTO hiện có.
+		Map<Integer, Long> commentCounts = commentCountsFor(postIds);
 		return posts.stream()
 				.map(post -> withAttachments(post, attachmentsByPost.getOrDefault(post.id(), List.of()))
 						.withAuthorRole(displayRoles.get(post.author().userId()))
-						.withReaction(reactions.get(post.id())))
+						.withReaction(reactions.get(post.id()))
+						.withTags(tagsFor(tagsByPost, post.id()))
+						.withCommentCount(commentCounts.getOrDefault(post.id(), 0L)))
 				.toList();
+	}
+
+	private List<String> tagsFor(Map<Integer, List<String>> tagsByPost, Integer postId) {
+		if (postId == null || tagsByPost.isEmpty()) {
+			return List.of();
+		}
+		return tagsByPost.getOrDefault(postId, List.of());
+	}
+
+	// Đếm comment/reply cho nhiều post gốc cùng lúc (batch) để tránh N+1.
+	private Map<Integer, Long> commentCountsFor(List<Integer> postIds) {
+		if (postIds == null || postIds.isEmpty()) {
+			return Map.of();
+		}
+		Map<Integer, Long> counts = new HashMap<>();
+		for (Object[] row : postRepository.countCommentsByRootPostIds(postIds)) {
+			counts.put(((Number) row[0]).intValue(), ((Number) row[1]).longValue());
+		}
+		return counts;
 	}
 
 	// Ảnh đi vào images (giữ dạng link), mọi loại còn lại đi vào files.
@@ -357,7 +434,7 @@ public class PostService {
 				throw new ApiException(ErrorCode.ATTACHMENT_INVALID);
 			}
 			postAttachmentUploadService.requireUploadedObject(attachment.url());
-			// Ảnh ai là thành viên cũng đăng được; file không phải ảnh cần quyền ATTACH_FILES.
+			// ���nh ai lA� thA�nh viA�n c�cng �`��ng �`�����c; file khA'ng ph���i ���nh c��n quy��?n ATTACH_FILES.
 			if (postAttachmentUploadService.typeOfUploadedUrl(attachment.url()) == AttachmentType.FILE) {
 				communityAccessService.requirePermission(author.getId(), communityId,
 						CommunityPermission.ATTACH_FILES);
@@ -392,9 +469,14 @@ public class PostService {
 		throw new ApiException(isBanned ? ErrorCode.USER_BANNED : ErrorCode.NOT_A_MEMBER);
 	}
 
+	// Chỉ trả bài gốc: comment/reply có API riêng nên sửa, ghim, xóa qua /api/posts/{id} phải báo không tìm thấy.
 	private Post findPost(Integer postId) {
-		return postRepository.findById(postId)
+		Post post = postRepository.findById(postId)
 				.orElseThrow(() -> new ApiException(ErrorCode.POST_NOT_FOUND));
+		if (post.getParent() != null) {
+			throw new ApiException(ErrorCode.POST_NOT_FOUND);
+		}
+		return post;
 	}
 
 	private void requireAuthor(Post post, User user) {
@@ -408,11 +490,14 @@ public class PostService {
 		if (trimmedContent.isEmpty()) {
 			throw new ApiException(ErrorCode.POST_CONTENT_EMPTY);
 		}
+		if (trimmedContent.length() > MAXIMUM_CONTENT_LENGTH) {
+			throw new ApiException(ErrorCode.POST_CONTENT_TOO_LONG);
+		}
 		return trimmedContent;
 	}
 
 	private String validateTitle(String title) {
-		// Tiêu đề là phần bổ sung, không bắt buộc; tiêu đề rỗng được lưu thành null.
+		// TiA�u �`��? lA� ph��n b�� sung, khA'ng b��_t bu��Tc; tiA�u �`��? r��-ng �`�����c l��u thA�nh null.
 		String trimmedTitle = title == null ? "" : title.strip();
 		if (trimmedTitle.length() > MAXIMUM_TITLE_LENGTH) {
 			throw new ApiException(ErrorCode.POST_TITLE_TOO_LONG);
@@ -442,7 +527,7 @@ public class PostService {
 		}
 	}
 
-	// Khoá thảo luận khi người dùng chưa có bài nộp ACCEPTED cho puzzle này; dùng chung truy vấn với tab Submissions.
+	// KhoA� th���o lu��-n khi ng����?i dA1ng ch��a cA3 bA�i n��Tp ACCEPTED cho puzzle nA�y; dA1ng chung truy v���n v��>i tab Submissions.
 	private void requirePuzzleDiscussionUnlocked(User user, Integer puzzleId) {
 		boolean solved = submissionRepository
 				.findCardsByUserAndPuzzle(user.getId(), puzzleId)

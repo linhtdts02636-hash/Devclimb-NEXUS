@@ -145,6 +145,11 @@ public class AdminModerationService {
 		if (target.isActive()) {
 			throw new ApiException(ErrorCode.TARGET_NOT_BANNED);
 		}
+		liftUserBan(target);
+	}
+
+	// Dùng chung với duyệt kháng cáo: mở khoá rồi vô hiệu mọi cảnh cáo để bộ đếm bắt đầu lại từ 0.
+	void liftUserBan(User target) {
 		target.unban();
 		userRepository.save(target);
 		systemWarnRepository.deactivateAllOfUser(target.getId());
@@ -193,6 +198,10 @@ public class AdminModerationService {
 		if (community.isActive()) {
 			throw new ApiException(ErrorCode.TARGET_NOT_BANNED);
 		}
+		liftCommunityBan(community);
+	}
+
+	void liftCommunityBan(Community community) {
 		community.unban();
 		communityRepository.save(community);
 		systemWarnRepository.deactivateAllOfCommunity(community.getId());

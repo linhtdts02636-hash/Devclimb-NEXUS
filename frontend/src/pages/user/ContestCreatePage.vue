@@ -3,6 +3,7 @@ import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
 import Avatar from '../../components/common/Avatar.vue'
 import PuzzleCatalog from '../../components/common/PuzzleCatalog.vue'
+import RichTextEditor from '../../components/common/RichTextEditor.vue'
 import SiteFooter from '../../components/layouts/SiteFooter.vue'
 import UserNavbar from '../../components/layouts/user/UserNavbar.vue'
 import { describeApiError } from '../../config/apiClient'
@@ -130,11 +131,12 @@ async function handleSubmit() {
 
   const title = form.title.trim()
   const content = form.description.trim()
+  const contentPlain = content.replace(/<[^>]*>/g, ' ').replace(/&nbsp;/gi, ' ').trim()
   if (!title) {
     submitError.value = 'Please enter a contest title.'
     return
   }
-  if (!content) {
+  if (!contentPlain && !/<img\b/i.test(content)) {
     submitError.value = 'Please enter a contest description.'
     return
   }
@@ -328,15 +330,13 @@ onMounted(() => {
 
           <ImageUploadField v-model="form.bannerUrl" label="Contest banner" purpose="CONTEST_BANNER" />
 
-          <textarea
+          <RichTextEditor
             v-model="form.description"
-            class="contest-description-input"
-            rows="2"
-            maxlength="2000"
+            type="puzzle"
+            :show-title="false"
             placeholder="Describe the contest rules, schedule, and scoring..."
-            aria-label="Contest description"
-          ></textarea>
-          <span class="field-limit">{{ form.description.length }} / 2000</span>
+            :disabled="submitting || deleting"
+          />
 
           <div v-if="isEditMode" class="achievement-setup">
             <div class="achievement-setup-head">

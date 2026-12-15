@@ -40,6 +40,9 @@ export function toHomePostCard(item) {
     content: item.body,
     createdAt: relativeLabelToDate(item.ago).toISOString(),
     author: { name: item.author },
+    // Phase 1/3: gi? t?n community ?? ?i?u h??ng post detail; gi? commentCount n?u backend/mock c? tr?.
+    communityName: item.communityName || item.comm || 'community',
+    commentCount: Number(item.commentCount ?? item.comments ?? 0),
     reaction: {
       upvotes: item.likes ?? 0,
       downvotes: 0,

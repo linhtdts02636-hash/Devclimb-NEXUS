@@ -1,18 +1,21 @@
 <script setup>
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
+import { useRouter } from 'vue-router'
 import Avatar from './Avatar.vue'
 import MentionText from '../../features/post/components/MentionText.vue'
 import PostFiles from '../../features/post/components/PostFiles.vue'
 import PostImages from '../../features/post/components/PostImages.vue'
 import Reaction from '../../features/post/components/Reaction.vue'
 import { formatFullDate, formatRelativeTime } from '../../composables/useRelativeTime'
+import { isRichHtml, sanitizeRichHtml } from '../../utils/sanitizeRichHtml'
+import '../../styles/richText.css'
 
 const props = defineProps({
   post: {
     type: Object,
     required: true,
   },
-  // Chỉ truyền khi đã đăng nhập; dùng để hiện nút Sửa/Xoá cho đúng tác giả.
+  // Chỉ truyền khi đã đăng nhập; dùng để hiện nút Sửa/Xóa cho đúng tác giả.
   currentUserId: {
     type: Number,
     default: null,
@@ -22,12 +25,17 @@ const props = defineProps({
     type: Boolean,
     default: false,
   },
+  // True khi trang cha có hộp thoại báo cáo: hiện mục Report cho bài của người khác.
+  canReport: {
+    type: Boolean,
+    default: false,
+  },
   // True khi người xem có quyền WARN_MEMBERS: được cảnh cáo tác giả của bài (trừ bài của chính mình).
   canWarn: {
     type: Boolean,
     default: false,
   },
-  // True khi người xem có quyền REMOVE_CONTENT trong cộng đồng: được xoá bài của người khác nhưng không được sửa.
+  // True khi người xem có quyền REMOVE_CONTENT trong cộng đồng: được xóa bài của người khác nhưng không được sửa.
   canRemoveOthers: {
     type: Boolean,
     default: false,
@@ -56,12 +64,30 @@ const props = defineProps({
     type: String,
     default: '',
   },
+  // Số comment hiển thị cạnh nút Comment.
+  commentCount: {
+    type: Number,
+    default: 0,
+  },
+  // Ẩn nút Comment khi đang ở chính trang chi tiết bài viết.
+  showCommentAction: {
+    type: Boolean,
+    default: true,
+  },
 })
 
-defineEmits(['edit', 'delete', 'pin', 'warn'])
+const emit = defineEmits(['edit', 'delete', 'pin', 'warn', 'report', 'comment'])
 
 const menuOpen = ref(false)
 const rootElement = ref(null)
+const router = useRouter()
+
+function handleRichContentClick(event) {
+  const link = event.target?.closest?.('a.mention[href^="/user/"]')
+  if (!link || !router?.push) return
+  event.preventDefault()
+  router.push(link.getAttribute('href'))
+}
 
 function closeMenuOnOutsideClick(event) {
   if (!rootElement.value?.contains(event.target)) menuOpen.value = false
@@ -95,8 +121,11 @@ const isAuthor = computed(
 )
 const canDelete = computed(() => isAuthor.value || props.canRemoveOthers)
 const canWarnAuthor = computed(() => props.canWarn && !isAuthor.value)
-const hasActions = computed(() => canDelete.value || props.canPin || canWarnAuthor.value)
+const canReportPost = computed(() => props.canReport && !isAuthor.value)
+const hasActions = computed(() => canDelete.value || props.canPin || canWarnAuthor.value || canReportPost.value)
 const authorRole = computed(() => props.post.author?.role ?? null)
+const isRichContent = computed(() => isRichHtml(props.post.content))
+const sanitizedRichContent = computed(() => (isRichContent.value ? sanitizeRichHtml(props.post.content) : ''))
 </script>
 
 <template>
@@ -128,13 +157,17 @@ const authorRole = computed(() => props.post.author?.role ?? null)
           <button v-if="canPin" type="button" role="menuitem" @click="menuOpen = false; $emit('pin', post)">{{ post.isPinned ? 'Unpin' : 'Pin' }}</button>
           <button v-if="isAuthor" type="button" role="menuitem" @click="menuOpen = false; $emit('edit', post)">Edit</button>
           <button v-if="canWarnAuthor" type="button" role="menuitem" @click="menuOpen = false; $emit('warn', post)">Warn author</button>
+          <button v-if="canReportPost" type="button" role="menuitem" class="post__menu-danger" @click="menuOpen = false; $emit('report', post)"><svg class="menu-flag" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 21V4M5 4h11l-2 4 2 4H5" /></svg>Report post</button>
           <button v-if="canDelete" type="button" role="menuitem" class="post__menu-danger" @click="menuOpen = false; $emit('delete', post)">Delete</button>
         </div>
       </div>
     </header>
 
     <h2 v-if="post.title" class="post__title">{{ post.title }}</h2>
-    <p v-if="post.content || tags?.length" class="post__content">
+    <div v-if="isRichContent" class="post__content">
+      <div class="rich-content" v-html="sanitizedRichContent" @click="handleRichContentClick"></div>
+    </div>
+    <p v-else-if="post.content || tags?.length" class="post__content">
       <MentionText v-if="post.content" :content="post.content" />
       <span v-if="tags?.length" class="post__tags">
         <span v-for="tag in tags" :key="tag" class="post__tag">#{{ tag }}</span>
@@ -144,11 +177,28 @@ const authorRole = computed(() => props.post.author?.role ?? null)
     <PostImages v-if="images?.length" :images="images" />
     <PostFiles :files="files" />
 
-    <!-- Reaction tự quản lý state hiển thị; PostCard không mutate post.reaction. -->
-    <Reaction
-      :post-id="post.id"
-      :reaction="post.reaction"
-    />
+    <!-- Footer action: Reaction và nút Comment nằm cạnh nhau. -->
+    <div class="post__footer-actions">
+      <!-- Reaction tự quản lý state hiển thị; PostCard không mutate post.reaction. -->
+      <Reaction
+        :post-id="post.id"
+        :reaction="post.reaction"
+      />
+
+      <button
+        v-if="showCommentAction"
+        class="post__comment-btn"
+        type="button"
+        aria-label="Open post comments"
+        @click="emit('comment', post)"
+      >
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
+        </svg>
+        <span>{{ commentCount }}</span>
+        <span class="post__comment-label">Comments</span>
+      </button>
+    </div>
   </article>
 </template>
 
@@ -281,7 +331,14 @@ const authorRole = computed(() => props.post.author?.role ?? null)
 }
 
 .post__menu .post__menu-danger {
+  gap: var(--s-2);
   color: var(--bad);
+}
+
+.post__menu .menu-flag {
+  flex: none;
+  width: 16px;
+  height: 16px;
 }
 
 .post__title {
@@ -306,6 +363,51 @@ const authorRole = computed(() => props.post.author?.role ?? null)
   margin-right: 6px;
   font: 400 var(--t-xs) var(--f-mono);
   color: var(--ac);
+}
+
+.post__footer-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--s-2);
+  margin-top: var(--s-3);
+}
+
+.post__footer-actions :deep(.reaction) {
+  margin-top: 0;
+}
+
+.post__comment-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 34px;
+  padding: 5px 10px;
+  color: var(--tx2);
+  font-size: var(--t-sm);
+  font-weight: 500;
+  background: var(--s2);
+  border: 1px solid var(--line2);
+  border-radius: 999px;
+}
+
+.post__comment-btn:hover {
+  color: var(--tx);
+  background: var(--s3);
+}
+
+.post__comment-btn svg {
+  width: 15px;
+  height: 15px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.post__comment-label {
+  color: inherit;
 }
 
 @media (max-width: 480px) {

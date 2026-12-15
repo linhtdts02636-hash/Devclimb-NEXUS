@@ -1,9 +1,13 @@
 <script setup>
+import { computed, onBeforeUnmount, onMounted } from 'vue'
+import { useSidebarCounts } from '../sidebarCounts'
+
 // Sidebar admin thật: mọi mục đều là RouterLink, active theo đúng route hiện tại.
 const props = defineProps({
   counts: { type: Object, default: () => ({}) },
 })
 
+// Posts, Puzzles và Submissions chưa có trang quản lý thật nên chưa đưa vào sidebar (route vẫn giữ sẵn).
 const ITEMS = [
   {
     key: 'overview',
@@ -26,32 +30,52 @@ const ITEMS = [
     icon: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18M3 12h18M12 3c3 3.2 3 14.8 0 18M12 3c-3 3.2-3 14.8 0 18',
   },
   {
-    key: 'posts',
-    label: 'Posts',
-    to: '/admin/posts',
-    countKey: 'posts',
-    icon: 'M6 3h8l4 4v14H6zM14 3v5h5M9 12h6M9 16h6',
+    key: 'reports',
+    label: 'Reports',
+    to: '/admin/reports',
+    // Số báo cáo đang chờ tự tải ở đây (không đi qua counts) để mọi trang admin đều thấy.
+    pendingKey: 'reports',
+    icon: 'M5 21V4M5 4h11l-2 4 2 4H5',
   },
   {
-    key: 'puzzles',
-    label: 'Puzzles',
-    to: '/admin/puzzles',
-    countKey: 'puzzles',
-    icon: 'M10 4a2 2 0 1 1 4 0v1h3a1 1 0 0 1 1 1v3h1a2 2 0 1 1 0 4h-1v3a1 1 0 0 1-1 1h-3v1a2 2 0 1 1-4 0v-1H7a1 1 0 0 1-1-1v-3H5a2 2 0 1 1 0-4h1V6a1 1 0 0 1 1-1h3z',
-  },
-  {
-    key: 'submissions',
-    label: 'Submissions',
-    to: '/admin/submissions',
-    countKey: 'submissions',
-    icon: 'M4 5h16v14H4zM8 9l3 3-3 3M13 15h4',
+    key: 'appeals',
+    label: 'Appeals',
+    to: '/admin/appeals',
+    pendingKey: 'appeals',
+    icon: 'M12 3v18M5 7h14M5 7l-3 7a3 3 0 0 0 6 0zM19 7l-3 7a3 3 0 0 0 6 0z',
   },
 ]
 
-// Format số theo en-US để khớp phần còn lại của dashboard.
-function formatCount(value) {
+const { pendingReports, refreshPendingReports, pendingAppeals, refreshPendingAppeals } = useSidebarCounts()
+const pendingCounts = computed(() => ({ reports: pendingReports.value, appeals: pendingAppeals.value }))
+
+onMounted(() => {
+  refreshPendingReports()
+  refreshPendingAppeals()
+  window.addEventListener('admin-reports-changed', refreshPendingReports)
+  window.addEventListener('admin-appeals-changed', refreshPendingAppeals)
+})
+onBeforeUnmount(() => {
+  window.removeEventListener('admin-reports-changed', refreshPendingReports)
+  window.removeEventListener('admin-appeals-changed', refreshPendingAppeals)
+})
+
+// Từ ngưỡng này trở lên rút gọn (12K, 1.2M) để số không làm tràn rail 200px; số đầy đủ nằm ở title.
+const COMPACT_THRESHOLD = 10000
+
+function toCount(value) {
   const count = Number(value)
-  return (Number.isFinite(count) ? count : 0).toLocaleString('en-US')
+  return Number.isFinite(count) ? count : 0
+}
+
+function formatCount(value) {
+  const count = toCount(value)
+  if (count < COMPACT_THRESHOLD) return count.toLocaleString('en-US')
+  return count.toLocaleString('en-US', { notation: 'compact', maximumFractionDigits: 1 })
+}
+
+function fullCount(value) {
+  return toCount(value).toLocaleString('en-US')
 }
 </script>
 
@@ -65,8 +89,11 @@ function formatCount(value) {
             <path :d="item.icon" />
           </svg>
           <span class="rail-text">{{ item.label }}</span>
-          <span v-if="item.countKey" class="rail-count">
+          <span v-if="item.countKey" class="rail-count" :title="fullCount(props.counts[item.countKey])">
             {{ formatCount(props.counts[item.countKey]) }}
+          </span>
+          <span v-else-if="item.pendingKey && pendingCounts[item.pendingKey] > 0" class="rail-pending" :aria-label="`${pendingCounts[item.pendingKey]} pending`">
+            {{ formatCount(pendingCounts[item.pendingKey]) }}
           </span>
         </RouterLink>
       </li>
@@ -140,6 +167,16 @@ function formatCount(value) {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.rail-pending {
+  margin-left: auto;
+  padding: 0 var(--s-2);
+  font: 400 11px var(--f-mono);
+  font-variant-numeric: tabular-nums;
+  color: var(--warn);
+  background: color-mix(in srgb, var(--warn) 14%, transparent);
+  border-radius: 999px;
 }
 
 .rail-count {

@@ -115,6 +115,22 @@ class UserProfileServiceTest {
 	}
 
 	@Test
+	void updateMyProfile_clearsBannerWhenBlankStringSentAndPreservesOnNull() {
+		User current = user(8);
+		current.setBannerUrl("https://cdn.example.com/users/banners/8/old.png");
+		when(authenticationService.findCurrentUser(any())).thenReturn(current);
+		when(userRepository.saveAndFlush(current)).thenReturn(current);
+
+		UserProfileDTO kept = userProfileService.updateMyProfile(firebaseUser(),
+				new UpdateProfileRequest("Name", "bio", null, null));
+		assertThat(kept.bannerUrl()).isEqualTo("https://cdn.example.com/users/banners/8/old.png");
+
+		UserProfileDTO cleared = userProfileService.updateMyProfile(firebaseUser(),
+				new UpdateProfileRequest("Name", "bio", null, ""));
+		assertThat(cleared.bannerUrl()).isNull();
+	}
+
+	@Test
 	void getProfile_withViewerResolvesFollowingAndFallsBackOnAuthError() {
 		// Lỗi xác thực khi đọc người xem không được làm sập endpoint xem hồ sơ công khai.
 		User target = user(8);

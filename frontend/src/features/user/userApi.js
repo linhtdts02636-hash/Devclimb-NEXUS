@@ -42,6 +42,20 @@ export async function updateMyProfile(profile) {
   return response.data
 }
 
+export async function fetchMyWarnings() {
+  const response = await apiClient.get('/users/me/warnings')
+  return response.data
+}
+
+export async function updateMyEmail(email) {
+  const response = await apiClient.patch('/users/me/email', { email })
+  return response.data
+}
+
+export async function deactivateMyAccount() {
+  await apiClient.post('/users/me/deactivate')
+}
+
 export async function followUser(userId) {
   const response = await apiClient.post(`/users/${encodeURIComponent(userId)}/follow`)
   return response.data

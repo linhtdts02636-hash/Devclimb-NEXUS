@@ -58,6 +58,15 @@ public interface SystemWarnRepository extends JpaRepository<SystemWarn, Integer>
 			""")
 	List<AdminWarnDTO> findHistoryOfCommunity(@Param("communityId") Integer communityId, @Param("now") Instant now);
 
+	// Mọi cảnh cáo chưa bị vô hiệu của người nhận (cảnh cáo tài khoản lẫn cảnh cáo cộng đồng của mình), mới nhất trước.
+	// Không lọc theo endDate: người đang bị khoá vẫn phải kháng cáo được cảnh cáo đã hết hạn.
+	@Query("""
+			select w from SystemWarn w
+			where w.warneeId = :userId and w.active = true
+			order by w.startDate desc, w.id desc
+			""")
+	List<SystemWarn> findActiveOfWarnee(@Param("userId") Integer userId);
+
 	// Gỡ ban thì cảnh cáo cũ không còn được tính, để bộ đếm bắt đầu lại từ 0.
 	@Modifying
 	@Query("update SystemWarn w set w.active = false where w.warneeId = :userId and w.communityId is null and w.active = true")

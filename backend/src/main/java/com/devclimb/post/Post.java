@@ -70,7 +70,7 @@ public class Post {
 		this.content = content;
 	}
 
-	// Bài thảo luận gắn với puzzle không thuộc feed cộng đồng nên comm_id để null.
+	// BA�i th���o lu��-n g��_n v��>i puzzle khA'ng thu��Tc feed c��Tng �`��"ng nA�n comm_id �`��� null.
 	public Post(User author, Puzzle puzzle, String title, String content) {
 		this.author = author;
 		this.puzzle = puzzle;
@@ -78,8 +78,35 @@ public class Post {
 		this.content = content;
 	}
 
+	private Post(User author, Community community, Post parent, String content) {
+		this.author = author;
+		this.community = community;
+		this.parent = parent;
+		this.content = content;
+	}
+
+	// Tạo comment/reply cho bài post cộng đồng. Comment dùng cùng bảng post qua post_parentid.
+	// - community được gắn theo post gốc để giữ phạm vi cộng đồng rõ ràng.
+	// - parent là post gốc (comment cấp 1) hoặc comment cha (reply).
+	public static Post comment(User author, Community community, Post parent, String content) {
+		return new Post(author, community, parent, content);
+	}
+
+	// Comment/reply của bài thảo luận puzzle: kế thừa puzzle và cộng đồng của post gốc để mọi truy vấn theo phạm vi vẫn khớp.
+	public static Post puzzleComment(User author, Post root, Post parent, String content) {
+		Post comment = new Post(author, root.getCommunity(), parent, content);
+		comment.puzzle = root.getPuzzle();
+		return comment;
+	}
+
 	public void update(String title, String content) {
 		this.title = title;
+		this.content = content;
+		this.updatedAt = Instant.now();
+	}
+
+	// Cập nhật nội dung comment/reply. Chỉ chạm content + updatedAt để không ảnh hưởng post gốc/feed.
+	public void updateCommentContent(String content) {
 		this.content = content;
 		this.updatedAt = Instant.now();
 	}

@@ -66,6 +66,11 @@ public class SystemWarn {
 		this.endDate = endDate;
 	}
 
+	// Duyệt kháng cáo thì cảnh cáo không còn được tính.
+	public void deactivate() {
+		this.active = false;
+	}
+
 	public Integer getId() {
 		return id;
 	}

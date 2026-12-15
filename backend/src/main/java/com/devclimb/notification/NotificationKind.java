@@ -12,6 +12,9 @@ public enum NotificationKind {
 	MENTION_EVERYONE(" mentioned everyone in a post", false,
 			(actor, subject) -> actor + " mentioned everyone in a post"),
 	MENTION_ROLE(" mentioned your role in a post", false, (actor, subject) -> actor + " mentioned your role in a post"),
+	// Comment dùng cụm từ riêng để thông báo đúng ngữ cảnh, không đổi phrase của các loại cũ.
+	COMMENT_REPLY(" replied to your comment", false, (actor, subject) -> actor + " replied to your comment"),
+	COMMENT_MENTION(" mentioned you in a comment", false, (actor, subject) -> actor + " mentioned you in a comment"),
 	FOLLOW(" started following you", false, (actor, subject) -> actor + " started following you"),
 	POST_LIKES(" likes after 7 hours", false, (actor, subject) -> "Your post reached " + subject + " likes after 7 hours"),
 	NEW_POST(" posted in c/", false, (actor, subject) -> actor + " posted in c/" + subject),

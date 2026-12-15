@@ -121,4 +121,16 @@ public class User {
 	public void setBannerUrl(String bannerUrl) {
 		this.bannerUrl = bannerUrl;
 	}
+
+	public void setEmail(String email) {
+		this.email = email;
+	}
+
+	// Tự vô hiệu hoá tài khoản (soft delete): đánh dấu inactive và xoá thông tin hồ sơ công khai.
+	public void deactivate() {
+		this.active = false;
+		this.bio = null;
+		this.imageUrl = null;
+		this.bannerUrl = null;
+	}
 }

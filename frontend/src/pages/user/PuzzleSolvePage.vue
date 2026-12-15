@@ -9,6 +9,8 @@ import { fetchPuzzle } from '../../features/puzzle/puzzleApi'
 import { getBackendLanguageId, getEditorLanguageId } from '../../features/submission/submissionApi'
 import { usePuzzleSubmission } from '../../features/submission/usePuzzleSubmission'
 import { useAuthStore } from '../../stores/authStore'
+import { isRichHtml, sanitizeRichHtml } from '../../utils/sanitizeRichHtml'
+import '../../styles/richText.css'
 
 const editorHost = ref(null)
 const selectedLanguage = ref('python')
@@ -287,7 +289,12 @@ onBeforeUnmount(() => {
                 <hr class="rule" />
 
                 <div class="statement">
-                  <p>{{ puzzle.content }}</p>
+                  <div
+                    v-if="isRichHtml(puzzle.content)"
+                    class="rich-content"
+                    v-html="sanitizeRichHtml(puzzle.content)"
+                  ></div>
+                  <p v-else>{{ puzzle.content }}</p>
                 </div>
               </template>
             </div>

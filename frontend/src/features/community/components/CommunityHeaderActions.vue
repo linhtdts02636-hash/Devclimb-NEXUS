@@ -9,7 +9,7 @@ defineProps({
   activeTab: { type: String, default: 'posts' },
 })
 
-const emit = defineEmits(['join', 'leave', 'create'])
+const emit = defineEmits(['join', 'leave', 'create', 'report'])
 
 const openMenu = ref('')
 const rootElement = ref(null)
@@ -63,9 +63,6 @@ onBeforeUnmount(() => {
     >
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>Create contest
     </RouterLink>
-    <button v-else-if="community.membership?.isMember && activeTab === 'posts'" type="button" class="btn p" @click="emit('create')">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>Create post
-    </button>
     <span v-else-if="community.membership?.isBanned" class="pill static" title="You cannot join or post here">Banned</span>
     <button v-else-if="!community.membership?.isMember && community.isPublic" type="button" class="btn p" :disabled="busy" @click="emit('join')">Join</button>
 
@@ -99,6 +96,7 @@ onBeforeUnmount(() => {
       <div v-show="openMenu === 'more'" class="menu" role="menu">
         <button type="button" role="menuitem" @click="copyToClipboard(currentAddress())">Copy link</button>
         <button type="button" role="menuitem" @click="copyToClipboard(community.name)">Copy community name</button>
+        <button v-if="!community.membership?.isOwner" type="button" role="menuitem" class="danger" @click="openMenu = ''; emit('report')"><svg class="menu-flag" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 21V4M5 4h11l-2 4 2 4H5" /></svg>Report community</button>
       </div>
     </div>
   </div>
@@ -188,6 +186,13 @@ svg {
 }
 
 .menu .danger {
+  gap: var(--s-2);
   color: var(--bad);
+}
+
+.menu .menu-flag {
+  flex: none;
+  width: 16px;
+  height: 16px;
 }
 </style>

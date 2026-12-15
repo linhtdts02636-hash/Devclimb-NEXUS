@@ -151,7 +151,7 @@ onMounted(load)
       :aria-label="`Search ${heading.title.toLowerCase()}`"
       :placeholder="isUser ? 'Search by name or email' : 'Search by name'"
     />
-    <select v-model="status" aria-label="Status filter">
+    <select v-model="status" class="select-field" aria-label="Status filter">
       <option value="all">All</option>
       <option value="active">Active</option>
       <option value="banned">Banned</option>
@@ -234,9 +234,9 @@ onMounted(load)
   gap: var(--s-3);
 }
 
-.toolbar input,
-.toolbar select {
-  padding: var(--s-2) var(--s-3);
+.toolbar input {
+  height: 40px;
+  padding: 0 var(--s-3);
   font: inherit;
   color: var(--tx);
   background: var(--s1);

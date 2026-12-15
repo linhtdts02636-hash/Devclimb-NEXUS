@@ -131,3 +131,102 @@ button:disabled {
     transition-duration: 0.01ms !important;
   }
 }
+
+.select-field {
+  min-width: 140px;
+  height: 40px;
+  padding: 0 var(--s-6) 0 var(--s-3);
+  font: inherit;
+  color: var(--tx);
+  background-color: var(--s1);
+  border: 1px solid var(--line2);
+  border-radius: var(--r-sm);
+  cursor: pointer;
+  appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%239c9b93' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right var(--s-3) center;
+  background-size: 16px;
+  transition: border-color 0.2s var(--ease);
+}
+
+.select-field:hover {
+  border-color: var(--tx2);
+}
+
+.select-field:focus-visible {
+  border-color: var(--ac);
+  outline: none;
+}
+
+/* Select dùng chung (thêm class select-field). Trình duyệt cũ chỉ đổi được màu nền và chữ của danh sách; không tô xanh mặc định được. */
+.select-field option {
+  color: var(--tx);
+  background: var(--s1);
+}
+
+/* Trình duyệt hỗ trợ base-select (Chrome 135+) cho phép tạo kiểu cả danh sách thả xuống. */
+@supports (appearance: base-select) {
+  .select-field,
+  .select-field::picker(select) {
+    appearance: base-select;
+  }
+
+  .select-field {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--s-3);
+    background-image: none;
+    padding-right: var(--s-3);
+  }
+
+  /* Thay tam giác mặc định bằng chevron cùng nét với các icon khác. */
+  .select-field::picker-icon {
+    content: '';
+    width: 16px;
+    height: 16px;
+    background: var(--tx2);
+    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") center / contain no-repeat;
+    transition: rotate 0.2s var(--ease);
+  }
+
+  .select-field:open::picker-icon {
+    rotate: 180deg;
+  }
+
+  .select-field::picker(select) {
+    padding: var(--s-1);
+    margin-top: 4px;
+    background: var(--s1);
+    border: 1px solid var(--line2);
+    border-radius: var(--r);
+    box-shadow: var(--sh-card);
+  }
+
+  .select-field option {
+    display: flex;
+    align-items: center;
+    gap: var(--s-2);
+    height: 36px;
+    padding: 0 var(--s-3);
+    font-size: var(--t-sm);
+    border-radius: var(--r-sm);
+    cursor: pointer;
+  }
+
+  .select-field option:hover,
+  .select-field option:focus-visible {
+    background: var(--s2);
+    outline: none;
+  }
+
+  .select-field option:checked {
+    font-weight: 500;
+    background: var(--s3);
+  }
+
+  .select-field option::checkmark {
+    display: none;
+  }
+}
