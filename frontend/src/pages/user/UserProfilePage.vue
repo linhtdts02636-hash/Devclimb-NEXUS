@@ -1,4 +1,5 @@
 <script setup>
+import SkeletonCard from '../../components/common/SkeletonCard.vue'
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { CalendarHeatmap } from 'vue3-calendar-heatmap'
@@ -8,6 +9,7 @@ import ContestCatalog from '../../components/common/ContestCatalog.vue'
 import ExpandableText from '../../components/common/ExpandableText.vue'
 import PuzzleCatalog from '../../components/common/PuzzleCatalog.vue'
 import UserNavbar from '../../components/layouts/user/UserNavbar.vue'
+import SidebarShell from '../../components/layouts/user/SidebarShell.vue'
 import { describeApiError } from '../../config/apiClient'
 import SubscribeBellButton from '../../features/notification/components/SubscribeBellButton.vue'
 import { fetchUserBell, setUserBell } from '../../features/notification/notificationApi'
@@ -496,8 +498,12 @@ watch(() => route.params.id, loadProfile, { immediate: true })
 
 <template>
   <UserNavbar />
+  <SidebarShell>
   <main class="page">
-    <p v-if="isLoading" class="state" aria-busy="true">Loading profile…</p>
+    <div v-if="isLoading" class="loading-skeleton">
+      <SkeletonCard height="200px" label="Loading profile" />
+      <SkeletonCard v-for="placeholder in 2" :key="placeholder" height="120px" />
+    </div>
 
     <p v-else-if="errorMessage" class="state state--error" role="alert">{{ errorMessage }}</p>
 
@@ -516,6 +522,7 @@ watch(() => route.params.id, loadProfile, { immediate: true })
               type="user"
               :show-name="false"
               :clickable="false"
+              :admin="profile.admin === true"
             />
           </span>
 
@@ -759,6 +766,7 @@ watch(() => route.params.id, loadProfile, { immediate: true })
       <div v-if="reportToast" class="toast" role="status">{{ reportToast }}</div>
     </Transition>
   </main>
+  </SidebarShell>
 </template>
 
 <style scoped>
@@ -834,7 +842,7 @@ watch(() => route.params.id, loadProfile, { immediate: true })
   align-items: center;
   gap: var(--s-4);
   margin-top: var(--s-3);
-  font: 400 var(--t-xs) var(--f-mono);
+  font: 400 var(--t-xs) var(--f-head);
   color: var(--tx2);
 }
 
@@ -870,7 +878,7 @@ watch(() => route.params.id, loadProfile, { immediate: true })
 }
 
 .counts b {
-  font: 500 var(--t-sm) var(--f-mono);
+  font: 500 var(--t-sm) var(--f-head);
   color: var(--tx);
 }
 
@@ -946,14 +954,14 @@ watch(() => route.params.id, loadProfile, { immediate: true })
 }
 
 .stat-label {
-  font: 400 var(--t-xs) var(--f-mono);
+  font: 400 var(--t-xs) var(--f-head);
   color: var(--tx2);
   text-transform: uppercase;
   letter-spacing: 0.04em;
 }
 
 .stat-value {
-  font: 500 22px / 1.15 var(--f-mono);
+  font: 500 22px / 1.15 var(--f-head);
   letter-spacing: -0.02em;
   color: var(--tx);
 }
@@ -996,7 +1004,7 @@ watch(() => route.params.id, loadProfile, { immediate: true })
 
 .heatmap-sub {
   margin-top: 2px;
-  font: 400 var(--t-xs) var(--f-mono);
+  font: 400 var(--t-xs) var(--f-head);
   color: var(--tx2);
 }
 
@@ -1007,7 +1015,7 @@ watch(() => route.params.id, loadProfile, { immediate: true })
   background: var(--s2);
   border: 1px solid var(--line2);
   color: var(--tx);
-  font: 400 var(--t-xs) var(--f-mono);
+  font: 400 var(--t-xs) var(--f-head);
   cursor: pointer;
 }
 
@@ -1029,7 +1037,7 @@ watch(() => route.params.id, loadProfile, { immediate: true })
 
 .heatmap-wrap :deep(.vch__container text) {
   fill: var(--tx2);
-  font-family: var(--f-mono);
+  font-family: var(--f-head);
   font-size: 9px;
 }
 
@@ -1039,7 +1047,7 @@ watch(() => route.params.id, loadProfile, { immediate: true })
   justify-content: flex-end;
   gap: 4px;
   margin-top: var(--s-2);
-  font: 400 var(--t-xs) var(--f-mono);
+  font: 400 var(--t-xs) var(--f-head);
   color: var(--tx2);
 }
 
@@ -1239,5 +1247,10 @@ watch(() => route.params.id, loadProfile, { immediate: true })
 .toast-leave-to {
   opacity: 0;
   transform: translateY(16px);
+}
+
+.loading-skeleton {
+  display: grid;
+  gap: var(--s-4);
 }
 </style>

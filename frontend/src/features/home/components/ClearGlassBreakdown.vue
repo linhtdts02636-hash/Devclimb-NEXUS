@@ -142,7 +142,7 @@ const inverseScoreText = computed(() => {
   width: fit-content;
   max-width: 100%;
   padding: 3px 8px;
-  font: 400 11px var(--f-mono);
+  font: 400 11px var(--f-head);
   color: var(--tx2);
   background: var(--s2);
   border: 1px solid var(--line2);
@@ -190,7 +190,7 @@ const inverseScoreText = computed(() => {
   max-width: 100%;
   overflow: hidden;
   padding: var(--s-3);
-  font: 400 11px / 1.45 var(--f-mono);
+  font: 400 11px / 1.45 var(--f-head);
   color: var(--tx);
   background: var(--s2);
   border: 1px solid var(--line2);

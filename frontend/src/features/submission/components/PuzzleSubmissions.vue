@@ -1,4 +1,5 @@
 <script setup>
+import SkeletonCard from '../../../components/common/SkeletonCard.vue'
 import { ref, watch } from 'vue'
 import SubmissionCard from './SubmissionCard.vue'
 import { describeApiError } from '../../../config/apiClient'
@@ -74,7 +75,9 @@ watch(
 
 <template>
   <div class="puzzle-submissions" :aria-busy="loading">
-    <div v-if="loading && submissions.length === 0" class="submissions-state">Loading submissions...</div>
+    <div v-if="loading && submissions.length === 0" class="loading-skeleton">
+      <SkeletonCard v-for="placeholder in 3" :key="placeholder" height="56px" plain :label="placeholder === 1 ? 'Loading submissions' : ''" />
+    </div>
 
     <div v-else-if="error && submissions.length === 0" class="submissions-state submissions-state--error" role="alert">
       <p>{{ error }}</p>
@@ -140,5 +143,10 @@ watch(
   display: grid;
   min-width: 0;
   gap: var(--s-3);
+}
+
+.loading-skeleton {
+  display: grid;
+  gap: var(--s-2);
 }
 </style>

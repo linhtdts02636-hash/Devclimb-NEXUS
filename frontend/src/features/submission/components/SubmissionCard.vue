@@ -139,7 +139,7 @@ const hasCode = computed(() => Boolean(props.submission.code?.trim()))
   align-items: center;
   padding: 2px 8px;
   border-radius: 999px;
-  font: 500 11px var(--f-mono);
+  font: 500 11px var(--f-head);
   letter-spacing: 0.02em;
 }
 
@@ -160,7 +160,7 @@ const hasCode = computed(() => Boolean(props.submission.code?.trim()))
 
 .submission-date {
   color: var(--tx2);
-  font: 400 11px var(--f-mono);
+  font: 400 11px var(--f-head);
   font-variant-numeric: tabular-nums;
 }
 
@@ -181,7 +181,7 @@ const hasCode = computed(() => Boolean(props.submission.code?.trim()))
 
 .submission-meta__item dt {
   color: var(--tx2);
-  font: 400 10px var(--f-mono);
+  font: 400 10px var(--f-head);
   text-transform: uppercase;
   letter-spacing: 0.06em;
 }
@@ -189,7 +189,7 @@ const hasCode = computed(() => Boolean(props.submission.code?.trim()))
 .submission-meta__item dd {
   margin: 0;
   color: var(--tx);
-  font: 500 12px var(--f-mono);
+  font: 500 12px var(--f-head);
   font-variant-numeric: tabular-nums;
   white-space: normal;
 }
@@ -210,7 +210,7 @@ const hasCode = computed(() => Boolean(props.submission.code?.trim()))
   background: var(--s2);
   border: 1px solid var(--line);
   border-radius: var(--r-sm);
-  font: 500 11px var(--f-mono);
+  font: 500 11px var(--f-head);
   cursor: pointer;
   transition: color 0.15s var(--ease), background 0.15s var(--ease);
 }

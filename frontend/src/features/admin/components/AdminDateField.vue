@@ -256,7 +256,7 @@ onBeforeUnmount(() => {
 }
 
 .date-field label {
-  font: 500 var(--t-xs) var(--f-mono);
+  font: 500 var(--t-xs) var(--f-head);
   letter-spacing: 0.06em;
   text-transform: uppercase;
   color: var(--tx2);
@@ -270,7 +270,7 @@ onBeforeUnmount(() => {
   height: 38px;
   gap: var(--s-2);
   padding: 0 var(--s-3);
-  font: 400 var(--t-sm) var(--f-mono);
+  font: 400 var(--t-sm) var(--f-head);
   font-variant-numeric: tabular-nums;
   text-align: left;
   color: var(--tx);
@@ -337,7 +337,7 @@ onBeforeUnmount(() => {
   height: 28px;
   place-items: center;
   padding: 0;
-  font: 400 18px / 1 var(--f-mono);
+  font: 400 18px / 1 var(--f-head);
   color: var(--tx2);
   background: transparent;
   border: 1px solid transparent;
@@ -365,7 +365,7 @@ onBeforeUnmount(() => {
 
 .weekdays span {
   padding: 2px 0 4px;
-  font: 400 var(--t-xs) var(--f-mono);
+  font: 400 var(--t-xs) var(--f-head);
   text-align: center;
   color: var(--tx2);
 }
@@ -378,7 +378,7 @@ onBeforeUnmount(() => {
 .day {
   display: grid;
   padding: 0;
-  font: 400 var(--t-sm) var(--f-mono);
+  font: 400 var(--t-sm) var(--f-head);
   font-variant-numeric: tabular-nums;
   color: var(--tx);
   background: transparent;

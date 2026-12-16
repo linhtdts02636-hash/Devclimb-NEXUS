@@ -2,6 +2,7 @@
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import ContestCard from '../../features/contest/components/ContestCard.vue'
 import { toContestCard } from '../../features/contest/contestMapper'
+import SkeletonCard from './SkeletonCard.vue'
 
 const props = defineProps({
   items: { type: Array, default: () => [] },
@@ -125,10 +126,7 @@ function goToPage(target) {
         aria-busy="true"
         aria-label="Loading contests"
       >
-        <div v-for="n in (columns > 1 ? 4 : 3)" :key="n" class="skeleton-card">
-          <div class="skeleton-hero"></div>
-          <div class="skeleton-foot"></div>
-        </div>
+        <SkeletonCard v-for="n in (columns > 1 ? 4 : 3)" :key="n" />
       </div>
 
       <!-- Trạng thái rỗng: cộng đồng chưa có cuộc thi nào -->
@@ -372,39 +370,6 @@ function goToPage(target) {
 @media (max-width: 760px) {
   .contest-grid.cols-2 {
     grid-template-columns: 1fr;
-  }
-}
-
-/* Thẻ Skeleton Shimmer khi đang tải */
-.skeleton-card {
-  height: 195px;
-  background: var(--s1);
-  border: 1px solid var(--line2);
-  border-radius: var(--r);
-  display: flex;
-  flex-direction: column;
-  overflow: hidden;
-}
-
-.skeleton-hero {
-  flex: 1;
-  background: linear-gradient(90deg, var(--s2) 25%, var(--s3) 50%, var(--s2) 75%);
-  background-size: 200% 100%;
-  animation: shimmer 1.5s infinite;
-}
-
-.skeleton-foot {
-  height: 48px;
-  border-top: 1px solid var(--line);
-  background: var(--s1);
-}
-
-@keyframes shimmer {
-  0% {
-    background-position: 200% 0;
-  }
-  100% {
-    background-position: -200% 0;
   }
 }
 

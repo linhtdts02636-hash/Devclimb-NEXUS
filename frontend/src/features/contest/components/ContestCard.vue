@@ -231,7 +231,7 @@ function handleAction() {
   background: var(--s2);
   border: 1px solid var(--line);
   border-radius: 999px;
-  font: 500 11px/1 var(--f-mono);
+  font: 500 11px/1 var(--f-head);
   font-variant-numeric: tabular-nums;
   color: var(--tx);
   white-space: nowrap;

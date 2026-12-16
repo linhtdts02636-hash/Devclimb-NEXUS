@@ -1,4 +1,5 @@
 <script setup>
+import SkeletonCard from '../../components/common/SkeletonCard.vue'
 import { computed, onMounted, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import Avatar from '../../components/common/Avatar.vue'
@@ -49,7 +50,9 @@ onMounted(load)
 
       <p v-if="!query" class="state">Type a name in the search bar and choose “in People”.</p>
       <p v-else-if="errorMessage" class="state error" role="alert">{{ errorMessage }}</p>
-      <p v-else-if="isLoading" class="state" aria-busy="true">Searching…</p>
+      <div v-else-if="isLoading" class="loading-skeleton">
+        <SkeletonCard v-for="placeholder in 4" :key="placeholder" height="72px" plain :label="placeholder === 1 ? 'Searching people' : ''" />
+      </div>
       <p v-else-if="!people.length" class="state">No person matches.</p>
 
       <ul v-else class="list">
@@ -88,7 +91,7 @@ h1 {
 
 .query {
   margin-left: var(--s-2);
-  font: 400 var(--t-sm) var(--f-mono);
+  font: 400 var(--t-sm) var(--f-head);
   color: var(--tx2);
 }
 
@@ -134,5 +137,10 @@ h1 {
 
 .state.error {
   color: var(--bad);
+}
+
+.loading-skeleton {
+  display: grid;
+  gap: var(--s-4);
 }
 </style>

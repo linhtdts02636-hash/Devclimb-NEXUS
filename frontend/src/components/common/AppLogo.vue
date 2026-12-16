@@ -44,7 +44,7 @@ const logoTarget = computed(() => LOGO_TARGETS[authStore.status] ?? '/')
   padding: 1px var(--s-2);
   border: 1px solid var(--line2);
   border-radius: 999px;
-  font: 400 var(--t-xs) var(--f-mono);
+  font: 400 var(--t-xs) var(--f-head);
   letter-spacing: 0;
   color: var(--tx2);
 }

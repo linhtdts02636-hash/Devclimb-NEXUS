@@ -28,7 +28,7 @@
 
 .admin-eyebrow {
   margin-bottom: var(--s-2);
-  font: 500 var(--t-xs) var(--f-mono);
+  font: 500 var(--t-xs) var(--f-head);
   letter-spacing: 0.06em;
   text-transform: uppercase;
   color: var(--ac);

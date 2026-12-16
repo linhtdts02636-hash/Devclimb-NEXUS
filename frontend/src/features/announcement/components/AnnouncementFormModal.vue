@@ -1,10 +1,13 @@
 <script setup>
 import { computed, reactive, ref, watch } from 'vue'
 import BaseModal from '../../../components/common/BaseModal.vue'
+import RichTextEditor from '../../../components/common/RichTextEditor.vue'
+import { commentToEditorHtml, isCommentEmpty } from '../../comment/commentContent'
 import { ANNOUNCEMENT_TYPES } from '../announcementTypes'
 import AnnouncementTypeBadge from './AnnouncementTypeBadge.vue'
 
 const MAXIMUM_TITLE_LENGTH = 255
+const MAXIMUM_CONTENT_LENGTH = 10000
 
 const props = defineProps({
   open: { type: Boolean, default: false },
@@ -34,7 +37,8 @@ watch(
   (open) => {
     if (!open) return
     title.value = props.announcement?.title ?? ''
-    content.value = props.announcement?.content ?? ''
+    // Thông báo cũ là chữ thuần nên đổi sang HTML khi nạp vào trình soạn thảo.
+    content.value = props.announcement?.content ? commentToEditorHtml(props.announcement.content) : ''
     type.value = props.announcement?.type ?? 'GENERAL'
     published.value = props.announcement?.published ?? true
     errors.title = ''
@@ -53,8 +57,10 @@ function validate() {
   } else if (Array.from(trimmedTitle).length > MAXIMUM_TITLE_LENGTH) {
     errors.title = `Title must be ${MAXIMUM_TITLE_LENGTH} characters or fewer.`
   }
-  if (!content.value.trim()) {
+  if (isCommentEmpty(content.value)) {
     errors.content = 'Write the announcement content.'
+  } else if (content.value.trim().length > MAXIMUM_CONTENT_LENGTH) {
+    errors.content = `Content must be ${MAXIMUM_CONTENT_LENGTH} characters or fewer.`
   }
   return !errors.title && !errors.content
 }
@@ -77,7 +83,7 @@ function close() {
 <template>
   <BaseModal
     :open="open"
-    size="md"
+    size="lg"
     :title="modalTitle"
     :close-disabled="saving"
     @update:open="emit('update:open', $event)"
@@ -103,18 +109,17 @@ function close() {
         </span>
       </label>
 
-      <label class="field" for="announcement-content">
+      <div class="field">
         <span class="field-label">Content</span>
-        <textarea
-          id="announcement-content"
+        <RichTextEditor
           v-model="content"
-          class="textarea"
-          rows="8"
+          type="announcement"
           placeholder="What changed and why it matters..."
-          :aria-invalid="Boolean(errors.content)"
-        ></textarea>
+          default-mode="rich"
+          :enable-post-tags="false"
+        />
         <span v-if="errors.content" class="field-hint is-error">{{ errors.content }}</span>
-      </label>
+      </div>
 
       <div class="field">
         <label class="field-label" for="announcement-type">Type</label>
@@ -175,13 +180,12 @@ function close() {
 
 .field-label {
   color: var(--tx2);
-  font: 500 10px / 1.2 var(--f-mono);
+  font: 500 10px / 1.2 var(--f-head);
   letter-spacing: 0.06em;
   text-transform: uppercase;
 }
 
 .input,
-.textarea,
 .select {
   width: 100%;
   padding: 10px 12px;
@@ -194,26 +198,19 @@ function close() {
   transition: border-color 0.15s var(--ease), box-shadow 0.15s var(--ease);
 }
 
-.textarea {
-  min-height: 160px;
-  resize: vertical;
-}
-
 .input:focus,
-.textarea:focus,
 .select:focus {
   border-color: var(--ac);
   box-shadow: 0 0 0 3px var(--ac-soft);
 }
 
-.input[aria-invalid='true'],
-.textarea[aria-invalid='true'] {
+.input[aria-invalid='true'] {
   border-color: var(--bad);
 }
 
 .field-hint {
   color: var(--tx3);
-  font: 400 11px / 1.4 var(--f-mono);
+  font: 400 11px / 1.4 var(--f-head);
 }
 
 .field-hint.is-error {

@@ -245,7 +245,7 @@ onBeforeUnmount(() => {
 }
 
 .trend-kicker {
-  font: 400 11px var(--f-mono);
+  font: 400 11px var(--f-head);
   letter-spacing: 0.06em;
   text-transform: uppercase;
   color: var(--tx2);
@@ -260,14 +260,14 @@ onBeforeUnmount(() => {
 }
 
 .trend-big strong {
-  font: 500 36px / 1 var(--f-mono);
+  font: 500 36px / 1 var(--f-head);
   font-variant-numeric: tabular-nums;
   letter-spacing: -0.03em;
   color: var(--tx);
 }
 
 .trend-compare {
-  font: 400 var(--t-xs) var(--f-mono);
+  font: 400 var(--t-xs) var(--f-head);
   color: var(--tx2);
 }
 
@@ -280,7 +280,7 @@ onBeforeUnmount(() => {
 .delta {
   flex: none;
   padding: 1px 6px;
-  font: 400 11px var(--f-mono);
+  font: 400 11px var(--f-head);
   font-variant-numeric: tabular-nums;
   border-radius: 999px;
 }
@@ -330,7 +330,7 @@ onBeforeUnmount(() => {
 }
 
 .trend-note {
-  font: 400 var(--t-xs) var(--f-mono);
+  font: 400 var(--t-xs) var(--f-head);
   text-align: center;
   color: var(--tx2);
 }

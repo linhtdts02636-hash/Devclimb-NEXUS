@@ -56,6 +56,11 @@ export async function deactivateMyAccount() {
   await apiClient.post('/users/me/deactivate')
 }
 
+export async function fetchFollowingUsers() {
+  const response = await apiClient.get('/users/me/following')
+  return response.data
+}
+
 export async function followUser(userId) {
   const response = await apiClient.post(`/users/${encodeURIComponent(userId)}/follow`)
   return response.data

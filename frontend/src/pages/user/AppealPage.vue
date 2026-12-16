@@ -1,4 +1,5 @@
 <script setup>
+import SkeletonCard from '../../components/common/SkeletonCard.vue'
 import { computed, onMounted, reactive, ref } from 'vue'
 import { describeApiError } from '../../config/apiClient'
 import { auth } from '../../config/firebase'
@@ -98,7 +99,7 @@ onMounted(load)
     <div v-if="isBanned" class="notice"><b>Signed in as {{ auth.currentUser?.email }}</b></div>
 
     <p v-if="loadError" class="error" role="alert">{{ loadError }}</p>
-    <p v-else-if="isLoading" class="muted">Loading…</p>
+    <SkeletonCard v-else-if="isLoading" height="120px" plain label="Loading warnings" />
     <div v-else-if="warns.length === 0" class="empty">You have no active warnings. Everything is in good standing.</div>
 
     <section v-for="warn in warns" :key="warn.warnId" class="card">
@@ -203,12 +204,12 @@ blockquote {
 }
 
 .facts dd {
-  font: 500 var(--t-md) var(--f-mono);
+  font: 500 var(--t-md) var(--f-head);
 }
 
 .facts dt,
 .label {
-  font: 400 11px var(--f-mono);
+  font: 400 11px var(--f-head);
   color: var(--tx2);
   text-transform: uppercase;
   letter-spacing: 0.06em;
@@ -272,12 +273,12 @@ textarea:focus {
 }
 
 .count {
-  font-family: var(--f-mono);
+  font-family: var(--f-head);
 }
 
 .chip {
   padding: 1px var(--s-2);
-  font: 400 var(--t-xs) var(--f-mono);
+  font: 400 var(--t-xs) var(--f-head);
   color: var(--tx2);
   white-space: nowrap;
   background: var(--s2);

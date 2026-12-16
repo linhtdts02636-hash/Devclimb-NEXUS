@@ -314,7 +314,7 @@ const step2Summary = computed(() => {
   border: 1px solid var(--line2);
   display: grid;
   place-items: center;
-  font: 500 var(--t-xs) var(--f-mono);
+  font: 500 var(--t-xs) var(--f-head);
   color: var(--tx2);
   flex: none;
 }
@@ -491,7 +491,7 @@ fieldset.lvl legend {
 }
 
 .sugc small {
-  font: 400 var(--t-xs) var(--f-mono);
+  font: 400 var(--t-xs) var(--f-head);
   color: var(--tx2);
 }
 

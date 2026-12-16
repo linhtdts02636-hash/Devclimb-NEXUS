@@ -10,6 +10,7 @@ import {
 } from '../../features/admin/adminStatisticsDates'
 import AdminDateField from '../../features/admin/components/AdminDateField.vue'
 import AdminLayout from '../../features/admin/components/AdminLayout.vue'
+import AdminMaintenanceCard from '../../features/admin/components/AdminMaintenanceCard.vue'
 import AdminOverviewSkeleton from '../../features/admin/components/AdminOverviewSkeleton.vue'
 import AdminPageHeader from '../../features/admin/components/AdminPageHeader.vue'
 import BreakdownChart from '../../features/admin/components/BreakdownChart.vue'
@@ -282,6 +283,8 @@ onMounted(() => loadStatistics({ ...range.value }))
       </template>
     </AdminPageHeader>
 
+    <AdminMaintenanceCard />
+
     <!-- Bộ lọc chỉ ảnh hưởng newInRange và trend; total/breakdown vẫn là all-time. -->
     <form class="filters" aria-label="Statistics date range" @submit.prevent="applyRange">
       <!-- Dùng lịch tiếng Anh tự làm thay cho input date native (ngôn ngữ do trình duyệt quyết định). -->
@@ -387,7 +390,7 @@ onMounted(() => loadStatistics({ ...range.value }))
   gap: 2px;
   min-width: 220px;
   padding: var(--s-3) var(--s-4);
-  font: 400 var(--t-xs) var(--f-mono);
+  font: 400 var(--t-xs) var(--f-head);
   color: var(--tx2);
   background: var(--s1);
   border: 1px solid var(--line);
@@ -423,7 +426,7 @@ onMounted(() => loadStatistics({ ...range.value }))
 
 .filter-message {
   flex-basis: 100%;
-  font: 400 var(--t-xs) var(--f-mono);
+  font: 400 var(--t-xs) var(--f-head);
   color: var(--tx2);
 }
 

@@ -18,6 +18,15 @@ vi.mock('../../../components/common/BaseModal.vue', () => ({
   },
 }))
 
+// Trình soạn thảo Tiptap cần layout thật; thay bằng textarea để kiểm tra form nhận và gửi HTML đúng.
+vi.mock('../../../components/common/RichTextEditor.vue', () => ({
+  default: {
+    props: ['modelValue'],
+    emits: ['update:modelValue'],
+    template: `<textarea id="announcement-content" :value="modelValue" @input="$emit('update:modelValue', $event.target.value)" />`,
+  },
+}))
+
 const EDITING = {
   id: 9,
   title: 'Launch night',
@@ -50,12 +59,12 @@ describe('AnnouncementFormModal', () => {
     const wrapper = mountForm()
 
     await wrapper.find('#announcement-title').setValue('  Launch night  ')
-    await wrapper.find('#announcement-content').setValue('  Scoring is live.  ')
+    await wrapper.find('#announcement-content').setValue('  <p>Scoring is live.</p>  ')
     await wrapper.find('#announcement-type').setValue('SECURITY')
     await buttonByText(wrapper, 'Publish announcement').trigger('click')
 
     expect(wrapper.emitted('submit')[0]).toEqual([
-      { title: 'Launch night', content: 'Scoring is live.', type: 'SECURITY', published: true },
+      { title: 'Launch night', content: '<p>Scoring is live.</p>', type: 'SECURITY', published: true },
     ])
   })
 
@@ -63,12 +72,12 @@ describe('AnnouncementFormModal', () => {
     const wrapper = mountForm()
 
     await wrapper.find('#announcement-title').setValue('Draft title')
-    await wrapper.find('#announcement-content').setValue('Hidden details')
+    await wrapper.find('#announcement-content').setValue('<p>Hidden details</p>')
     await wrapper.find('#announcement-published').setValue(false)
     await buttonByText(wrapper, 'Save draft').trigger('click')
 
     expect(wrapper.emitted('submit')[0]).toEqual([
-      { title: 'Draft title', content: 'Hidden details', type: 'GENERAL', published: false },
+      { title: 'Draft title', content: '<p>Hidden details</p>', type: 'GENERAL', published: false },
     ])
   })
 
@@ -83,7 +92,7 @@ describe('AnnouncementFormModal', () => {
     const wrapper = mountForm({ announcement: EDITING })
 
     expect(wrapper.find('#announcement-title').element.value).toBe('Launch night')
-    expect(wrapper.find('#announcement-content').element.value).toBe('Scoring is live.')
+    expect(wrapper.find('#announcement-content').element.value).toBe('<p>Scoring is live.</p>')
     expect(wrapper.find('#announcement-type').element.value).toBe('RELEASE')
     expect(wrapper.text()).toContain('Edit announcement')
     expect(buttonByText(wrapper, 'Save changes')).toBeDefined()

@@ -190,7 +190,7 @@ function followerLabel(count) {
   width: 100%;
   overflow: hidden;
   color: var(--tx2);
-  font: 400 var(--t-xs) var(--f-mono);
+  font: 400 var(--t-xs) var(--f-head);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -225,7 +225,7 @@ function followerLabel(count) {
   gap: 6px;
   width: 100%;
   padding: 3px 8px;
-  font: 400 11px var(--f-mono);
+  font: 400 11px var(--f-head);
   color: var(--tx2);
   background: var(--s2);
   border: 1px solid var(--line2);

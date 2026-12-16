@@ -190,13 +190,13 @@ function formatPercent(count) {
 
 .chart-sub {
   margin-top: 2px;
-  font: 400 var(--t-xs) var(--f-mono);
+  font: 400 var(--t-xs) var(--f-head);
   color: var(--tx2);
 }
 
 .chart-total {
   flex: none;
-  font: 400 var(--t-xs) var(--f-mono);
+  font: 400 var(--t-xs) var(--f-head);
   font-variant-numeric: tabular-nums;
   color: var(--tx2);
 }
@@ -212,7 +212,7 @@ function formatPercent(count) {
 
 .chart-badge {
   padding: 1px var(--s-2);
-  font: 400 var(--t-xs) var(--f-mono);
+  font: 400 var(--t-xs) var(--f-head);
   color: var(--tx2);
   background: var(--s2);
   border-radius: 999px;
@@ -256,7 +256,7 @@ function formatPercent(count) {
 }
 
 .chart-center-val {
-  font: 500 22px / 1.1 var(--f-mono);
+  font: 500 22px / 1.1 var(--f-head);
   font-variant-numeric: tabular-nums;
   letter-spacing: -0.02em;
   color: var(--tx);
@@ -264,7 +264,7 @@ function formatPercent(count) {
 
 .chart-center-label {
   margin-top: 2px;
-  font: 400 var(--t-xs) var(--f-mono);
+  font: 400 var(--t-xs) var(--f-head);
   color: var(--tx2);
 }
 
@@ -309,7 +309,7 @@ function formatPercent(count) {
 }
 
 .legend-val {
-  font: 400 var(--t-xs) var(--f-mono);
+  font: 400 var(--t-xs) var(--f-head);
   font-variant-numeric: tabular-nums;
   color: var(--tx);
 }

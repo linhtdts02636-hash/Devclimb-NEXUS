@@ -50,7 +50,7 @@ describe('PostList', () => {
   it('loading hiển thị skeleton và aria-busy', () => {
     const wrapper = mountList({ loading: true })
     expect(wrapper.find('.post-list').attributes('aria-busy')).toBe('true')
-    expect(wrapper.findAll('.post-skeleton')).toHaveLength(3)
+    expect(wrapper.findAll('.skeleton-card')).toHaveLength(3)
     expect(wrapper.text()).toContain('Loading posts…')
   })
 

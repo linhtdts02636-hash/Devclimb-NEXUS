@@ -1,8 +1,10 @@
 <script setup>
+import SkeletonCard from '../../../components/common/SkeletonCard.vue'
 import { computed } from 'vue'
 import Avatar from '../../../components/common/Avatar.vue'
 import BaseModal from '../../../components/common/BaseModal.vue'
 import { formatFullDate } from '../../../composables/useRelativeTime'
+import { commentToDisplayHtml } from '../../comment/commentContent'
 import AnnouncementTypeBadge from './AnnouncementTypeBadge.vue'
 
 const props = defineProps({
@@ -76,20 +78,12 @@ function togglePin() {
       <div class="divider" aria-hidden="true"></div>
 
       <p v-if="error" class="state error" role="alert">{{ error }}</p>
-      <div v-else-if="loading && !announcement.content" class="skeleton" aria-label="Loading announcement">
-        <span class="skeleton-line"></span>
-        <span class="skeleton-line"></span>
-        <span class="skeleton-line short"></span>
-      </div>
-      <div v-else class="detail-content">{{ announcement.content }}</div>
+      <SkeletonCard v-else-if="loading && !announcement.content" height="96px" plain label="Loading announcement" />
+      <div v-else class="detail-content rich-content" v-html="commentToDisplayHtml(announcement.content)"></div>
     </div>
 
     <p v-else-if="error" class="state error" role="alert">{{ error }}</p>
-    <div v-else class="skeleton" aria-label="Loading announcement">
-      <span class="skeleton-line"></span>
-      <span class="skeleton-line"></span>
-      <span class="skeleton-line short"></span>
-    </div>
+    <SkeletonCard v-else height="96px" plain label="Loading announcement" />
 
     <template #footer>
       <template v-if="admin && announcement">
@@ -128,7 +122,7 @@ function togglePin() {
   align-items: center;
   gap: 4px;
   color: var(--tx2);
-  font: 500 10px / 1.2 var(--f-mono);
+  font: 500 10px / 1.2 var(--f-head);
   letter-spacing: 0.06em;
   text-transform: uppercase;
 }
@@ -148,7 +142,7 @@ function togglePin() {
   border: 1px solid color-mix(in srgb, var(--warn) 34%, transparent);
   border-radius: 999px;
   color: var(--warn);
-  font: 500 10px / 1.2 var(--f-mono);
+  font: 500 10px / 1.2 var(--f-head);
   letter-spacing: 0.06em;
   text-transform: uppercase;
 }
@@ -167,7 +161,7 @@ function togglePin() {
   align-items: center;
   gap: 6px;
   color: var(--tx2);
-  font: 400 11px / 1.5 var(--f-mono);
+  font: 400 11px / 1.5 var(--f-head);
 }
 
 .author {
@@ -188,7 +182,6 @@ function togglePin() {
   color: var(--tx);
   font-size: 15px;
   line-height: 1.7;
-  white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
 
@@ -201,28 +194,4 @@ function togglePin() {
   font-size: var(--t-sm);
 }
 
-.skeleton {
-  display: flex;
-  flex-direction: column;
-  gap: var(--s-2);
-  padding: var(--s-2) 0;
-}
-
-.skeleton-line {
-  height: 12px;
-  border-radius: 6px;
-  background: linear-gradient(90deg, var(--s2), var(--s3), var(--s2));
-  background-size: 200% 100%;
-  animation: shimmer 1.4s linear infinite;
-}
-
-.skeleton-line.short {
-  width: 62%;
-}
-
-@keyframes shimmer {
-  to {
-    background-position: -200% 0;
-  }
-}
 </style>

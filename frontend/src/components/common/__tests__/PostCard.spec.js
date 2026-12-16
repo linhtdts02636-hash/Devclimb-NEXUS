@@ -96,4 +96,19 @@ describe('PostCard', () => {
     expect(hashtag.text()).toBe('#dp')
     expect(wrapper.find('.post__tags').exists()).toBe(false)
   })
+
+  it('nút comment chỉ hiện icon và số lượng, không có chữ Comments', async () => {
+    const wrapper = mount(PostCard, {
+      props: { post: { ...BASE_POST, content: 'x' }, commentCount: 12, showCommentAction: true },
+      global: { stubs },
+    })
+
+    const button = wrapper.find('.post__comment-btn')
+    expect(button.find('svg').exists()).toBe(true)
+    expect(button.text()).toBe('12')
+    expect(button.attributes('aria-label')).toContain('12')
+
+    await button.trigger('click')
+    expect(wrapper.emitted('comment')).toHaveLength(1)
+  })
 })

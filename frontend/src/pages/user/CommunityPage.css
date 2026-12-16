@@ -11,6 +11,10 @@
 .left {
   position: sticky;
   top: 84px;
+  /* Sidebar dài hơn màn hình thì tự cuộn bên trong thay vì bị cắt. */
+  max-height: calc(100vh - 100px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
 }
 
 .banner {
@@ -60,8 +64,46 @@ h1 {
   overflow-wrap: anywhere;
 }
 
+.copy-name {
+  display: inline-grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  margin-left: var(--s-1);
+  padding: 0;
+  vertical-align: middle;
+  background: none;
+  border: 0;
+  border-radius: var(--r-sm);
+  color: var(--tx2);
+  cursor: pointer;
+}
+
+.copy-name:hover {
+  background: var(--s2);
+  color: var(--tx);
+}
+
+/* Chỉ ẩn trên thiết bị có chuột; màn hình cảm ứng không có hover nên nút luôn hiện. */
+@media (hover: hover) {
+  .copy-name {
+    opacity: 0;
+    transition: opacity 0.15s var(--ease), background 0.15s var(--ease);
+  }
+
+  h1:hover .copy-name,
+  .copy-name:focus-visible {
+    opacity: 1;
+  }
+}
+
+.copy-name svg {
+  width: 16px;
+  height: 16px;
+}
+
 .prefix {
-  font-family: var(--f-mono);
+  font-family: var(--f-head);
   font-weight: 400;
   color: var(--tx2);
 }
@@ -71,7 +113,7 @@ h1 {
   margin-top: var(--s-2);
   flex-wrap: wrap;
   gap: var(--s-4);
-  font: 400 var(--t-xs) var(--f-mono);
+  font: 400 var(--t-xs) var(--f-head);
   color: var(--tx2);
 }
 
@@ -157,7 +199,7 @@ h1 {
 }
 
 .card h2 {
-  font: 400 11px var(--f-mono);
+  font: 400 11px var(--f-head);
   letter-spacing: 0.06em;
   text-transform: uppercase;
   color: var(--tx2);
@@ -169,7 +211,7 @@ h1 {
 }
 
 .created {
-  font: 400 var(--t-xs) var(--f-mono);
+  font: 400 var(--t-xs) var(--f-head);
 }
 
 .mods {
@@ -209,18 +251,9 @@ h1 {
   color: var(--tx);
 }
 
-.skeleton {
-  background: var(--s2);
-  border-radius: var(--r-lg);
-}
-
-.skeleton.banner {
-  height: 176px;
-}
-
-.skeleton.line {
-  height: 56px;
-  margin-top: var(--s-5);
+.loading-skeleton {
+  display: grid;
+  gap: var(--s-5);
 }
 
 .confirm-text {

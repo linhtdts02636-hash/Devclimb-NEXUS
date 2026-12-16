@@ -52,6 +52,13 @@ public class UserController {
 		return userSearchService.search(q, size);
 	}
 
+	// Đặt trước "/{id}" để "me" không bị hiểu là id; trả những người mình đang theo dõi.
+	@GetMapping("/me/following")
+	public List<UserSearchResultDTO> getFollowedUsers(
+			@RequestAttribute(FIREBASE_USER) AuthenticatedFirebaseUser firebaseUser) {
+		return userProfileService.getFollowedUsers(firebaseUser);
+	}
+
 	@GetMapping("/{id}")
 	public UserProfileDTO get(
 			@PathVariable Integer id,

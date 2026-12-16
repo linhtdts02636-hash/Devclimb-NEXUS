@@ -380,7 +380,7 @@ input[type='number'] {
 
 .warn-list small {
   color: var(--tx2);
-  font-family: var(--f-mono);
+  font-family: var(--f-head);
   font-size: 11px;
 }
 

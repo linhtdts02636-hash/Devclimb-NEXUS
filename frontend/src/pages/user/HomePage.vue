@@ -1,4 +1,5 @@
 <script setup>
+import SkeletonCard from '../../components/common/SkeletonCard.vue'
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import PostCard from '../../components/common/PostCard.vue'
@@ -260,9 +261,9 @@ onBeforeUnmount(() => {
 
         <div v-if="isSearching" class="feed-wrap">
           <div v-if="searchLoading" class="feed" aria-busy="true" aria-label="Searching posts">
-            <div class="skeleton-block" />
-            <div class="skeleton-block" />
-            <div class="skeleton-block" />
+            <SkeletonCard height="180px" />
+            <SkeletonCard height="180px" />
+            <SkeletonCard height="180px" />
           </div>
 
           <div v-else-if="searchError && !searchResults.length" class="error-box" role="alert">
@@ -304,9 +305,9 @@ onBeforeUnmount(() => {
 
         <div v-else class="feed-wrap">
           <div v-if="loading" class="feed" aria-busy="true" aria-label="Loading recommendations">
-            <div class="skeleton-block" />
-            <div class="skeleton-block" />
-            <div class="skeleton-block" />
+            <SkeletonCard height="180px" />
+            <SkeletonCard height="180px" />
+            <SkeletonCard height="180px" />
           </div>
 
           <div v-else-if="error && isEmpty" class="error-box" role="alert">
@@ -455,7 +456,7 @@ main {
 
 .search-tag {
   color: var(--ac);
-  font-family: var(--f-mono);
+  font-family: var(--f-head);
 }
 
 .seed-form {
@@ -468,7 +469,7 @@ main {
   width: 170px;
   height: 30px;
   padding: 0 var(--s-2);
-  font: 400 var(--t-xs) var(--f-mono);
+  font: 400 var(--t-xs) var(--f-head);
   color: var(--tx);
   background: var(--s1);
   border: 1px solid var(--line2);
@@ -483,7 +484,7 @@ main {
 .seed-apply {
   height: 30px;
   padding: 0 var(--s-3);
-  font: 400 var(--t-xs) var(--f-mono);
+  font: 400 var(--t-xs) var(--f-head);
 }
 
 .feed {
@@ -523,7 +524,7 @@ main {
 
 .section-count {
   color: var(--tx2);
-  font: 400 var(--t-xs) var(--f-mono);
+  font: 400 var(--t-xs) var(--f-head);
   font-variant-numeric: tabular-nums;
 }
 
@@ -572,7 +573,7 @@ main {
 
 .person-info small {
   color: var(--tx2);
-  font: 400 var(--t-xs) var(--f-mono);
+  font: 400 var(--t-xs) var(--f-head);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -591,13 +592,6 @@ main {
 .follow-btn.is-following {
   background: var(--s2);
   color: var(--tx2);
-}
-
-.skeleton-block {
-  height: 120px;
-  border-radius: var(--r);
-  background: var(--s2);
-  border: 1px solid var(--line);
 }
 
 .error-box,
@@ -623,6 +617,10 @@ main {
 .left-rail {
   position: sticky;
   top: 92px;
+  /* Sidebar dài hơn màn hình thì tự cuộn bên trong thay vì bị cắt. */
+  max-height: calc(100vh - 108px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
 }
 
 .toast {
@@ -657,8 +655,9 @@ main {
 }
 
 @media (max-width: 820px) {
+  /* Danh sách cộng đồng đã nằm trong menu điện thoại của navbar. */
   .left-rail {
-    position: static;
+    display: none;
   }
 
   .wrap {

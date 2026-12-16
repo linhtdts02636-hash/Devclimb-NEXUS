@@ -1,5 +1,8 @@
-﻿<script setup>
-import { computed, ref, watch } from 'vue'
+<script setup>
+import { computed, inject, ref, watch } from 'vue'
+import RichTextEditor from '../../../components/common/RichTextEditor.vue'
+import { commentToEditorHtml, isCommentEmpty } from '../commentContent'
+import { COMMENT_MENTION_KEY } from '../commentMentionKey'
 
 const props = defineProps({
   modelValue: { type: String, default: '' },
@@ -13,27 +16,32 @@ const props = defineProps({
 
 const emit = defineEmits(['update:modelValue', 'submit', 'cancel'])
 
-// Dùng local draft để component cha chỉ nhận giá trị khi submit/cancel.
-const draft = ref(props.modelValue)
+// Trang cung cấp danh sách thành viên để gõ @ gợi ý; không có thì ô soạn chỉ còn định dạng chữ.
+const mention = inject(COMMENT_MENTION_KEY, null)
+const mentionMembers = computed(() => mention?.members?.value ?? [])
+const currentUserId = computed(() => mention?.currentUserId?.value ?? null)
+
+// Dùng local draft để component cha chỉ nhận giá trị khi submit/cancel; comment cũ là chữ thuần nên đổi sang HTML khi nạp.
+const draft = ref(props.modelValue ? commentToEditorHtml(props.modelValue) : '')
 
 watch(
   () => props.modelValue,
   (value) => {
-    draft.value = value ?? ''
+    if (value === draft.value) return
+    draft.value = value ? commentToEditorHtml(value) : ''
   },
 )
 
-const canSubmit = computed(() => draft.value.trim().length > 0)
+const canSubmit = computed(() => !isCommentEmpty(draft.value))
 
-function onInput(event) {
-  draft.value = event.target.value
-  emit('update:modelValue', draft.value)
+function onInput(value) {
+  draft.value = value
+  emit('update:modelValue', value)
 }
 
 function handleSubmit() {
   if (!canSubmit.value) return
-  const content = draft.value.trim()
-  emit('submit', content)
+  emit('submit', draft.value.trim())
   // Nếu cha không điều khiển modelValue (reply/edit composer), tự clear sau submit.
   if (props.modelValue === '') {
     draft.value = ''
@@ -51,13 +59,14 @@ function handleCancel() {
       Reply to <span class="composer__target">@{{ replyToName }}</span>
     </p>
 
-    <textarea
-      class="composer__input"
-      rows="3"
-      :value="draft"
+    <RichTextEditor
+      type="comment"
+      :model-value="draft"
       :placeholder="placeholder"
-      :autofocus="autofocus"
-      @input="onInput"
+      :mention-members="mentionMembers"
+      :current-user-id="currentUserId"
+      :enable-post-tags="false"
+      @update:model-value="onInput"
     />
 
     <div class="composer__actions">
@@ -96,22 +105,6 @@ function handleCancel() {
 .composer__target {
   color: var(--ac);
   font-weight: 500;
-}
-
-.composer__input {
-  width: 100%;
-  min-height: 84px;
-  padding: 10px 12px;
-  color: var(--tx);
-  background: var(--bg);
-  border: 1px solid var(--line2);
-  border-radius: var(--r-sm);
-  resize: vertical;
-}
-
-.composer__input:focus {
-  outline: 2px solid var(--ac-soft);
-  border-color: var(--ac);
 }
 
 .composer__actions {

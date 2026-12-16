@@ -162,6 +162,7 @@ async function mountPage() {
       plugins: [router],
       stubs: {
         UserNavbar: true,
+        AdminMaintenanceCard: true,
         AdminDateField: AdminDateFieldStub,
         OverviewTrendChart: OverviewTrendChartStub,
         BreakdownChart: {

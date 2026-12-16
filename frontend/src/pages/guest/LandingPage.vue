@@ -100,7 +100,6 @@ onBeforeUnmount(() => {
 
 <template>
 <div class="landing-page">
-<RouterLink class="announce" to="/communities">DevClimb Nexus is now in beta. Explore community-managed puzzle libraries, programming contests, and more.</RouterLink>
 <UserNavbar v-if="isSignedIn" />
 <GuestNavbar v-else />
 
@@ -117,7 +116,7 @@ onBeforeUnmount(() => {
       <span class="l2">built around communities.</span>
     </h1>
     <p class="sub">Solve programming puzzles, participate in contests, and contribute to shared puzzle libraries. Each community manages its own puzzles, members, and activities.</p>
-    <div class="cta-row"><RouterLink class="btn p" to="/login">Get started</RouterLink><RouterLink class="btn" to="/communities">Explore communities</RouterLink></div>
+    <div class="cta-row"><RouterLink class="btn p" to="/login">Get started</RouterLink><RouterLink class="btn" to="/explore/communities">Explore communities</RouterLink></div>
   </div>
 </header>
 
@@ -245,7 +244,7 @@ onBeforeUnmount(() => {
 <section class="sec flush" id="communities"><span class="plus l" aria-hidden="true">+</span><span class="plus r" aria-hidden="true">+</span>
   <div class="sh">
     <div><div class="label"><b>[ 04 / 06 ]</b> communities</div><h2 class="rv">Community <span class="ac">management</span></h2></div>
-    <div class="r rv"><p class="lead">Each community has its own members, configurable roles, puzzle library, and contests. Members can contribute puzzles, while moderators review submissions before they become part of the library.</p><RouterLink class="link" to="/communities">Browse communities ›</RouterLink></div>
+    <div class="r rv"><p class="lead">Each community has its own members, configurable roles, puzzle library, and contests. Members can contribute puzzles, while moderators review submissions before they become part of the library.</p><RouterLink class="link" to="/explore/communities">Browse communities ›</RouterLink></div>
   </div>
   <div class="bleed cm" aria-live="polite">
     <div class="cm-id">
@@ -349,7 +348,7 @@ onBeforeUnmount(() => {
   <div>
     <h2 class="rv">Get started with <span class="ac">DevClimb Nexus</span></h2>
     <p class="rv">Create an account, join a community, and start solving puzzles from its library.</p>
-    <div class="cta-row rv"><RouterLink class="btn p" to="/login">Create account</RouterLink><RouterLink class="btn" to="/communities">Browse communities</RouterLink></div>
+    <div class="cta-row rv"><RouterLink class="btn p" to="/login">Create account</RouterLink><RouterLink class="btn" to="/explore/communities">Browse communities</RouterLink></div>
   </div>
   <div class="start rv" id="start" aria-label="Getting started checklist">
     <div class="h">// getting started</div>

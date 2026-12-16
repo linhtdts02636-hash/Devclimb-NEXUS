@@ -1,4 +1,5 @@
 <script setup>
+import SkeletonCard from '../../components/common/SkeletonCard.vue'
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import Avatar from '../../components/common/Avatar.vue'
@@ -15,6 +16,7 @@ import { describeApiError } from '../../config/apiClient'
 import { fetchCommunity, fetchCommunityPuzzles, fetchMembers, fetchRoles, joinCommunity, leaveCommunity } from '../../features/community/communityApi'
 import { fetchCommunityTagList } from '../../features/community/communityTagApi'
 import CommunityContests from '../../features/contest/components/CommunityContests.vue'
+import CommunityDefaultBanner from '../../features/community/components/CommunityDefaultBanner.vue'
 import CommunityHeaderActions from '../../features/community/components/CommunityHeaderActions.vue'
 import CommunitySideCards from '../../features/community/components/CommunitySideCards.vue'
 import CommunitySidebar from '../../features/community/components/CommunitySidebar.vue'
@@ -26,6 +28,20 @@ import { toPuzzleCard } from '../../features/puzzle/puzzleMapper'
 import { useAuthStore } from '../../stores/authStore'
 
 const route = useRoute()
+const hasCopiedName = ref(false)
+let copiedNameTimer = null
+
+async function copyCommunityName() {
+  try {
+    await navigator.clipboard.writeText(community.value.name)
+  } catch {
+    // Trình duyệt chặn clipboard (ví dụ trang không phải HTTPS) thì bỏ qua, không báo là đã copy.
+    return
+  }
+  hasCopiedName.value = true
+  clearTimeout(copiedNameTimer)
+  copiedNameTimer = setTimeout(() => { hasCopiedName.value = false }, 1500)
+}
 const router = useRouter()
 const authStore = useAuthStore()
 const dateFormat = new Intl.DateTimeFormat('en', { year: 'numeric', month: 'short', day: 'numeric' })
@@ -458,30 +474,33 @@ onBeforeUnmount(() => {
     <CommunitySidebar class="left" :current-community="community" />
 
     <main class="content">
-      <div v-if="loadStatus === 'loading'" aria-busy="true" aria-label="Loading community">
-        <div class="skeleton banner"></div>
-        <div class="skeleton line"></div>
+      <div v-if="loadStatus === 'loading'" class="loading-skeleton">
+        <SkeletonCard height="176px" plain label="Loading community" />
+        <SkeletonCard height="56px" plain />
       </div>
 
       <div v-else-if="loadStatus !== 'ready'" class="state" role="alert">
         <h1>{{ loadStatus === 'missing' ? 'Community not found' : 'Could not load this community' }}</h1>
         <p>{{ loadStatus === 'missing' ? 'It may not exist, or it may be private.' : loadError }}</p>
-        <RouterLink class="btn" to="/communities">Back to communities</RouterLink>
+        <RouterLink class="btn" to="/explore/communities">Back to communities</RouterLink>
       </div>
 
       <template v-else>
         <div class="banner">
           <img v-if="community.bannerUrl" :src="community.bannerUrl" alt="" />
-          <svg v-else viewBox="0 0 1200 176" preserveAspectRatio="none" aria-hidden="true">
-            <path d="M0 176V124l160-52 140 42 180-72 200 84 150-42 190 62 180-32v62z" fill="var(--s3)" opacity=".55" />
-            <path d="M0 176V146l200-42 160 32 220-62 180 72 170-32 270 52v10z" fill="var(--ac)" opacity=".16" />
-          </svg>
+          <CommunityDefaultBanner v-else />
         </div>
 
         <header class="header">
           <Avatar class="community-avatar" :src="community.imageUrl" :name="community.name" :size="96" :show-name="false" :clickable="false" />
           <div class="identity">
-            <h1><span class="prefix">c/</span>{{ community.name }}</h1>
+            <h1>
+              <span class="prefix">c/</span>{{ community.name }}
+              <button type="button" class="copy-name" :aria-label="hasCopiedName ? 'Copied' : 'Copy community name'" :title="hasCopiedName ? 'Copied' : 'Copy community name'" @click="copyCommunityName">
+                <svg v-if="!hasCopiedName" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2" /><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" /></svg>
+                <svg v-else viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5" /></svg>
+              </button>
+            </h1>
             <p class="meta">
               <span class="badge">{{ community.isPublic ? 'public' : 'private' }}</span>
               <span><b>{{ community.memberCount }}</b> {{ community.memberCount === 1 ? 'member' : 'members' }}</span>

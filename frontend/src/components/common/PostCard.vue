@@ -82,7 +82,13 @@ const menuOpen = ref(false)
 const rootElement = ref(null)
 const router = useRouter()
 
+const viewedImageSource = ref('')
+
 function handleRichContentClick(event) {
+  if (event.target?.tagName === 'IMG' && event.target.src) {
+    viewedImageSource.value = event.target.src
+    return
+  }
   const link = event.target?.closest?.('a.mention[href^="/user/"]')
   if (!link || !router?.push) return
   event.preventDefault()
@@ -94,7 +100,9 @@ function closeMenuOnOutsideClick(event) {
 }
 
 function closeMenuOnEscape(event) {
-  if (event.key === 'Escape') menuOpen.value = false
+  if (event.key !== 'Escape') return
+  menuOpen.value = false
+  viewedImageSource.value = ''
 }
 
 onMounted(() => {
@@ -174,6 +182,13 @@ const sanitizedRichContent = computed(() => (isRichContent.value ? sanitizeRichH
       </span>
     </p>
 
+    <Teleport to="body">
+      <div v-if="viewedImageSource" class="image-viewer" role="dialog" aria-modal="true" aria-label="Image viewer" @click="viewedImageSource = ''">
+        <img class="image-viewer__image" :src="viewedImageSource" alt="" />
+        <button type="button" class="image-viewer__close" aria-label="Close" @click="viewedImageSource = ''">×</button>
+      </div>
+    </Teleport>
+
     <PostImages v-if="images?.length" :images="images" />
     <PostFiles :files="files" />
 
@@ -189,14 +204,14 @@ const sanitizedRichContent = computed(() => (isRichContent.value ? sanitizeRichH
         v-if="showCommentAction"
         class="post__comment-btn"
         type="button"
-        aria-label="Open post comments"
+        :aria-label="`Open post comments, ${commentCount} comments`"
+        title="Comments"
         @click="emit('comment', post)"
       >
         <svg viewBox="0 0 24 24" aria-hidden="true">
           <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
         </svg>
         <span>{{ commentCount }}</span>
-        <span class="post__comment-label">Comments</span>
       </button>
     </div>
   </article>
@@ -250,7 +265,7 @@ const sanitizedRichContent = computed(() => (isRichContent.value ? sanitizeRichH
   gap: 5px;
   align-items: center;
   padding: 1px 8px 1px 6px;
-  font: 500 var(--t-xs) var(--f-mono);
+  font: 500 var(--t-xs) var(--f-head);
   color: var(--role-color);
   white-space: nowrap;
   border: 1px solid var(--role-color);
@@ -361,7 +376,7 @@ const sanitizedRichContent = computed(() => (isRichContent.value ? sanitizeRichH
 
 .post__tag {
   margin-right: 6px;
-  font: 400 var(--t-xs) var(--f-mono);
+  font: 400 var(--t-xs) var(--f-head);
   color: var(--ac);
 }
 
@@ -406,14 +421,40 @@ const sanitizedRichContent = computed(() => (isRichContent.value ? sanitizeRichH
   stroke-linejoin: round;
 }
 
-.post__comment-label {
-  color: inherit;
-}
-
 @media (max-width: 480px) {
   .post {
     padding: var(--s-3);
     border-radius: var(--r-sm);
   }
+}
+
+.image-viewer {
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  display: grid;
+  place-items: center;
+  background: rgb(0 0 0 / 0.88);
+}
+
+.image-viewer__image {
+  max-width: min(92vw, 1200px);
+  max-height: 88vh;
+  object-fit: contain;
+}
+
+.image-viewer__close {
+  position: absolute;
+  top: 16px;
+  right: 16px;
+  width: 44px;
+  height: 44px;
+  border: 1px solid var(--line2);
+  border-radius: 50%;
+  background: var(--s1);
+  color: var(--tx);
+  font-size: 26px;
+  line-height: 1;
+  cursor: pointer;
 }
 </style>

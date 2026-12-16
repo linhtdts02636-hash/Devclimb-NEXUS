@@ -91,7 +91,7 @@ h2 {
   gap: var(--s-2);
   align-items: center;
   padding: var(--s-3) var(--s-4);
-  font: 400 11px var(--f-mono);
+  font: 400 11px var(--f-head);
   letter-spacing: 0.06em;
   text-transform: uppercase;
   color: var(--tx2);
@@ -129,7 +129,7 @@ h2 {
   gap: 5px;
   align-items: center;
   padding: 1px 8px 1px 6px;
-  font: 500 var(--t-xs) var(--f-mono);
+  font: 500 var(--t-xs) var(--f-head);
   color: var(--role-color);
   white-space: nowrap;
   border: 1px solid var(--role-color);
@@ -144,7 +144,7 @@ h2 {
 }
 
 small {
-  font: 400 var(--t-xs) var(--f-mono);
+  font: 400 var(--t-xs) var(--f-head);
   color: var(--tx2);
 }
 

@@ -1,9 +1,11 @@
 <script setup>
+import SkeletonCard from '../../components/common/SkeletonCard.vue'
 import { computed, onBeforeUnmount, ref, watch } from "vue"
 import { useRoute } from "vue-router"
 import PostCard from "../../components/common/PostCard.vue"
 import UserNavbar from "../../components/layouts/user/UserNavbar.vue"
 import CommentSection from "../../features/comment/components/CommentSection.vue"
+import { useCommentMembers } from "../../features/comment/useCommentMembers"
 import {
   createPostComment,
   deleteComment,
@@ -88,11 +90,15 @@ const commentSectionRef = ref(null)
 const currentUserId = computed(() => authStore.profile?.id ?? null)
 // Moderator có REMOVE_CONTENT trong cộng đồng của puzzle hoặc admin nền tảng được xóa comment của người khác.
 const canRemoveOthers = ref(false)
+// Cộng đồng sở hữu puzzle, dùng để gợi ý @mention thành viên trong ô soạn comment.
+const puzzleCommunityName = ref("")
+const commentMembers = useCommentMembers(puzzleCommunityName)
 
 async function loadModerationRights() {
   canRemoveOthers.value = authStore.profile?.admin === true
   try {
     const puzzle = await fetchPuzzle(puzzleId.value)
+    puzzleCommunityName.value = puzzle.communityName ?? ""
     const community = await fetchCommunity(puzzle.communityName)
     if (community?.membership?.permissions?.includes("REMOVE_CONTENT")) canRemoveOthers.value = true
   } catch {
@@ -356,7 +362,7 @@ function focusCommentComposer() {
   commentSectionRef.value?.scrollIntoView({ behavior: "smooth", block: "start" })
   // Đợi scroll/render xong rồi focus textarea trong composer.
   requestAnimationFrame(() => {
-    const textarea = commentSectionRef.value?.querySelector?.("textarea")
+    const textarea = commentSectionRef.value?.querySelector?.("[contenteditable=true], textarea")
     textarea?.focus?.()
   })
 }
@@ -383,7 +389,7 @@ watch(
   <main class="page">
     <RouterLink class="back" :to="`/puzzle/${puzzleId}`">← Back to puzzle</RouterLink>
 
-    <p v-if="loadingPost" class="state">Loading post...</p>
+    <SkeletonCard v-if="loadingPost" height="260px" label="Loading post" />
     <p v-else-if="postError" class="state state--error">{{ postError }}</p>
 
     <PostCard
@@ -403,6 +409,7 @@ watch(
 
     <div ref="commentSectionRef">
       <CommentSection
+        :mention-members="commentMembers"
         v-if="post"
         v-model:draft="commentDraft"
         :comments="comments"

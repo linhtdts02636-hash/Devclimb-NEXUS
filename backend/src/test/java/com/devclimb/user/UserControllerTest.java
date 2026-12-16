@@ -61,7 +61,7 @@ class UserControllerTest {
 		// Tìm kiếm user trả về danh sách rút gọn (không lộ email); profile không tồn tại trả 404.
 		when(userSearchService.search("an", 8)).thenReturn(List.of(new UserSearchResultDTO(8, "an", null)));
 		when(userProfileService.getProfile(8, null)).thenReturn(
-				new UserProfileDTO(8, "an", null, null, "bio", Instant.EPOCH, 2, 5, false));
+				new UserProfileDTO(8, "an", null, null, "bio", Instant.EPOCH, 2, 5, false, true));
 		when(userProfileService.getProfile(99, null)).thenThrow(new ApiException(ErrorCode.PROFILE_NOT_FOUND));
 
 		mockMvc.perform(get("/api/users").param("q", "an"))
@@ -70,11 +70,25 @@ class UserControllerTest {
 
 		mockMvc.perform(get("/api/users/8"))
 				.andExpect(status().isOk())
-				.andExpect(jsonPath("$.name").value("an"));
+				.andExpect(jsonPath("$.name").value("an"))
+				.andExpect(jsonPath("$.admin").value(true));
 
 		mockMvc.perform(get("/api/users/99"))
 				.andExpect(status().isNotFound())
 				.andExpect(jsonPath("$.code").value("PROFILE_NOT_FOUND"));
+	}
+
+	@Test
+	void getFollowedUsers_returnsListForSignedInUser() throws Exception {
+		// "me/following" phải khớp trước "/{id}", nếu không "me" bị hiểu là id và trả 400.
+		when(userProfileService.getFollowedUsers(eq(TestData.firebaseUser())))
+				.thenReturn(List.of(new UserSearchResultDTO(8, "an", "https://img/an.png")));
+
+		mockMvc.perform(get("/api/users/me/following")
+						.requestAttr(FirebaseAuthenticationFilter.AUTHENTICATED_USER_ATTRIBUTE, TestData.firebaseUser()))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$[0].id").value(8))
+				.andExpect(jsonPath("$[0].name").value("an"));
 	}
 
 	@Test

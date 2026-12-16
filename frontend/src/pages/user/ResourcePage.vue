@@ -13,7 +13,7 @@ const resource = computed(() => RESOURCES.find((item) => item.slug === route.par
   <main class="page">
     <h1>{{ resource ? resource.label : 'Page not found' }}</h1>
     <p>{{ resource ? 'This page is coming soon.' : 'There is no such page.' }}</p>
-    <RouterLink class="btn" to="/communities">Back to communities</RouterLink>
+    <RouterLink class="btn" to="/explore/communities">Back to communities</RouterLink>
   </main>
 </template>
 

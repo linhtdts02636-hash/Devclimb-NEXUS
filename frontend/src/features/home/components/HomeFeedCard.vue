@@ -74,7 +74,7 @@ const communityProps = () => toHomeCommunityCard(props.item, props.isJoined)
 }
 
 .people-card__label {
-  font: 400 11px var(--f-mono);
+  font: 400 11px var(--f-head);
   letter-spacing: 0.06em;
   text-transform: uppercase;
   color: var(--tx2);
@@ -106,7 +106,7 @@ const communityProps = () => toHomeCommunityCard(props.item, props.isJoined)
   width: 32px;
   height: 32px;
   color: var(--tx);
-  font: 500 11px var(--f-mono);
+  font: 500 11px var(--f-head);
   background: var(--s3);
   border-radius: 50%;
 }
@@ -123,7 +123,7 @@ const communityProps = () => toHomeCommunityCard(props.item, props.isJoined)
 .people-card__who small {
   overflow: hidden;
   color: var(--tx2);
-  font: 400 var(--t-xs) var(--f-mono);
+  font: 400 var(--t-xs) var(--f-head);
   text-overflow: ellipsis;
   white-space: nowrap;
 }

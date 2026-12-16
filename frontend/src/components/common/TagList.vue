@@ -79,7 +79,7 @@ const resolvedSubtitle = computed(() => {
 
 .card-sub {
   margin-top: 2px;
-  font: 400 var(--t-xs) var(--f-mono);
+  font: 400 var(--t-xs) var(--f-head);
   color: var(--tx2);
 }
 
@@ -105,7 +105,7 @@ const resolvedSubtitle = computed(() => {
   border-radius: 999px;
   background: var(--s2);
   border: 1px solid var(--line);
-  font: 400 var(--t-xs) var(--f-mono);
+  font: 400 var(--t-xs) var(--f-head);
 }
 
 .tags-card.compact .tag-pill {

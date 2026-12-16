@@ -24,7 +24,7 @@ const meta = computed(() => announcementType(props.type))
   border-radius: 999px;
   background: var(--s2);
   color: var(--tx2);
-  font: 500 10px / 1.2 var(--f-mono);
+  font: 500 10px / 1.2 var(--f-head);
   letter-spacing: 0.06em;
   text-transform: uppercase;
   white-space: nowrap;

@@ -59,7 +59,10 @@ const addableMembers = computed(() => props.members.filter((member) => !member.i
 
 function describeRole(role) {
   if (role.type === 'OWNER') return 'Created the community. Can do everything.'
-  if (role.type === 'DEFAULT') return 'Given to everyone who joins. Always grey and cannot be changed.'
+  if (role.type === 'DEFAULT') {
+    const base = 'Given to everyone who joins.'
+    return role.permissions.length ? `${base} ${role.permissions.map(describePermission).join(', ')}.` : base
+  }
   return role.permissions.length ? role.permissions.map(describePermission).join(', ') : 'No extra permissions.'
 }
 
@@ -257,7 +260,7 @@ function banFromCommunity(member) {
 
 h2 {
   margin-bottom: var(--s-3);
-  font: 400 11px var(--f-mono);
+  font: 400 11px var(--f-head);
   letter-spacing: 0.06em;
   text-transform: uppercase;
   color: var(--tx2);
@@ -320,7 +323,7 @@ h2 {
 .count {
   min-width: 3ch;
   text-align: right;
-  font: 500 var(--t-sm) var(--f-mono);
+  font: 500 var(--t-sm) var(--f-head);
   font-variant-numeric: tabular-nums;
 }
 
@@ -381,7 +384,7 @@ h3 i {
 
 .badge {
   padding: 1px var(--s-2);
-  font: 400 var(--t-xs) var(--f-mono);
+  font: 400 var(--t-xs) var(--f-head);
   color: var(--tx2);
   background: var(--s2);
   border-radius: 999px;
@@ -583,7 +586,7 @@ select:focus-visible {
 
 .people small {
   margin-left: auto;
-  font: 400 var(--t-xs) var(--f-mono);
+  font: 400 var(--t-xs) var(--f-head);
   color: var(--tx2);
   white-space: nowrap;
 }

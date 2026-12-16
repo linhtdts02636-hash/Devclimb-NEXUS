@@ -11,6 +11,7 @@ import org.springframework.context.annotation.Configuration;
 import org.springframework.core.io.Resource;
 
 import com.devclimb.common.security.FirebaseAuthenticationFilter;
+import com.devclimb.maintenance.MaintenanceService;
 import com.google.auth.oauth2.GoogleCredentials;
 import com.google.firebase.FirebaseApp;
 import com.google.firebase.FirebaseOptions;
@@ -43,9 +44,10 @@ public class FirebaseConfiguration {
 	}
 
 	@Bean
-	public FilterRegistrationBean<FirebaseAuthenticationFilter> firebaseAuthenticationFilter(FirebaseAuth firebaseAuth) {
+	public FilterRegistrationBean<FirebaseAuthenticationFilter> firebaseAuthenticationFilter(FirebaseAuth firebaseAuth,
+			MaintenanceService maintenanceService) {
 		FilterRegistrationBean<FirebaseAuthenticationFilter> registration = new FilterRegistrationBean<>(
-				new FirebaseAuthenticationFilter(firebaseAuth));
+				new FirebaseAuthenticationFilter(firebaseAuth, maintenanceService));
 		// Servlet container chuẩn hóa đường dẫn trước khi so khớp, nên các biến thể mã hóa hoặc có ";param" không thể bỏ qua filter.
 		registration.addUrlPatterns("/api/*");
 		return registration;

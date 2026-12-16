@@ -1,9 +1,10 @@
 <script setup>
-import { onMounted, ref } from 'vue'
+import { onBeforeUnmount, onMounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import Avatar from '../../components/common/Avatar.vue'
 import UserNavbar from '../../components/layouts/user/UserNavbar.vue'
 import { describeApiError } from '../../config/apiClient'
+import CommunityPreviewCard from '../../features/community/components/CommunityPreviewCard.vue'
 import CommunityForm from '../../features/community/components/CommunityForm.vue'
 import CommunityTagsField from '../../features/community/components/CommunityTagsField.vue'
 import DeleteCommunityDialog from '../../features/community/components/DeleteCommunityDialog.vue'
@@ -12,11 +13,16 @@ import RoleManager from '../../features/community/components/RoleManager.vue'
 import { deleteCommunity, fetchCommunity, updateCommunity } from '../../features/community/communityApi'
 import { fetchCommunityTagList } from '../../features/community/communityTagApi'
 
-const SECTIONS = [
-  { id: 'general', label: 'General' },
-  { id: 'roles', label: 'Roles' },
-  { id: 'moderation', label: 'Moderation' },
-  { id: 'danger', label: 'Danger zone' },
+// Nhóm mục ở thanh bên trái, theo kiểu cài đặt server của Discord.
+const NAV_GROUPS = [
+  { title: 'Community', sections: [{ id: 'general', label: 'General' }] },
+  {
+    title: 'Management',
+    sections: [
+      { id: 'roles', label: 'Roles' },
+      { id: 'moderation', label: 'Moderation' },
+    ],
+  },
 ]
 
 const route = useRoute()
@@ -31,6 +37,9 @@ const loadError = ref('')
 const isSaving = ref(false)
 const formError = ref('')
 const isDeleteDialogOpen = ref(false)
+// Bật tạm khi người dùng cố thoát lúc còn thay đổi chưa lưu, để thanh lưu rung nhắc nhở.
+const isSaveBarShaking = ref(false)
+let shakeTimer = null
 const isDeleting = ref(false)
 const deleteError = ref('')
 const selectedTags = ref([])
@@ -38,8 +47,11 @@ const savedTags = ref([])
 const tagsReady = ref(false)
 const tagsLoading = ref(false)
 const tagsLoadError = ref('')
+// Giá trị đang nhập ở form, dùng vẽ thẻ xem trước trước khi lưu.
+const livePreview = ref({ name: '', description: '', isPublic: true, imagePreviewUrl: '', bannerPreviewUrl: '' })
 
 onMounted(async () => {
+  window.addEventListener('keydown', closeOnEscape)
   try {
     const loadedCommunity = await fetchCommunity(communityName)
     if (!loadedCommunity.membership?.isOwner) {
@@ -68,6 +80,31 @@ async function loadTags() {
   } finally {
     tagsLoading.value = false
   }
+}
+
+onBeforeUnmount(() => {
+  window.removeEventListener('keydown', closeOnEscape)
+  clearTimeout(shakeTimer)
+})
+
+// Thoát cài đặt: còn thay đổi chưa lưu thì ở lại và rung thanh lưu thay vì mất dữ liệu âm thầm.
+function closeSettings() {
+  if (isDirty.value) {
+    isSaveBarShaking.value = true
+    clearTimeout(shakeTimer)
+    shakeTimer = setTimeout(() => {
+      isSaveBarShaking.value = false
+    }, 500)
+    return
+  }
+  router.push(`/community/${communityName}`)
+}
+
+function closeOnEscape(event) {
+  // Chỉ tab General theo dõi thay đổi chưa lưu; ở Roles và Moderation, Escape thường dùng để đóng dropdown nên không được rời trang.
+  if (event.key !== 'Escape' || event.defaultPrevented || activeSection.value !== 'general') return
+  if (isDeleteDialogOpen.value || document.querySelector('dialog[open]')) return
+  closeSettings()
 }
 
 function markDirty() {
@@ -104,7 +141,7 @@ async function handleDelete(confirmedName) {
   deleteError.value = ''
   try {
     await deleteCommunity(communityName, confirmedName)
-    router.push('/communities')
+    router.push('/explore/communities')
   } catch (error) {
     deleteError.value = describeApiError(error).message
     isDeleting.value = false
@@ -120,32 +157,42 @@ function closeDeleteDialog() {
 <template>
   <UserNavbar />
   <main class="page">
-    <RouterLink class="back" :to="`/community/${communityName}`">&larr; Back to c/{{ communityName }}</RouterLink>
-    <div class="title">
-      <Avatar :src="community?.imageUrl" :name="communityName" :size="48" :show-name="false" />
-      <div>
-        <h1><span>c/</span>{{ communityName }}</h1>
-        <p>Community settings</p>
-      </div>
-    </div>
-
     <p v-if="loadError" class="load-error" role="alert">{{ loadError }}</p>
 
-    <div v-else-if="community" class="layout">
-      <nav class="menu" aria-label="Settings sections">
-        <template v-for="section in SECTIONS" :key="section.id">
-          <div v-if="section.id === 'danger'" class="separator"></div>
-          <button type="button" :class="{ bad: section.id === 'danger' }" :aria-current="activeSection === section.id" @click="activeSection = section.id">{{ section.label }}</button>
-        </template>
-      </nav>
+    <div v-else-if="community" class="shell">
+      <aside class="rail">
+        <nav class="menu" aria-label="Settings sections">
+          <div class="menu-community">
+            <Avatar :src="community.imageUrl" :name="communityName" :size="28" :show-name="false" :clickable="false" />
+            <span>c/{{ communityName }}</span>
+          </div>
+          <div v-for="group in NAV_GROUPS" :key="group.title" class="menu-group">
+            <p class="menu-title">{{ group.title }}</p>
+            <button
+              v-for="section in group.sections"
+              :key="section.id"
+              type="button"
+              :aria-current="activeSection === section.id"
+              @click="activeSection = section.id"
+            >{{ section.label }}</button>
+          </div>
+          <div class="separator"></div>
+          <button type="button" class="bad" @click="isDeleteDialogOpen = true">Delete community</button>
+        </nav>
+      </aside>
 
-      <div>
+      <div class="content">
+        <button type="button" class="close" aria-label="Close settings" @click="closeSettings">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg>
+          <kbd>ESC</kbd>
+        </button>
+
         <section v-show="activeSection === 'general'" class="panel" aria-labelledby="general-heading">
           <header>
             <h2 id="general-heading">General</h2>
             <p>Name, description, visibility, image, banner and tags.</p>
           </header>
-          <div class="card">
+          <div class="general-layout">
             <CommunityForm
               :key="formVersion"
               form-id="community-settings-form"
@@ -156,6 +203,7 @@ function closeDeleteDialog() {
               :form-error="formError"
               @submit="handleSave"
               @edit="markDirty"
+              @update:preview="livePreview = $event"
             >
               <template #after-banner>
                 <CommunityTagsField
@@ -173,32 +221,28 @@ function closeDeleteDialog() {
                 </div>
               </template>
             </CommunityForm>
+            <div class="preview-column">
+              <CommunityPreviewCard
+                :name="livePreview.name"
+                :description="livePreview.description"
+                :is-public="livePreview.isPublic"
+                :image-url="livePreview.imagePreviewUrl"
+                :banner-url="livePreview.bannerPreviewUrl"
+                :tags="selectedTags"
+                :member-count="community.memberCount ?? null"
+                :created-at="community.createdAt ?? ''"
+              />
+            </div>
           </div>
         </section>
 
         <RoleManager v-if="activeSection === 'roles'" :community-name="communityName" />
 
         <ModerationSettings v-if="activeSection === 'moderation'" :community="community" />
-
-        <section v-show="activeSection === 'danger'" class="panel" aria-labelledby="danger-heading">
-          <header>
-            <h2 id="danger-heading">Danger zone</h2>
-            <p>These actions cannot be undone.</p>
-          </header>
-          <div class="card danger-zone">
-            <div class="danger-row">
-              <div>
-                <h3>Delete this community</h3>
-                <p>Permanently removes its members, posts, puzzles, contests and everything else in it.</p>
-              </div>
-              <button type="button" class="btn delete" @click="isDeleteDialogOpen = true">Delete community</button>
-            </div>
-          </div>
-        </section>
       </div>
     </div>
 
-    <div class="save-bar" :class="{ visible: isDirty && activeSection === 'general' }" role="region" aria-label="Unsaved changes" :inert="!(isDirty && activeSection === 'general')">
+    <div class="save-bar" :class="{ visible: isDirty && activeSection === 'general', shake: isSaveBarShaking }" role="region" aria-label="Unsaved changes" :inert="!(isDirty && activeSection === 'general')">
       <div class="save-bar-inner">
         <span>You have unsaved changes.</span>
         <button type="button" class="btn" :disabled="isSaving" @click="discardChanges">Discard</button>
@@ -222,59 +266,60 @@ function closeDeleteDialog() {
 
 <style scoped>
 .page {
-  max-width: 1100px;
-  margin: 0 auto;
-  padding: var(--s-5) var(--s-5) 120px;
+  padding-bottom: 120px;
 }
 
-.back {
-  font-size: var(--t-sm);
-  color: var(--tx2);
-}
-
-.back:hover {
-  color: var(--tx);
-}
-
-.title {
-  display: flex;
-  gap: var(--s-4);
-  align-items: center;
-  margin: var(--s-4) 0 var(--s-5);
-}
-
-h1 {
-  font: 600 26px / 1.2 var(--f-head);
-  letter-spacing: -0.025em;
-}
-
-h1 span {
-  font-family: var(--f-mono);
-  font-weight: 400;
-  color: var(--tx2);
-}
-
-.title p {
-  font-size: var(--t-sm);
-  color: var(--tx2);
-}
-
-.layout {
+.shell {
   display: grid;
-  grid-template-columns: 200px minmax(0, 1fr);
-  gap: var(--s-6);
-  align-items: start;
+  grid-template-columns: 250px minmax(0, 1fr);
+  max-width: var(--rail);
+  min-height: calc(100vh - 68px);
+  margin: 0 auto;
+  /* Hai đường kẻ dọc trùng với đường kẻ của navbar vì cùng bề rộng --rail. */
+  border-inline: 1px solid var(--line);
+}
+
+.rail {
+  display: flex;
+  justify-content: flex-end;
+  padding: var(--s-6) var(--s-4) var(--s-6) var(--s-5);
+  border-right: 1px solid var(--line);
 }
 
 .menu {
   position: sticky;
-  top: 84px;
+  top: 72px;
+  display: grid;
+  align-content: start;
+  gap: 2px;
+  width: 210px;
+}
+
+.menu-community {
+  display: flex;
+  gap: var(--s-2);
+  align-items: center;
+  padding: 0 var(--s-3) var(--s-3);
+  font: 600 var(--t-sm) var(--f-head);
+  overflow-wrap: anywhere;
+}
+
+.menu-group {
   display: grid;
   gap: 2px;
+  margin-top: var(--s-3);
+}
+
+.menu-title {
+  padding: 0 var(--s-3) var(--s-1);
+  font: 400 11px var(--f-head);
+  color: var(--tx2);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
 }
 
 .menu button {
-  height: 38px;
+  height: 34px;
   padding: 0 var(--s-3);
   font-size: var(--t-sm);
   font-weight: 500;
@@ -290,19 +335,61 @@ h1 span {
 
 .menu button[aria-current='true'] {
   color: var(--tx);
-  background: var(--s2);
-  box-shadow: inset 2px 0 0 var(--ac);
+  background: var(--s3);
 }
 
-.menu button.bad:hover,
-.menu button.bad[aria-current='true'] {
+.menu button.bad {
   color: var(--bad);
+}
+
+.menu button.bad:hover {
+  background: color-mix(in srgb, var(--bad) 12%, transparent);
 }
 
 .separator {
   height: 1px;
-  margin: var(--s-2) 0;
+  margin: var(--s-3);
   background: var(--line);
+}
+
+.content {
+  position: relative;
+  width: 100%;
+  max-width: 1040px;
+  padding: var(--s-6) var(--s-8) var(--s-6) var(--s-6);
+}
+
+.close {
+  position: absolute;
+  top: var(--s-6);
+  right: var(--s-2);
+  display: grid;
+  gap: 2px;
+  justify-items: center;
+  color: var(--tx2);
+  cursor: pointer;
+  background: none;
+  border: 0;
+}
+
+.close svg {
+  width: 36px;
+  height: 36px;
+  padding: 8px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  border: 2px solid currentColor;
+  border-radius: 999px;
+}
+
+.close:hover {
+  color: var(--tx);
+}
+
+.close kbd {
+  font: 600 10px var(--f-head);
 }
 
 .panel {
@@ -321,45 +408,28 @@ h1 span {
   color: var(--tx2);
 }
 
-.card {
-  padding: var(--s-5);
-  background: var(--s1);
-  border: 1px solid var(--line2);
-  border-radius: var(--r);
+.general-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 620px) 300px;
+  gap: var(--s-8);
+  align-items: start;
 }
 
-.danger-zone {
-  border-color: var(--bad);
+.preview-column {
+  position: sticky;
+  top: 72px;
 }
 
-.danger-row {
-  display: flex;
-  gap: var(--s-5);
-  align-items: center;
-  justify-content: space-between;
-}
+@media (max-width: 1100px) {
+  .general-layout {
+    grid-template-columns: minmax(0, 620px);
+  }
 
-.danger-row h3 {
-  font: 600 var(--t-md) var(--f-head);
-  color: var(--bad);
-}
-
-.danger-row p {
-  max-width: 46ch;
-  font-size: var(--t-sm);
-  color: var(--tx2);
-}
-
-.btn.delete {
-  flex: none;
-  color: var(--bad);
-  background: transparent;
-  border: 1px solid var(--bad);
-}
-
-.btn.delete:hover {
-  color: var(--bg);
-  background: var(--bad);
+  .preview-column {
+    position: static;
+    order: -1;
+    max-width: 300px;
+  }
 }
 
 .load-error {
@@ -400,12 +470,28 @@ h1 span {
   transform: none;
 }
 
+.save-bar.shake {
+  animation: shake 0.4s;
+}
+
+@keyframes shake {
+  20%,
+  60% {
+    transform: translateX(-6px);
+  }
+
+  40%,
+  80% {
+    transform: translateX(6px);
+  }
+}
+
 .save-bar-inner {
   display: flex;
   gap: var(--s-3);
   align-items: center;
   justify-content: flex-end;
-  max-width: 1100px;
+  max-width: 1040px;
   margin: 0 auto;
   padding: var(--s-3) var(--s-5);
 }
@@ -417,33 +503,53 @@ h1 span {
 }
 
 @media (max-width: 820px) {
-  .layout {
+  .shell {
     grid-template-columns: 1fr;
+  }
+
+  .rail {
+    padding: var(--s-3) var(--s-4);
+    border-right: 0;
+    border-bottom: 1px solid var(--line);
   }
 
   .menu {
     position: static;
     display: flex;
+    width: 100%;
     overflow-x: auto;
+  }
+
+  .menu-community,
+  .menu-title,
+  .separator {
+    display: none;
+  }
+
+  .menu-group {
+    display: flex;
+    margin: 0;
   }
 
   .menu button {
     flex: none;
   }
 
-  .separator {
-    display: none;
+  .content {
+    padding: var(--s-5) var(--s-4);
   }
 
-  .danger-row {
-    flex-direction: column;
-    align-items: flex-start;
+  .close {
+    top: var(--s-2);
+    right: var(--s-2);
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .save-bar {
+  .save-bar,
+  .save-bar.shake {
     transition: none;
+    animation: none;
   }
 }
 </style>

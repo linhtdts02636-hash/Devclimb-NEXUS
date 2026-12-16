@@ -26,7 +26,7 @@ defineProps({
 }
 
 .stat-label {
-  font: 500 var(--t-xs) var(--f-mono);
+  font: 500 var(--t-xs) var(--f-head);
   letter-spacing: 0.06em;
   text-transform: uppercase;
   color: var(--tx2);
@@ -34,7 +34,7 @@ defineProps({
 
 .stat-value {
   margin-top: var(--s-2);
-  font: 500 28px / 1.1 var(--f-mono);
+  font: 500 28px / 1.1 var(--f-head);
   font-variant-numeric: tabular-nums;
   letter-spacing: -0.03em;
   color: var(--tx);
@@ -42,7 +42,7 @@ defineProps({
 
 .stat-hint {
   margin-top: var(--s-1);
-  font: 400 var(--t-xs) var(--f-mono);
+  font: 400 var(--t-xs) var(--f-head);
   color: var(--tx2);
 }
 

@@ -1,4 +1,5 @@
 <script setup>
+import SkeletonCard from '../../components/common/SkeletonCard.vue'
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import SortSelect from '../../components/common/SortSelect.vue'
@@ -194,7 +195,7 @@ onBeforeUnmount(() => {
     </div>
 
     <ul v-if="isLoading" class="grid" aria-busy="true" aria-label="Loading communities">
-      <li v-for="placeholder in 8" :key="placeholder" class="skeleton"></li>
+      <li v-for="placeholder in 8" :key="placeholder"><SkeletonCard height="300px" /></li>
     </ul>
 
     <p v-else-if="errorMessage" class="state error" role="alert">{{ errorMessage }}</p>
@@ -328,7 +329,7 @@ h1 {
 
 .count {
   margin-left: var(--s-2);
-  font: 400 var(--t-xs) var(--f-mono);
+  font: 400 var(--t-xs) var(--f-head);
   color: var(--tx2);
 }
 
@@ -354,19 +355,6 @@ h1 {
   margin: 0;
   padding: 0;
   list-style: none;
-}
-
-.skeleton {
-  height: 300px;
-  background: var(--s2);
-  border-radius: var(--r);
-  animation: pulse 1.2s ease-in-out infinite alternate;
-}
-
-@keyframes pulse {
-  to {
-    background: var(--s3);
-  }
 }
 
 .more {
@@ -452,12 +440,6 @@ h1 {
 
   .bar-controls :deep(.trigger) {
     width: 100%;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .skeleton {
-    animation: none;
   }
 }
 </style>

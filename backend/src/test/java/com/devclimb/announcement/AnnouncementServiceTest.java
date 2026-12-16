@@ -165,6 +165,24 @@ class AnnouncementServiceTest {
 	}
 
 	@Test
+	void create_rejectsHtmlWithoutVisibleText() {
+		stubAdmin();
+
+		assertErrorCode(() -> service.create(firebaseUser,
+				new CreateAnnouncementRequest("Title", "<p></p>", AnnouncementType.GENERAL)),
+				ErrorCode.ANNOUNCEMENT_CONTENT_INVALID);
+	}
+
+	@Test
+	void create_rejectsContentOverTenThousandCharacters() {
+		stubAdmin();
+
+		assertErrorCode(() -> service.create(firebaseUser,
+				new CreateAnnouncementRequest("Title", "x".repeat(10_001), AnnouncementType.GENERAL)),
+				ErrorCode.ANNOUNCEMENT_CONTENT_TOO_LONG);
+	}
+
+	@Test
 	void create_rejectsBlankContent() {
 		stubAdmin();
 
@@ -319,6 +337,32 @@ class AnnouncementServiceTest {
 		List<AnnouncementRibbonDTO> result = service.ribbon();
 
 		assertThat(result.getFirst().effectiveAt()).isEqualTo(createdAt);
+	}
+
+	@Test
+	void list_summaryKeepsAngleBracketsInLegacyPlainText() {
+		Announcement legacy = announcement(7, Instant.now(), null, false, AnnouncementType.GENERAL, "Legacy",
+				"Use a <foo and c> d, x<y and z>w");
+		when(announcementRepository.findPage(any(Pageable.class))).thenReturn(List.of(legacy));
+		when(announcementRepository.countByPublishedTrue()).thenReturn(1L);
+		when(announcementRepository.countByPinnedTrueAndPublishedTrue()).thenReturn(0L);
+
+		AnnouncementPageDTO page = service.list(0, 20);
+
+		assertThat(page.items().getFirst().summary()).isEqualTo("Use a <foo and c> d, x<y and z>w");
+	}
+
+	@Test
+	void list_summaryStripsHtmlTagsFromRichContent() {
+		Announcement rich = announcement(6, Instant.now(), null, false, AnnouncementType.GENERAL, "Rich",
+				"<p>Hello <strong>world</strong> &amp; co</p><p>Second</p>");
+		when(announcementRepository.findPage(any(Pageable.class))).thenReturn(List.of(rich));
+		when(announcementRepository.countByPublishedTrue()).thenReturn(1L);
+		when(announcementRepository.countByPinnedTrueAndPublishedTrue()).thenReturn(0L);
+
+		AnnouncementPageDTO page = service.list(0, 20);
+
+		assertThat(page.items().getFirst().summary()).isEqualTo("Hello world & co Second");
 	}
 
 	@Test
