@@ -130,3 +130,5 @@ Deployment manifests and environment templates are located in [deploy/docker-com
 - **Trần Duy Linh** — [@linhtdts02636-hash](https://github.com/linhtdts02636-hash)
 - **Trần Anh Khoa** — [@JackMarines](https://github.com/JackMarines)
 - **Nguyễn Trịnh Thái Hưng** — [@hungnttts02445-svg](https://github.com/hungnttts02445-svg)
+
+**Group:** **LKH Studio** · Licensed under the [MIT License](LICENSE)

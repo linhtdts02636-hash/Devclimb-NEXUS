@@ -130,3 +130,5 @@ Các tệp cấu hình triển khai bằng Docker và biến môi trường mẫ
 - **Trần Duy Linh** — [@linhtdts02636-hash](https://github.com/linhtdts02636-hash)
 - **Trần Anh Khoa** — [@JackMarines](https://github.com/JackMarines)
 - **Nguyễn Trịnh Thái Hưng** — [@hungnttts02445-svg](https://github.com/hungnttts02445-svg)
+
+**Nhóm phát triển:** **LKH Studio** · Phát hành theo [Giấy phép MIT](LICENSE)
