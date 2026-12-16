@@ -86,7 +86,7 @@ defineExpose({ root })
 
 .grp {
   padding: var(--s-3) var(--s-3) var(--s-1);
-  font: 400 11px var(--f-mono);
+  font: 400 11px var(--f-head);
   letter-spacing: 0.06em;
   text-transform: uppercase;
   color: var(--tx2);
@@ -135,14 +135,14 @@ defineExpose({ root })
 
 .meta {
   margin-left: auto;
-  font: 400 var(--t-xs) var(--f-mono);
+  font: 400 var(--t-xs) var(--f-head);
   white-space: nowrap;
   color: var(--tx2);
 }
 
 .ent {
   visibility: hidden;
-  font: 400 11px var(--f-mono);
+  font: 400 11px var(--f-head);
   color: var(--tx2);
 }
 
@@ -163,7 +163,7 @@ defineExpose({ root })
   margin-top: var(--s-2);
   padding: var(--s-3) var(--s-3) var(--s-1);
   border-top: 1px solid var(--line);
-  font: 400 11px var(--f-mono);
+  font: 400 11px var(--f-head);
   color: var(--tx2);
 }
 

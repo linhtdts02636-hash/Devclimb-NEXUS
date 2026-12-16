@@ -47,6 +47,13 @@ public class Community {
 	@Column(name = "comm_maxwarns", nullable = false)
 	private int maxWarns = DEFAULT_MAX_WARNS;
 
+	// Vai trò Member và Owner riêng của cộng đồng này. NULL nghĩa là cộng đồng chưa đổi gì và vẫn dùng hai dòng dùng chung trong bảng role.
+	@Column(name = "comm_defaultroleid")
+	private Integer defaultRoleId;
+
+	@Column(name = "comm_ownerroleid")
+	private Integer ownerRoleId;
+
 	@Generated(event = EventType.INSERT)
 	@Column(name = "comm_createdat", insertable = false, updatable = false)
 	private Instant createdAt;
@@ -72,6 +79,14 @@ public class Community {
 
 	public void changeMaxWarns(int maxWarns) {
 		this.maxWarns = maxWarns;
+	}
+
+	public void useDefaultRole(Integer roleId) {
+		this.defaultRoleId = roleId;
+	}
+
+	public void useOwnerRole(Integer roleId) {
+		this.ownerRoleId = roleId;
 	}
 
 	// Đóng băng cộng đồng: mọi truy vấn đọc đều lọc theo active nên cộng đồng biến mất khỏi tìm kiếm và danh sách.
@@ -113,6 +128,14 @@ public class Community {
 
 	public int getMaxWarns() {
 		return maxWarns;
+	}
+
+	public Integer getDefaultRoleId() {
+		return defaultRoleId;
+	}
+
+	public Integer getOwnerRoleId() {
+		return ownerRoleId;
 	}
 
 	public boolean isActive() {

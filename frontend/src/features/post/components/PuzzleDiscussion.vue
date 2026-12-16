@@ -1,5 +1,6 @@
 <script setup>
 import { onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { useRouter } from 'vue-router'
 import PostComposerModal from './PostComposerModal.vue'
 import PostList from './PostList.vue'
 import { describeApiError } from '../../../config/apiClient'
@@ -25,6 +26,8 @@ const props = defineProps({
 })
 
 const emit = defineEmits(['count'])
+
+const router = useRouter()
 
 const posts = ref([])
 const loading = ref(false)
@@ -125,6 +128,11 @@ function handleEdit(post) {
   composerOpen.value = true
 }
 
+function openDiscussion(post) {
+  if (!post?.id || !props.puzzleId) return
+  router.push(`/puzzles/${props.puzzleId}/discussions/${post.id}`)
+}
+
 function handleCreated(created) {
   posts.value = [created, ...posts.value]
 }
@@ -207,6 +215,7 @@ onBeforeUnmount(() => {
         @retry="loadDiscussions"
         @edit="handleEdit"
         @delete="handleDelete"
+        @comment="openDiscussion"
       />
 
       <div
@@ -336,6 +345,6 @@ onBeforeUnmount(() => {
   gap: var(--s-2);
   margin: var(--s-3) 0 0;
   color: var(--tx2);
-  font: 400 var(--t-xs) var(--f-mono);
+  font: 400 var(--t-xs) var(--f-head);
 }
 </style>

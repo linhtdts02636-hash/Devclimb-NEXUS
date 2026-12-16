@@ -2,6 +2,7 @@
 import { ref } from 'vue'
 import { useRouter } from 'vue-router'
 import UserNavbar from '../../components/layouts/user/UserNavbar.vue'
+import SidebarShell from '../../components/layouts/user/SidebarShell.vue'
 import { describeApiError } from '../../config/apiClient'
 import CommunityForm from '../../features/community/components/CommunityForm.vue'
 import CommunityTagsField from '../../features/community/components/CommunityTagsField.vue'
@@ -38,8 +39,9 @@ async function handleSubmit(community) {
 
 <template>
   <UserNavbar />
+  <SidebarShell>
   <main class="page">
-    <RouterLink class="back" to="/communities">&larr; Communities</RouterLink>
+    <RouterLink class="back" to="/explore/communities">&larr; Communities</RouterLink>
     <h1>Create a community</h1>
     <p class="lead">You become its owner and can edit or delete it later.</p>
     <div class="card">
@@ -57,6 +59,7 @@ async function handleSubmit(community) {
       </CommunityForm>
     </div>
   </main>
+  </SidebarShell>
 </template>
 
 <style scoped>

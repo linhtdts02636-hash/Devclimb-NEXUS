@@ -1,7 +1,9 @@
 <script setup>
+import SkeletonCard from '../../components/common/SkeletonCard.vue'
 import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import Avatar from '../../components/common/Avatar.vue'
+import RichTextEditor from '../../components/common/RichTextEditor.vue'
 import UserNavbar from '../../components/layouts/user/UserNavbar.vue'
 import { describeApiError } from '../../config/apiClient'
 import { fetchCommunity } from '../../features/community/communityApi'
@@ -379,7 +381,9 @@ async function handleCreate() {
   syncHeaderEditors()
 
   const titleMissing = !form.title.trim()
-  const contentMissing = !form.content.trim()
+  const contentHtml = form.content || ''
+  const contentPlain = contentHtml.replace(/<[^>]*>/g, ' ').replace(/&nbsp;/gi, ' ').trim()
+  const contentMissing = !contentPlain && !/<img\b/i.test(contentHtml)
   const languagesMissing = selectedLanguages.value.length === 0
   const nextHeaderErrors = {}
   for (const languageId of selectedLanguages.value) {
@@ -496,9 +500,7 @@ onBeforeUnmount(() => {
     <UserNavbar />
 
     <div class="create-frame">
-      <div v-if="communityStatus === 'loading'" class="create-state" aria-busy="true">
-        <p>Loading community...</p>
-      </div>
+      <SkeletonCard v-if="communityStatus === 'loading'" height="320px" label="Loading community" />
 
       <div v-else-if="communityStatus !== 'ready'" class="create-state" role="alert">
         <h1>
@@ -513,7 +515,7 @@ onBeforeUnmount(() => {
         <p>{{ communityError }}</p>
         <RouterLink
           class="secondary-btn"
-          :to="community ? `/community/${community.name}` : '/communities'"
+          :to="community ? `/community/${community.name}` : '/explore/communities'"
         >
           {{ community ? 'Back to community' : 'Back to communities' }}
         </RouterLink>
@@ -703,16 +705,15 @@ onBeforeUnmount(() => {
             </div>
 
             <div class="field">
-              <label for="puzzle-content">Puzzle statement</label>
-              <textarea
-                id="puzzle-content"
+              <label>Puzzle statement</label>
+              <RichTextEditor
                 v-model="form.content"
-                class="statement-input"
-                rows="12"
+                type="puzzle"
+                :show-title="false"
                 placeholder="Describe the input, output, and constraints..."
-                :aria-invalid="errors.content ? 'true' : undefined"
-                @input="errors.content = ''"
-              ></textarea>
+                :disabled="isCreating"
+                @update:model-value="errors.content = ''"
+              />
               <p v-if="errors.content" class="field-error">{{ errors.content }}</p>
             </div>
           </div>
@@ -1010,7 +1011,7 @@ onBeforeUnmount(() => {
 
 .panel-kicker {
   color: var(--tx2);
-  font: 500 10px var(--f-mono);
+  font: 500 10px var(--f-head);
   text-transform: uppercase;
   letter-spacing: 0.08em;
   white-space: nowrap;
@@ -1060,7 +1061,7 @@ onBeforeUnmount(() => {
   outline: none;
   background: transparent;
   color: var(--tx);
-  font: 500 12px/1 var(--f-mono);
+  font: 500 12px/1 var(--f-head);
   font-variant-numeric: tabular-nums;
   text-align: right;
 }
@@ -1094,7 +1095,7 @@ onBeforeUnmount(() => {
 
 .field-meta {
   color: var(--tx2);
-  font: 400 10px var(--f-mono);
+  font: 400 10px var(--f-head);
 }
 
 .field input:not(.title-input),
@@ -1188,7 +1189,7 @@ onBeforeUnmount(() => {
   padding: 2px 3px;
   border: 1px solid transparent;
   border-radius: 999px;
-  font: 500 11px/1.4 var(--f-mono);
+  font: 500 11px/1.4 var(--f-head);
   text-transform: uppercase;
   letter-spacing: 0.06em;
 }
@@ -1406,7 +1407,7 @@ onBeforeUnmount(() => {
   color: var(--ac);
   background: var(--ac-soft);
   border-radius: 999px;
-  font: 500 10px var(--f-mono);
+  font: 500 10px var(--f-head);
 }
 
 .menu {
@@ -1503,7 +1504,7 @@ onBeforeUnmount(() => {
   flex: none;
   margin-left: auto;
   color: var(--tx2);
-  font-family: var(--f-mono);
+  font-family: var(--f-head);
   font-size: 11px;
   font-variant-numeric: tabular-nums;
 }
@@ -1570,7 +1571,7 @@ onBeforeUnmount(() => {
   color: var(--tx2);
   border: 1px dashed var(--line2);
   border-radius: var(--r-sm);
-  font: 400 11px/1.6 var(--f-mono);
+  font: 400 11px/1.6 var(--f-head);
   text-align: center;
 }
 
@@ -1609,7 +1610,7 @@ onBeforeUnmount(() => {
   background: var(--s2);
   border: 1px solid var(--line2);
   border-radius: 4px;
-  font: 400 10px var(--f-mono);
+  font: 400 10px var(--f-head);
   white-space: nowrap;
 }
 
@@ -1677,7 +1678,7 @@ onBeforeUnmount(() => {
   color: var(--tx2);
   background: var(--s2);
   border-radius: 999px;
-  font: 400 10px var(--f-mono);
+  font: 400 10px var(--f-head);
 }
 
 .tests-scroll {
@@ -1707,14 +1708,14 @@ onBeforeUnmount(() => {
 
 .test-index {
   color: var(--tx2);
-  font: 500 10px var(--f-mono);
+  font: 500 10px var(--f-head);
   text-transform: uppercase;
   letter-spacing: 0.06em;
 }
 
 .test-label {
   color: var(--tx2);
-  font: 500 10px var(--f-mono);
+  font: 500 10px var(--f-head);
   text-transform: uppercase;
   letter-spacing: 0.06em;
 }
@@ -1723,8 +1724,8 @@ onBeforeUnmount(() => {
   width: 100%;
   min-height: 56px;
   padding: 8px;
-  color: var(--editor-tx);
-  background: var(--editor-bg);
+  color: var(--tx);
+  background: var(--s2);
   border: 1px solid var(--line);
   border-radius: 6px;
   font: 400 11px/1.55 var(--f-mono);
@@ -1734,15 +1735,15 @@ onBeforeUnmount(() => {
 }
 
 .test-field::placeholder {
-  color: var(--editor-syn-c);
+  color: var(--tx2);
 }
 
 .test-field:focus {
-  background: color-mix(in srgb, var(--editor-bg) 88%, var(--s3));
+  background: var(--s3);
 }
 
 .test-field.invalid {
-  background: color-mix(in srgb, var(--bad) 12%, var(--editor-bg));
+  background: color-mix(in srgb, var(--bad) 10%, var(--s2));
 }
 
 .create-panel {
@@ -1777,7 +1778,7 @@ onBeforeUnmount(() => {
   background: var(--s2);
   border: 1px solid var(--line2);
   border-radius: 999px;
-  font: 500 11px var(--f-mono);
+  font: 500 11px var(--f-head);
   text-transform: uppercase;
   letter-spacing: 0.06em;
   white-space: nowrap;
@@ -1820,7 +1821,7 @@ onBeforeUnmount(() => {
   gap: 2px;
   min-width: 0;
   color: var(--tx2);
-  font: 400 11px/1.4 var(--f-mono);
+  font: 400 11px/1.4 var(--f-head);
 }
 
 .status-metrics {

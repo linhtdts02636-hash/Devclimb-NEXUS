@@ -6,13 +6,22 @@ import { createSession } from '../features/auth/authApi'
 import { requiresEmailVerification, signOutCurrentUser } from '../features/auth/authService'
 import { FAVORITE_COMMUNITIES_KEY, RECENT_COMMUNITIES_KEY } from '../features/community/storageKeys'
 
+function isAccountDisabled(error) {
+  return error?.response?.status === 403 && error?.response?.data?.code === 'ACCOUNT_DISABLED'
+}
+
+// Bảo trì trả 503 cho người dùng thường: phiên Firebase vẫn hợp lệ nên không phải đăng xuất thật.
+function isMaintenanceError(error) {
+  return error?.response?.status === 503 && error.response.data?.code === 'MAINTENANCE_MODE'
+}
+
 function isClientError(error) {
   const statusCode = error?.response?.status
   return statusCode >= 400 && statusCode < 500
 }
 
 export const useAuthStore = defineStore('auth', () => {
-  // Trạng thái: 'unknown' | 'signedOut' | 'needsEmailVerification' | 'authenticated'
+  // Trạng thái: 'unknown' | 'signedOut' | 'needsEmailVerification' | 'authenticated' | 'banned'
   const status = ref('unknown')
   const profile = ref(null)
   const pendingVerificationEmail = ref('')
@@ -27,8 +36,8 @@ export const useAuthStore = defineStore('auth', () => {
     }
   }
 
-  function markSignedOut() {
-    forgetBrowserCommunityLists()
+  function markSignedOut({ keepCommunityLists = false } = {}) {
+    if (!keepCommunityLists) forgetBrowserCommunityLists()
     profile.value = null
     pendingVerificationEmail.value = ''
     status.value = 'signedOut'
@@ -53,11 +62,18 @@ export const useAuthStore = defineStore('auth', () => {
       pendingVerificationEmail.value = ''
       status.value = 'authenticated'
     } catch (error) {
+      // Tài khoản bị khóa vẫn giữ phiên Firebase để vào trang kháng cáo; router chỉ cho phép trang đó.
+      if (isAccountDisabled(error)) {
+        profile.value = null
+        pendingVerificationEmail.value = ''
+        status.value = 'banned'
+        return
+      }
       // Phiên bị từ chối (tài khoản bị khóa, token không hợp lệ) thì không được để lại phiên đăng nhập Firebase.
       if (isClientError(error)) {
         await signOutCurrentUser()
       }
-      markSignedOut()
+      markSignedOut({ keepCommunityLists: isMaintenanceError(error) })
       throw error
     }
   }

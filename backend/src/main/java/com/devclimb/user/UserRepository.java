@@ -15,6 +15,8 @@ public interface UserRepository extends JpaRepository<User, Integer> {
 
 	boolean existsByNameIgnoreCase(String name);
 
+	boolean existsByEmailIgnoreCaseAndIdNot(String email, Integer id);
+
 	// :pattern đã thoát bằng LikePattern, ký tự thoát là dấu gạch chéo ngược. Tên khớp đầu chuỗi xếp trước.
 	@Query("SELECT u FROM User u WHERE u.active = true AND LOWER(u.name) LIKE :pattern ESCAPE '\\' "
 			+ "ORDER BY CASE WHEN LOWER(u.name) LIKE :prefixPattern ESCAPE '\\' THEN 0 ELSE 1 END, LOWER(u.name)")

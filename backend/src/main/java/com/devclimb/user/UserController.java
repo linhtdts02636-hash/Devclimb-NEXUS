@@ -2,6 +2,7 @@ package com.devclimb.user;
 
 import java.util.List;
 
+import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
@@ -11,6 +12,7 @@ import org.springframework.web.bind.annotation.RequestAttribute;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.devclimb.common.security.AuthenticatedFirebaseUser;
@@ -28,13 +30,18 @@ public class UserController {
 
 	private final UserProfileService userProfileService;
 	private final PostService postService;
-
 	private final UserSearchService userSearchService;
+	private final UserSettingsService userSettingsService;
 
-	public UserController(UserProfileService userProfileService, PostService postService, UserSearchService userSearchService) {
+	public UserController(
+			UserProfileService userProfileService,
+			PostService postService,
+			UserSearchService userSearchService,
+			UserSettingsService userSettingsService) {
 		this.userProfileService = userProfileService;
 		this.postService = postService;
 		this.userSearchService = userSearchService;
+		this.userSettingsService = userSettingsService;
 	}
 
 	// Tìm người dùng theo tên cho ô tìm kiếm toàn cục và trang /people.
@@ -43,6 +50,13 @@ public class UserController {
 			@RequestParam(defaultValue = "") String q,
 			@RequestParam(defaultValue = "8") int size) {
 		return userSearchService.search(q, size);
+	}
+
+	// Đặt trước "/{id}" để "me" không bị hiểu là id; trả những người mình đang theo dõi.
+	@GetMapping("/me/following")
+	public List<UserSearchResultDTO> getFollowedUsers(
+			@RequestAttribute(FIREBASE_USER) AuthenticatedFirebaseUser firebaseUser) {
+		return userProfileService.getFollowedUsers(firebaseUser);
 	}
 
 	@GetMapping("/{id}")
@@ -107,5 +121,26 @@ public class UserController {
 	public UserProfileDTO updateMe(@RequestAttribute(FIREBASE_USER) AuthenticatedFirebaseUser firebaseUser,
 			@Valid @RequestBody UpdateProfileRequest request) {
 		return userProfileService.updateMyProfile(firebaseUser, request);
+	}
+
+	// Lấy danh sách cảnh cáo (hệ thống + cộng đồng) của chính người dùng hiện tại.
+	@GetMapping("/me/warnings")
+	public List<UserWarnDTO> getMyWarnings(@RequestAttribute(FIREBASE_USER) AuthenticatedFirebaseUser firebaseUser) {
+		return userSettingsService.getMyWarnings(firebaseUser);
+	}
+
+	// Đổi email người dùng hiện tại và đồng bộ lên Firebase Auth.
+	@PatchMapping("/me/email")
+	public UserDTO updateMyEmail(
+			@RequestAttribute(FIREBASE_USER) AuthenticatedFirebaseUser firebaseUser,
+			@Valid @RequestBody UpdateEmailRequest request) {
+		return userSettingsService.updateMyEmail(firebaseUser, request);
+	}
+
+	// Tự vô hiệu hoá tài khoản (soft delete).
+	@PostMapping("/me/deactivate")
+	@ResponseStatus(HttpStatus.NO_CONTENT)
+	public void deactivateMe(@RequestAttribute(FIREBASE_USER) AuthenticatedFirebaseUser firebaseUser) {
+		userSettingsService.deactivateMyAccount(firebaseUser);
 	}
 }

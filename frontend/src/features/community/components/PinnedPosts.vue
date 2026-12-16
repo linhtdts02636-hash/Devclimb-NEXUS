@@ -1,9 +1,12 @@
 <script setup>
 import { ref, useId } from 'vue'
+import { useRouter } from 'vue-router'
 import PostFiles from '../../post/components/PostFiles.vue'
 import PostImages from '../../post/components/PostImages.vue'
 import MentionText from '../../post/components/MentionText.vue'
 import { mentionsToPlainText } from '../../post/mentions'
+import { isRichHtml, sanitizeRichHtml } from '../../../utils/sanitizeRichHtml'
+import '../../../styles/richText.css'
 
 defineProps({
   posts: { type: Array, required: true },
@@ -13,10 +16,23 @@ defineEmits(['unpin'])
 
 const idPrefix = useId()
 const openPostIds = ref([])
+const router = useRouter()
 
-// Bài viết có thể không có tiêu đề nên lấy phần đầu nội dung thay thế.
+function handleRichContentClick(event) {
+  const link = event.target?.closest?.('a.mention[href^="/user/"]')
+  if (!link || !router?.push) return
+  event.preventDefault()
+  router.push(link.getAttribute('href'))
+}
+
+// Bài viết có thể không có tiêu đề nên lấy phần đầu nội dung thuần thay thế.
 function headline(post) {
-  return post.title || mentionsToPlainText(post.content).slice(0, 80)
+  if (post.title) return post.title
+  const raw = post.content || ''
+  const plain = isRichHtml(raw)
+    ? raw.replace(/<[^>]*>/g, ' ').replace(/&nbsp;/gi, ' ').replace(/\s+/g, ' ').trim()
+    : mentionsToPlainText(raw)
+  return plain.slice(0, 80)
 }
 
 function toggle(postId) {
@@ -46,7 +62,13 @@ function toggle(postId) {
         <svg class="chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
       </button>
       <div v-show="openPostIds.includes(post.id)" :id="`${idPrefix}-${post.id}`" class="body">
-        <p class="text"><MentionText :content="post.content" /></p>
+        <div
+          v-if="isRichHtml(post.content)"
+          class="text rich-content"
+          v-html="sanitizeRichHtml(post.content)"
+          @click="handleRichContentClick"
+        ></div>
+        <p v-else class="text"><MentionText :content="post.content" /></p>
         <PostImages v-if="post.images?.length" :images="post.images" />
         <PostFiles :files="post.files ?? []" />
         <button v-if="canPin" type="button" class="unpin" @click="$emit('unpin', post)">Unpin</button>
@@ -69,7 +91,7 @@ h2 {
   gap: var(--s-2);
   align-items: center;
   padding: var(--s-3) var(--s-4);
-  font: 400 11px var(--f-mono);
+  font: 400 11px var(--f-head);
   letter-spacing: 0.06em;
   text-transform: uppercase;
   color: var(--tx2);
@@ -107,7 +129,7 @@ h2 {
   gap: 5px;
   align-items: center;
   padding: 1px 8px 1px 6px;
-  font: 500 var(--t-xs) var(--f-mono);
+  font: 500 var(--t-xs) var(--f-head);
   color: var(--role-color);
   white-space: nowrap;
   border: 1px solid var(--role-color);
@@ -122,7 +144,7 @@ h2 {
 }
 
 small {
-  font: 400 var(--t-xs) var(--f-mono);
+  font: 400 var(--t-xs) var(--f-head);
   color: var(--tx2);
 }
 

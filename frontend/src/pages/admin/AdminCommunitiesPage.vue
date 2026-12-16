@@ -8,7 +8,7 @@ const counts = ref({})
 </script>
 
 <template>
-  <AdminLayout :counts="counts">
+  <AdminLayout :counts="counts" load-counts>
     <AdminModerationList kind="community" @total="counts = { communities: $event }" />
   </AdminLayout>
 </template>

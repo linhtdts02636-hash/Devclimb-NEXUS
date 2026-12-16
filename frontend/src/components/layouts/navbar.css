@@ -11,7 +11,7 @@
   position: relative;
   display: flex;
   align-items: center;
-  gap: var(--s-6);
+  gap: var(--s-5);
   max-width: var(--rail);
   height: 68px;
   margin: 0 auto;
@@ -21,12 +21,14 @@
 
 .links {
   display: flex;
+  flex-shrink: 0;
   gap: var(--s-5);
   margin: 0 0 0 auto;
   padding: 0;
   list-style: none;
   font-size: var(--t-sm);
   color: var(--tx2);
+  white-space: nowrap;
 }
 
 .links a:hover,
@@ -36,20 +38,25 @@
 
 .actions {
   display: flex;
+  flex-shrink: 0;
   align-items: center;
+  gap: var(--s-1);
+}
+
+.warnings-link {
   gap: var(--s-2);
+  color: var(--warn);
 }
 
-.member-name {
-  max-width: 160px;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  font: 400 var(--t-sm) var(--f-head);
-  color: var(--tx2);
+.warnings-count {
+  padding: 0 var(--s-2);
+  font: 400 var(--t-xs) var(--f-head);
+  background: color-mix(in srgb, var(--warn) 14%, transparent);
+  border-radius: 999px;
 }
 
-@media (max-width: 1000px) {
+/* Cùng ngưỡng với nút menu điện thoại và với lúc thanh bên trái của các trang bị ẩn (1100px). */
+@media (max-width: 1100px) {
   .links {
     display: none;
   }
@@ -57,8 +64,12 @@
 
 @media (max-width: 600px) {
   .navbar-inner {
-    gap: var(--s-3);
+    gap: var(--s-2);
     padding: 0 var(--s-4);
+  }
+
+  .actions {
+    gap: 0;
   }
 
   .hide-on-phone {

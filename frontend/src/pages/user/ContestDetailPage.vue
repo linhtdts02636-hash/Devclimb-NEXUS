@@ -4,6 +4,7 @@ import { RouterLink, useRoute, useRouter } from 'vue-router'
 import Avatar from '../../components/common/Avatar.vue'
 import ExpandableText from '../../components/common/ExpandableText.vue'
 import PuzzleCatalog from '../../components/common/PuzzleCatalog.vue'
+import SkeletonCard from '../../components/common/SkeletonCard.vue'
 import SiteFooter from '../../components/layouts/SiteFooter.vue'
 import UserNavbar from '../../components/layouts/user/UserNavbar.vue'
 import { describeApiError } from '../../config/apiClient'
@@ -19,6 +20,8 @@ import {
   toContestPuzzleCard,
 } from '../../features/contest/contestMapper'
 import { useAuthStore } from '../../stores/authStore'
+import { isRichHtml, sanitizeRichHtml } from '../../utils/sanitizeRichHtml'
+import '../../styles/richText.css'
 
 const route = useRoute()
 const router = useRouter()
@@ -255,14 +258,11 @@ const filteredLeaderboard = computed(() => {
 
     <main class="contest-shell">
       <!-- Trạng thái đang tải dữ liệu cuộc thi -->
-      <div v-if="loadStatus === 'loading'" class="contest-state-panel" role="status" aria-live="polite">
-        <div class="state-icon-box">
-          <svg class="state-ic spin" viewBox="0 0 24 24" aria-hidden="true">
-            <circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="2" fill="none" stroke-dasharray="40 20" />
-          </svg>
+      <div v-if="loadStatus === 'loading'" class="contest-skeleton" role="status" aria-busy="true" aria-label="Loading contest">
+        <SkeletonCard class="contest-skeleton__banner" />
+        <div class="contest-skeleton__grid">
+          <SkeletonCard v-for="n in 3" :key="n" />
         </div>
-        <h2 class="state-title">Loading contest details...</h2>
-        <p class="state-desc">Fetching contest rules, leaderboard standings, and puzzles.</p>
       </div>
 
       <!-- Trạng thái không tìm thấy hoặc lỗi tải dữ liệu -->
@@ -396,7 +396,12 @@ const filteredLeaderboard = computed(() => {
           <p v-if="joinError" class="join-error-msg">{{ joinError }}</p>
           <div v-if="contest.description || contest.achievement" class="hero-foot-main" :class="{ 'has-achievement': Boolean(contest.achievement) }">
             <ExpandableText v-if="contest.description" :text="contest.description" :max-height="168">
-              <p class="contest-description">{{ contest.description }}</p>
+              <div
+                v-if="isRichHtml(contest.description)"
+                class="contest-description rich-content"
+                v-html="sanitizeRichHtml(contest.description)"
+              ></div>
+              <p v-else class="contest-description">{{ contest.description }}</p>
             </ExpandableText>
             <div v-else></div>
 
@@ -541,6 +546,21 @@ const filteredLeaderboard = computed(() => {
 </template>
 
 <style scoped>
+.contest-skeleton {
+  display: grid;
+  gap: var(--s-4);
+}
+
+.contest-skeleton__banner {
+  height: 240px;
+}
+
+.contest-skeleton__grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr));
+  gap: var(--s-4);
+}
+
 .contest-state-panel {
   display: flex;
   flex: 1;
@@ -601,16 +621,6 @@ const filteredLeaderboard = computed(() => {
   stroke-linejoin: round;
 }
 
-.state-ic.spin {
-  animation: stateSpin 1s linear infinite;
-}
-
-@keyframes stateSpin {
-  to {
-    transform: rotate(360deg);
-  }
-}
-
 .state-title {
   font: 500 22px/1.2 var(--f-head);
   letter-spacing: -0.02em;
@@ -619,7 +629,7 @@ const filteredLeaderboard = computed(() => {
 }
 
 .state-desc {
-  font: 400 14px/1.6 var(--f-mono);
+  font: 400 14px/1.6 var(--f-head);
   color: var(--tx2);
   max-width: 440px;
   margin: 0 0 var(--s-6);
@@ -810,7 +820,7 @@ const filteredLeaderboard = computed(() => {
 }
 
 .hero-achievement-kicker {
-  font: 400 11px / 1.2 var(--f-mono);
+  font: 400 11px / 1.2 var(--f-head);
   text-transform: uppercase;
   letter-spacing: 0.04em;
   color: var(--tx2);
@@ -953,7 +963,7 @@ const filteredLeaderboard = computed(() => {
   background: var(--s2);
   border: 1px solid var(--line);
   border-radius: 999px;
-  font: 500 11px/1 var(--f-mono);
+  font: 500 11px/1 var(--f-head);
   font-variant-numeric: tabular-nums;
   color: var(--tx);
   white-space: nowrap;
@@ -1011,7 +1021,7 @@ const filteredLeaderboard = computed(() => {
 }
 
 .catalog-count {
-  font: 500 12px var(--f-mono);
+  font: 500 12px var(--f-head);
   color: var(--tx2);
 }
 
@@ -1042,7 +1052,7 @@ const filteredLeaderboard = computed(() => {
 }
 
 .standing-label {
-  font: 500 11px var(--f-mono);
+  font: 500 11px var(--f-head);
   text-transform: uppercase;
   letter-spacing: 0.06em;
   color: var(--tx2);
@@ -1061,7 +1071,7 @@ const filteredLeaderboard = computed(() => {
 }
 
 .standing-handle {
-  font: 500 12px var(--f-mono);
+  font: 500 12px var(--f-head);
   color: var(--ac);
   margin-top: 2px;
 }
@@ -1078,7 +1088,7 @@ const filteredLeaderboard = computed(() => {
 }
 
 .standing-penalty {
-  font: 400 11px var(--f-mono);
+  font: 400 11px var(--f-head);
   color: var(--tx2);
   margin-top: 2px;
 }
@@ -1104,7 +1114,7 @@ const filteredLeaderboard = computed(() => {
 }
 
 .live-pill {
-  font: 500 11px var(--f-mono);
+  font: 500 11px var(--f-head);
   color: var(--tx2);
 }
 
@@ -1172,7 +1182,7 @@ const filteredLeaderboard = computed(() => {
   align-items: center;
   justify-content: space-between;
   padding: 8px 12px;
-  font: 500 12px var(--f-mono);
+  font: 500 12px var(--f-head);
   transition: background 0.15s var(--ease);
 }
 

@@ -1,4 +1,5 @@
 <script setup>
+import SkeletonCard from '../../components/common/SkeletonCard.vue'
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import UserNavbar from '../../components/layouts/user/UserNavbar.vue'
 import PuzzleDiscussion from '../../features/post/components/PuzzleDiscussion.vue'
@@ -9,6 +10,8 @@ import { fetchPuzzle } from '../../features/puzzle/puzzleApi'
 import { getBackendLanguageId, getEditorLanguageId } from '../../features/submission/submissionApi'
 import { usePuzzleSubmission } from '../../features/submission/usePuzzleSubmission'
 import { useAuthStore } from '../../stores/authStore'
+import { isRichHtml, sanitizeRichHtml } from '../../utils/sanitizeRichHtml'
+import '../../styles/richText.css'
 
 const editorHost = ref(null)
 const selectedLanguage = ref('python')
@@ -275,7 +278,7 @@ onBeforeUnmount(() => {
               :aria-hidden="activeTab !== 'description'"
               :inert="activeTab !== 'description'"
             >
-              <div v-if="puzzleLoading" class="problem-state">Loading puzzle...</div>
+              <SkeletonCard v-if="puzzleLoading" height="320px" label="Loading puzzle" />
               <div v-else-if="puzzleError" class="problem-state problem-error">{{ puzzleError }}</div>
 
               <template v-else-if="puzzle">
@@ -287,7 +290,12 @@ onBeforeUnmount(() => {
                 <hr class="rule" />
 
                 <div class="statement">
-                  <p>{{ puzzle.content }}</p>
+                  <div
+                    v-if="isRichHtml(puzzle.content)"
+                    class="rich-content"
+                    v-html="sanitizeRichHtml(puzzle.content)"
+                  ></div>
+                  <p v-else>{{ puzzle.content }}</p>
                 </div>
               </template>
             </div>
@@ -562,7 +570,7 @@ onBeforeUnmount(() => {
 
 .tab-count {
   color: var(--tx2);
-  font: 400 10px var(--f-mono);
+  font: 400 10px var(--f-head);
 }
 
 .puzzle-pane-viewport {
@@ -608,7 +616,7 @@ onBeforeUnmount(() => {
   padding: 2px 8px;
   border: 1px solid transparent;
   border-radius: 999px;
-  font: 500 11px/1.4 var(--f-mono);
+  font: 500 11px/1.4 var(--f-head);
   text-transform: uppercase;
   letter-spacing: 0.06em;
 }
@@ -637,7 +645,7 @@ onBeforeUnmount(() => {
   min-height: 180px;
   padding: var(--s-4);
   color: var(--tx2);
-  font: 400 11px/1.6 var(--f-mono);
+  font: 400 11px/1.6 var(--f-head);
   text-align: center;
 }
 
@@ -658,7 +666,7 @@ onBeforeUnmount(() => {
   background: var(--s2);
   border: 1px solid var(--line2);
   border-radius: 999px;
-  font: 400 10px var(--f-mono);
+  font: 400 10px var(--f-head);
 }
 
 .rule {
@@ -733,7 +741,7 @@ onBeforeUnmount(() => {
   margin: var(--s-2) 0 0;
   padding-left: var(--s-4);
   color: var(--tx2);
-  font: 400 11px/1.7 var(--f-mono);
+  font: 400 11px/1.7 var(--f-head);
 }
 
 .sample-note {
@@ -741,7 +749,7 @@ onBeforeUnmount(() => {
   padding-top: var(--s-3);
   border-top: 1px solid var(--line);
   color: var(--tx2);
-  font: 400 10px var(--f-mono);
+  font: 400 10px var(--f-head);
   text-transform: uppercase;
   letter-spacing: 0.08em;
 }
@@ -766,7 +774,7 @@ onBeforeUnmount(() => {
 .editor-title,
 .tests-head > span:first-child {
   color: var(--tx2);
-  font: 500 10px var(--f-mono);
+  font: 500 10px var(--f-head);
   text-transform: uppercase;
   letter-spacing: 0.08em;
   white-space: nowrap;
@@ -813,7 +821,7 @@ onBeforeUnmount(() => {
   background: var(--s2);
   border: 1px solid var(--line2);
   border-radius: 4px;
-  font: 400 10px var(--f-mono);
+  font: 400 10px var(--f-head);
   white-space: nowrap;
 }
 
@@ -850,7 +858,7 @@ onBeforeUnmount(() => {
 
 .font-size {
   padding: 0 4px;
-  font: 400 10px var(--f-mono);
+  font: 400 10px var(--f-head);
 }
 
 .editor-scroll {
@@ -874,7 +882,7 @@ onBeforeUnmount(() => {
   color: var(--tx2);
   background: var(--s1);
   border-top: 1px solid var(--line2);
-  font: 400 10px var(--f-mono);
+  font: 400 10px var(--f-head);
 }
 
 .editor-status > div {
@@ -905,7 +913,7 @@ onBeforeUnmount(() => {
 
 .tests-count {
   color: var(--tx2);
-  font: 400 10px var(--f-mono);
+  font: 400 10px var(--f-head);
 }
 
 .tests-scroll {
@@ -922,7 +930,7 @@ onBeforeUnmount(() => {
   color: var(--tx2);
   border: 1px dashed var(--line2);
   border-radius: var(--r-sm);
-  font: 400 11px/1.6 var(--f-mono);
+  font: 400 11px/1.6 var(--f-head);
   text-align: center;
 }
 
@@ -934,7 +942,7 @@ onBeforeUnmount(() => {
 
 .result-output > span {
   color: var(--tx2);
-  font: 500 10px var(--f-mono);
+  font: 500 10px var(--f-head);
   text-transform: uppercase;
   letter-spacing: 0.08em;
 }
@@ -1063,7 +1071,7 @@ onBeforeUnmount(() => {
   justify-content: space-between;
   margin-top: 10px;
   color: var(--tx2);
-  font: 400 11px var(--f-mono);
+  font: 400 11px var(--f-head);
 }
 
 .tests-result > span:first-child {
@@ -1118,7 +1126,7 @@ onBeforeUnmount(() => {
   background: var(--s2);
   border: 1px solid var(--line2);
   border-radius: 999px;
-  font: 500 11px var(--f-mono);
+  font: 500 11px var(--f-head);
   text-transform: uppercase;
   letter-spacing: 0.06em;
   white-space: nowrap;
@@ -1147,7 +1155,7 @@ onBeforeUnmount(() => {
   gap: var(--s-3);
   min-width: 0;
   color: var(--tx2);
-  font: 400 11px var(--f-mono);
+  font: 400 11px var(--f-head);
   white-space: nowrap;
 }
 

@@ -1,5 +1,6 @@
 <script setup>
 import { computed, ref, watch } from 'vue'
+import AdminBadge from './AdminBadge.vue'
 
 const props = defineProps({
   src: { type: String, default: '' },
@@ -20,11 +21,18 @@ const props = defineProps({
   clickable: { type: Boolean, default: true },
   // Đường dẫn tùy chỉnh nếu cần ghi đè đích đến.
   to: { type: [String, Object], default: null },
+  // Quản trị viên hệ thống: hiện huy hiệu Admin ở góc dưới bên phải avatar.
+  admin: { type: Boolean, default: false },
 })
 
 const failed = ref(false)
 
 const imageSize = computed(() => (typeof props.size === 'number' ? `${props.size}px` : props.size))
+// Huy hiệu bằng khoảng 40% đường kính avatar nhưng không nhỏ hơn 12px để còn đọc được.
+const badgeSize = computed(() => {
+  const pixels = typeof props.size === 'number' ? props.size : Number.parseFloat(props.size)
+  return `${Math.max(12, Math.round((Number.isFinite(pixels) ? pixels : 28) * 0.4))}px`
+})
 const isRound = computed(() => (props.round === undefined ? props.type === 'user' : props.round))
 const fontSize = computed(() => {
   const pixels = typeof props.size === 'number' ? props.size : Number.parseFloat(props.size)
@@ -75,14 +83,17 @@ watch(
     :class="{ 'is-clickable': Boolean(routeTarget) }"
     :title="routeTarget ? (type === 'community' ? `View community ${name}` : `View user ${name}`) : undefined"
   >
-    <span
-      class="avatar-box"
-      :class="{ 'is-round': isRound }"
-      :style="{ width: imageSize, height: imageSize, fontSize }"
-      aria-hidden="true"
-    >
-      <img v-if="showImage" class="avatar-image" :src="src" :alt="alt" @error="failed = true" />
-      <span v-else class="avatar-fallback">{{ initials }}</span>
+    <span class="avatar-media">
+      <span
+        class="avatar-box"
+        :class="{ 'is-round': isRound }"
+        :style="{ width: imageSize, height: imageSize, fontSize }"
+        aria-hidden="true"
+      >
+        <img v-if="showImage" class="avatar-image" :src="src" :alt="alt" @error="failed = true" />
+        <span v-else class="avatar-fallback">{{ initials }}</span>
+      </span>
+      <AdminBadge v-if="admin" class="avatar-admin-badge" :style="{ width: badgeSize, height: badgeSize }" />
     </span>
     <span v-if="showName && name" class="avatar-name">{{ name }}</span>
   </component>
@@ -118,6 +129,28 @@ watch(
   border-color: var(--tx3);
 }
 
+.avatar-media {
+  position: relative;
+  display: inline-flex;
+  flex: none;
+}
+
+.avatar-admin-badge {
+  position: absolute;
+  right: -3px;
+  bottom: -3px;
+  margin: 0;
+}
+
+.avatar-admin-badge :deep(svg) {
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+  /* Viền cùng màu nền để huy hiệu tách khỏi ảnh avatar. */
+  filter: drop-shadow(0 0 1.5px var(--bg));
+}
+
 .avatar-box {
   display: inline-grid;
   flex: none;
@@ -127,7 +160,7 @@ watch(
   background: var(--s2);
   border: 1px solid var(--line);
   border-radius: 2px;
-  font-family: var(--f-mono);
+  font-family: var(--f-head);
   font-weight: 500;
   line-height: 1;
   user-select: none;

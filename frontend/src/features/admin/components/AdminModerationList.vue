@@ -1,4 +1,5 @@
 <script setup>
+import SkeletonCard from '../../../components/common/SkeletonCard.vue'
 import { computed, onMounted, ref, watch } from 'vue'
 import Avatar from '../../../components/common/Avatar.vue'
 import { describeApiError } from '../../../config/apiClient'
@@ -6,6 +7,7 @@ import { useAuthStore } from '../../../stores/authStore'
 import { adminCommunitiesApi, adminUsersApi } from '../adminModerationApi'
 import AdminPageHeader from './AdminPageHeader.vue'
 import ModerationActionDialog from './ModerationActionDialog.vue'
+import RowActionMenu from './RowActionMenu.vue'
 
 // Một danh sách dùng cho cả Users và Communities; chỉ khác API, cột và nhãn.
 const props = defineProps({
@@ -25,6 +27,22 @@ const isUser = computed(() => props.kind === 'user')
 function canModerate(item) {
   return !isUser.value || (!item.admin && item.id !== authStore.profile?.id)
 }
+
+// Các hành động gộp vào menu ba chấm của từng hàng để bảng không phải cuộn ngang.
+function actionItems(item) {
+  const items = [
+    { key: 'warn', label: 'Warn', disabled: !item.active },
+    item.active ? { key: 'ban', label: 'Ban' } : { key: 'restore', label: 'Restore' },
+  ]
+  if (!isUser.value) items.push({ key: 'delete', label: 'Delete', danger: true })
+  return items
+}
+
+function runRowAction(item, key) {
+  if (key === 'restore') unban(item)
+  else openDialog(item, key)
+}
+
 const api = computed(() => (isUser.value ? adminUsersApi : adminCommunitiesApi))
 const heading = computed(() => ({
   title: isUser.value ? 'Users' : 'Communities',
@@ -151,7 +169,7 @@ onMounted(load)
       :aria-label="`Search ${heading.title.toLowerCase()}`"
       :placeholder="isUser ? 'Search by name or email' : 'Search by name'"
     />
-    <select v-model="status" aria-label="Status filter">
+    <select v-model="status" class="select-field" aria-label="Status filter">
       <option value="all">All</option>
       <option value="active">Active</option>
       <option value="banned">Banned</option>
@@ -179,7 +197,11 @@ onMounted(load)
       </thead>
       <tbody>
         <tr v-if="isLoading && !result.items.length">
-          <td :colspan="isUser ? 6 : 7" class="empty">Loading…</td>
+          <td :colspan="isUser ? 6 : 7" class="loading-cell">
+            <div class="loading-rows">
+              <SkeletonCard v-for="placeholder in 4" :key="placeholder" height="36px" plain :label="placeholder === 1 ? 'Loading list' : ''" />
+            </div>
+          </td>
         </tr>
         <tr v-else-if="!result.items.length">
           <td :colspan="isUser ? 6 : 7" class="empty">Nothing matches.</td>
@@ -187,11 +209,10 @@ onMounted(load)
         <tr v-for="item in result.items" :key="item.id">
           <td>
             <span class="who">
-              <Avatar :type="kind" :src="item.imageUrl" :name="item.name" :user-id="isUser ? item.id : null" :size="28" />
-              <span class="who-name">{{ item.name }}<small v-if="item.admin" class="tag">Admin</small></span>
+              <Avatar :type="kind" :src="item.imageUrl" :name="item.name" :user-id="isUser ? item.id : null" :size="28" :admin="item.admin === true" />
             </span>
           </td>
-          <td class="muted">{{ isUser ? item.email : item.ownerName }}</td>
+          <td class="muted truncate">{{ isUser ? item.email : item.ownerName }}</td>
           <td v-if="!isUser" class="num">{{ item.memberCount }}</td>
           <td class="num">{{ item.activeWarns }}</td>
           <td>
@@ -199,13 +220,13 @@ onMounted(load)
           </td>
           <td class="muted">{{ formatDate(item.createdAt) }}</td>
           <td class="actions">
-            <template v-if="canModerate(item)">
-              <button class="btn" type="button" :disabled="!item.active" @click="openDialog(item, 'warn')">Warn</button>
-              <button v-if="item.active" class="btn" type="button" @click="openDialog(item, 'ban')">Ban</button>
-              <button v-else class="btn" type="button" @click="unban(item)">Restore</button>
-              <button v-if="!isUser" class="btn" type="button" @click="openDialog(item, 'delete')">Delete</button>
-            </template>
-            <span v-else class="muted">{{ item.admin ? 'Admin account' : 'You' }}</span>
+            <RowActionMenu
+              v-if="canModerate(item)"
+              :items="actionItems(item)"
+              :label="`Actions for ${item.name}`"
+              @select="runRowAction(item, $event)"
+            />
+            <span v-else class="muted no-action" :title="item.admin ? 'Admin account' : 'This is you'">—</span>
           </td>
         </tr>
       </tbody>
@@ -234,9 +255,9 @@ onMounted(load)
   gap: var(--s-3);
 }
 
-.toolbar input,
-.toolbar select {
-  padding: var(--s-2) var(--s-3);
+.toolbar input {
+  height: 40px;
+  padding: 0 var(--s-3);
   font: inherit;
   color: var(--tx);
   background: var(--s1);
@@ -288,7 +309,7 @@ onMounted(load)
 }
 
 .table th {
-  font: 400 11px var(--f-mono);
+  font: 400 11px var(--f-head);
   letter-spacing: 0.06em;
   text-transform: uppercase;
   color: var(--tx2);
@@ -304,23 +325,14 @@ onMounted(load)
   gap: var(--s-3);
 }
 
-.who-name {
-  display: flex;
-  align-items: center;
-  gap: var(--s-2);
-  font-weight: 500;
-}
-
-.tag {
-  padding: 1px var(--s-2);
-  font: 400 11px var(--f-mono);
-  color: var(--ac);
-  border: 1px solid var(--ac);
-  border-radius: var(--r-sm);
-}
-
 .muted {
   color: var(--tx2);
+}
+
+.truncate {
+  max-width: 200px;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .num {
@@ -329,7 +341,7 @@ onMounted(load)
 
 .badge {
   padding: 2px var(--s-2);
-  font: 400 11px var(--f-mono);
+  font: 400 11px var(--f-head);
   border: 1px solid currentColor;
   border-radius: var(--r-sm);
 }
@@ -343,9 +355,16 @@ onMounted(load)
 }
 
 .actions {
-  display: flex;
-  gap: var(--s-2);
-  justify-content: flex-end;
+  width: 1%;
+  text-align: right;
+}
+
+/* Cùng kích thước nút ba chấm để dấu gạch thẳng hàng với các nút ở hàng khác. */
+.no-action {
+  display: inline-grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
 }
 
 .empty {
@@ -359,7 +378,7 @@ onMounted(load)
   align-items: center;
   justify-content: space-between;
   gap: var(--s-3);
-  font: 400 var(--t-xs) var(--f-mono);
+  font: 400 var(--t-xs) var(--f-head);
   color: var(--tx2);
 }
 
@@ -369,5 +388,15 @@ onMounted(load)
   height: 1px;
   overflow: hidden;
   clip: rect(0 0 0 0);
+}
+
+.loading-cell {
+  padding: var(--s-3);
+}
+
+/* Lưới đặt ở div bên trong vì display:grid trên td làm ô mất khả năng trải qua các cột. */
+.loading-rows {
+  display: grid;
+  gap: var(--s-2);
 }
 </style>

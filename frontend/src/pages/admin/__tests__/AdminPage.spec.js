@@ -162,6 +162,7 @@ async function mountPage() {
       plugins: [router],
       stubs: {
         UserNavbar: true,
+        AdminMaintenanceCard: true,
         AdminDateField: AdminDateFieldStub,
         OverviewTrendChart: OverviewTrendChartStub,
         BreakdownChart: {
@@ -209,7 +210,7 @@ describe('AdminPage page', () => {
     expect(chartStubs[0].text()).toContain('Visibility: 2: All time')
     expect(chartStubs[1].text()).toContain('Difficulty: 3: 4 new in range')
     expect(wrapper.find('.admin-sidebar [aria-current="page"]').text()).toContain('Overview')
-    expect(wrapper.findAll('.admin-sidebar a')).toHaveLength(6)
+    expect(wrapper.findAll('.admin-sidebar a')).toHaveLength(5)
     expect(wrapper.text()).not.toContain('Soon')
     expect(wrapper.find('#users-heading').exists()).toBe(false)
   })

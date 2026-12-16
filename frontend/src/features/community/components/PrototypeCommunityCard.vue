@@ -94,7 +94,7 @@ const memberLabel = computed(() => {
 .community-card__info small {
   overflow: hidden;
   color: var(--tx2);
-  font: 400 var(--t-xs) var(--f-mono);
+  font: 400 var(--t-xs) var(--f-head);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -112,7 +112,7 @@ const memberLabel = computed(() => {
   margin-right: auto;
   padding: 1px var(--s-2);
   color: var(--tx2);
-  font: 400 var(--t-xs) var(--f-mono);
+  font: 400 var(--t-xs) var(--f-head);
   background: var(--s2);
   border-radius: 999px;
 }

@@ -1,16 +1,7 @@
 <script setup>
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
+import { PIXEL_ICON_BITS } from '../../../components/common/pixelIcons'
 
-// Mỗi icon là lưới 5x5, '1' là ô sáng.
-const ICON_BITS = [
-  '0010001000100010101000100',
-  '0000000001000101010001000',
-  '0010001100011101111101110',
-  '1111111111011100010001110',
-  '0111001110001001111110001',
-  '1111000000111000000011111',
-  '1010100000101010000010101',
-]
 const TARGET_CELL_SIZE = 104
 const MINIMUM_ROWS = 3
 const MINIMUM_WIDTH_FOR_ICONS = 1100
@@ -45,7 +36,7 @@ const iconCells = computed(() => {
 const cells = computed(() => Array.from({ length: columns.value * rows.value }, (_, index) => index))
 
 function bitsOf(iconIndex) {
-  return ICON_BITS[(iconIndex * 2 + step.value) % ICON_BITS.length]
+  return PIXEL_ICON_BITS[(iconIndex * 2 + step.value) % PIXEL_ICON_BITS.length]
 }
 
 // Số cột làm tròn theo bề rộng rail và mỗi ô là hình vuông chia đều nên vạch lưới luôn khớp hai mép rail.

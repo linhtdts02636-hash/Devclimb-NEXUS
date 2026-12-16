@@ -2,6 +2,7 @@ package com.devclimb.common.security;
 
 import java.io.IOException;
 import java.util.Map;
+import java.util.regex.Pattern;
 
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpMethod;
@@ -9,6 +10,7 @@ import org.springframework.http.MediaType;
 import org.springframework.web.filter.OncePerRequestFilter;
 
 import com.devclimb.common.exception.ErrorCode;
+import com.devclimb.maintenance.MaintenanceService;
 import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.auth.FirebaseAuthException;
 import com.google.firebase.auth.FirebaseToken;
@@ -29,11 +31,23 @@ public class FirebaseAuthenticationFilter extends OncePerRequestFilter {
 	private static final boolean CHECK_REVOKED = true;
 	private static final String FIREBASE_CLAIM = "firebase";
 	private static final String SIGN_IN_PROVIDER_CLAIM = "sign_in_provider";
+	// Endpoint chi tiết announcement là public; dùng regex để chỉ mở dạng /api/announcements/{id}.
+	private static final Pattern PUBLIC_ANNOUNCEMENT_DETAIL_PATH = Pattern.compile("/api/announcements/\\d+/?");
+
+	private static final String MAINTENANCE_STATUS_PATH = "/api/maintenance";
+	private static final String RETRY_AFTER_SECONDS = "60";
 
 	private final FirebaseAuth firebaseAuth;
+	// Null nghĩa là không có chế độ bảo trì (test chỉ cần kiểm tra xác thực dùng constructor một tham số).
+	private final MaintenanceService maintenanceService;
 
 	public FirebaseAuthenticationFilter(FirebaseAuth firebaseAuth) {
+		this(firebaseAuth, null);
+	}
+
+	public FirebaseAuthenticationFilter(FirebaseAuth firebaseAuth, MaintenanceService maintenanceService) {
 		this.firebaseAuth = firebaseAuth;
+		this.maintenanceService = maintenanceService;
 	}
 
 	@Override
@@ -42,7 +56,27 @@ public class FirebaseAuthenticationFilter extends OncePerRequestFilter {
 		return HttpMethod.OPTIONS.matches(request.getMethod())
 				|| servletPath.startsWith(HEALTH_PATH_PREFIX)
 				|| PUBLIC_SUBMISSION_PATH.equals(servletPath)
-				|| (PUBLIC_SUBMISSION_PATH + "/").equals(servletPath);
+				|| (PUBLIC_SUBMISSION_PATH + "/").equals(servletPath)
+				|| isPublicAnnouncementRead(request, servletPath)
+				|| isMaintenanceStatusRead(request, servletPath);
+	}
+
+	// Trang bảo trì phải hỏi được trạng thái khi chưa đăng nhập; chỉ mở GET, PUT của admin vẫn cần token.
+	private boolean isMaintenanceStatusRead(HttpServletRequest request, String servletPath) {
+		return HttpMethod.GET.matches(request.getMethod())
+				&& (MAINTENANCE_STATUS_PATH.equals(servletPath) || (MAINTENANCE_STATUS_PATH + "/").equals(servletPath));
+	}
+
+	// Chỉ mở công khai các GET của announcement; POST/PUT/PATCH/DELETE vẫn phải qua xác thực Firebase.
+	private boolean isPublicAnnouncementRead(HttpServletRequest request, String servletPath) {
+		if (!HttpMethod.GET.matches(request.getMethod())) {
+			return false;
+		}
+		return "/api/announcements".equals(servletPath)
+				|| "/api/announcements/".equals(servletPath)
+				|| "/api/announcements/ribbon".equals(servletPath)
+				|| "/api/announcements/ribbon/".equals(servletPath)
+				|| PUBLIC_ANNOUNCEMENT_DETAIL_PATH.matcher(servletPath).matches();
 	}
 
 	@Override
@@ -54,16 +88,24 @@ public class FirebaseAuthenticationFilter extends OncePerRequestFilter {
 			return;
 		}
 
+		AuthenticatedFirebaseUser authenticatedUser;
 		try {
 			String idToken = authorizationHeader.substring(BEARER_PREFIX.length());
 			FirebaseToken verifiedToken = firebaseAuth.verifyIdToken(idToken, CHECK_REVOKED);
-			request.setAttribute(AUTHENTICATED_USER_ATTRIBUTE, toAuthenticatedUser(verifiedToken));
+			authenticatedUser = toAuthenticatedUser(verifiedToken);
+			request.setAttribute(AUTHENTICATED_USER_ATTRIBUTE, authenticatedUser);
 		} catch (FirebaseAuthException exception) {
 			logger.warn("Rejected Firebase token: " + exception.getAuthErrorCode());
 			reject(response, ErrorCode.INVALID_TOKEN);
 			return;
 		} catch (IllegalArgumentException exception) {
 			reject(response, ErrorCode.INVALID_TOKEN);
+			return;
+		}
+
+		if (maintenanceService != null && maintenanceService.blocks(authenticatedUser)) {
+			response.setHeader(HttpHeaders.RETRY_AFTER, RETRY_AFTER_SECONDS);
+			reject(response, ErrorCode.MAINTENANCE_MODE);
 			return;
 		}
 

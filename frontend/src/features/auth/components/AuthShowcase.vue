@@ -135,7 +135,7 @@ onBeforeUnmount(() => {
   position: absolute;
   padding: 2px var(--s-1);
   background: var(--bg);
-  font: 400 var(--t-xs) var(--f-mono);
+  font: 400 var(--t-xs) var(--f-head);
   letter-spacing: 0.04em;
   color: var(--tx2);
 }

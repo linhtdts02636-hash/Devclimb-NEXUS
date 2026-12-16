@@ -136,6 +136,6 @@ onBeforeUnmount(() => {
   gap: var(--s-2);
   margin: var(--s-3) 0 0;
   color: var(--tx2);
-  font: 400 var(--t-xs) var(--f-mono);
+  font: 400 var(--t-xs) var(--f-head);
 }
 </style>

@@ -1,28 +1,48 @@
 <script setup>
+import SkeletonCard from '../../components/common/SkeletonCard.vue'
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
-import { useRoute } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import Avatar from '../../components/common/Avatar.vue'
 import BaseModal from '../../components/common/BaseModal.vue'
+import RichTextEditor from '../../components/common/RichTextEditor.vue'
 import PostComposerModal from '../../features/post/components/PostComposerModal.vue'
 import PostList from '../../features/post/components/PostList.vue'
 import PostWarnDialog from '../../features/post/components/PostWarnDialog.vue'
+import ReportDialog from '../../features/report/components/ReportDialog.vue'
 import MyWarnings from '../../features/community/components/MyWarnings.vue'
 import PuzzleCatalog from '../../components/common/PuzzleCatalog.vue'
 import UserNavbar from '../../components/layouts/user/UserNavbar.vue'
 import { describeApiError } from '../../config/apiClient'
-import { fetchCommunity, fetchCommunityPuzzles, fetchMembers, joinCommunity, leaveCommunity } from '../../features/community/communityApi'
+import { fetchCommunity, fetchCommunityPuzzles, fetchMembers, fetchRoles, joinCommunity, leaveCommunity } from '../../features/community/communityApi'
 import { fetchCommunityTagList } from '../../features/community/communityTagApi'
 import CommunityContests from '../../features/contest/components/CommunityContests.vue'
+import CommunityDefaultBanner from '../../features/community/components/CommunityDefaultBanner.vue'
 import CommunityHeaderActions from '../../features/community/components/CommunityHeaderActions.vue'
 import CommunitySideCards from '../../features/community/components/CommunitySideCards.vue'
 import CommunitySidebar from '../../features/community/components/CommunitySidebar.vue'
 import PinnedPosts from '../../features/community/components/PinnedPosts.vue'
 import RoleList from '../../features/community/components/RoleList.vue'
-import { deletePost, getPinnedPosts, getPosts, setPostPinned } from '../../features/post/postApi'
+import { mentionsToPlainText } from '../../features/post/mentions'
+import { createPost, deletePost, getPinnedPosts, getPosts, setPostPinned } from '../../features/post/postApi'
 import { toPuzzleCard } from '../../features/puzzle/puzzleMapper'
 import { useAuthStore } from '../../stores/authStore'
 
 const route = useRoute()
+const hasCopiedName = ref(false)
+let copiedNameTimer = null
+
+async function copyCommunityName() {
+  try {
+    await navigator.clipboard.writeText(community.value.name)
+  } catch {
+    // Trình duyệt chặn clipboard (ví dụ trang không phải HTTPS) thì bỏ qua, không báo là đã copy.
+    return
+  }
+  hasCopiedName.value = true
+  clearTimeout(copiedNameTimer)
+  copiedNameTimer = setTimeout(() => { hasCopiedName.value = false }, 1500)
+}
+const router = useRouter()
 const authStore = useAuthStore()
 const dateFormat = new Intl.DateTimeFormat('en', { year: 'numeric', month: 'short', day: 'numeric' })
 
@@ -34,6 +54,7 @@ const TABS = [
 
 const community = ref(null)
 const members = ref([])
+const mentionRoles = ref([])
 const communityTags = ref([])
 const communityTagsError = ref('')
 const loadStatus = ref('loading') // loading | ready | missing | failed
@@ -52,11 +73,19 @@ const loadMoreError = ref('')
 const feedEnd = ref(null)
 const composerOpen = ref(false)
 const editingPost = ref(null)
+const draftTitle = ref('')
+const draftContent = ref('')
+const composerActive = ref(false)
+const inlineComposerRef = ref(null)
+const creatingPost = ref(false)
+const createPostError = ref('')
 const deleteOpen = ref(false)
 const deleteTarget = ref(null)
 const deleting = ref(false)
 const deleteError = ref('')
 const warnTargetPost = ref(null)
+// Đối tượng đang báo cáo: { type, id, label }, null nghĩa là hộp thoại đóng.
+const reportTarget = ref(null)
 const toast = ref('')
 let toastTimer = null
 
@@ -68,6 +97,7 @@ const canAttachFiles = computed(() => Boolean(community.value?.membership?.permi
 const canWarnMembers = computed(() => Boolean(community.value?.membership?.permissions?.includes('WARN_MEMBERS')))
 const canBanMembers = computed(() => Boolean(community.value?.membership?.permissions?.includes('BAN_MEMBERS')))
 const canManageMembers = computed(() => Boolean(community.value?.membership?.permissions?.includes('MANAGE_MEMBERS')))
+const canMentionEveryone = computed(() => Boolean(community.value?.membership?.permissions?.includes('MENTION_EVERYONE')))
 const currentUserId = computed(() => authStore.profile?.id ?? null)
 const isAuthenticated = computed(() => authStore.status === 'authenticated')
 const isMember = computed(() => Boolean(community.value?.membership?.isMember))
@@ -203,10 +233,61 @@ async function changeMembership(action) {
   }
 }
 
-function openComposer() {
-  if (!canPost.value) return
-  editingPost.value = null
-  composerOpen.value = true
+const MAXIMUM_POST_TITLE_LENGTH = 255
+const MAXIMUM_POST_CONTENT_LENGTH = 2000
+
+function hasMeaningfulContent(html) {
+  if (typeof html !== 'string') return false
+  if (/<img\b/i.test(html)) return true
+  const text = html.replace(/<[^>]*>/g, '').replace(/&nbsp;/gi, ' ').trim()
+  return text.length > 0
+}
+
+// Đăng bài viết mới trực tiếp từ trình soạn thảo nội tuyến trên tab Posts.
+async function submitInlinePost() {
+  if (!canPost.value || creatingPost.value) return
+  createPostError.value = ''
+
+  const trimmedTitle = draftTitle.value.trim()
+  if (trimmedTitle.length > MAXIMUM_POST_TITLE_LENGTH) {
+    createPostError.value = `Post titles can be at most ${MAXIMUM_POST_TITLE_LENGTH} characters long.`
+    return
+  }
+  if (!hasMeaningfulContent(draftContent.value)) {
+    createPostError.value = 'Write something before posting.'
+    return
+  }
+  if (draftContent.value.trim().length > MAXIMUM_POST_CONTENT_LENGTH) {
+    createPostError.value = `Post content can be at most ${MAXIMUM_POST_CONTENT_LENGTH} characters long.`
+    return
+  }
+
+  creatingPost.value = true
+  try {
+    const created = await createPost(community.value.id, {
+      title: trimmedTitle || null,
+      content: draftContent.value,
+      attachments: [],
+    })
+    draftTitle.value = ''
+    draftContent.value = ''
+    composerActive.value = false
+    handleCreated(created)
+  } catch (error) {
+    createPostError.value = describeApiError(error).message
+  } finally {
+    creatingPost.value = false
+  }
+}
+
+function handleComposerOutsideClick(event) {
+  if (!composerActive.value || creatingPost.value) return
+  if (inlineComposerRef.value?.contains(event.target)) return
+  // Chỉ thu gọn về trạng thái chờ khi cả tiêu đề và nội dung đều đang trống.
+  if (!draftTitle.value.trim() && !hasMeaningfulContent(draftContent.value)) {
+    composerActive.value = false
+    createPostError.value = ''
+  }
 }
 
 function handleEdit(post) {
@@ -299,12 +380,29 @@ function handleWarned(message) {
   showToast(message)
 }
 
+function reportPost(post) {
+  reportTarget.value = { type: 'POST', id: post.id, label: post.title || mentionsToPlainText(post.content ?? '') }
+}
+
+function reportCommunity() {
+  reportTarget.value = { type: 'COMMUNITY', id: community.value.id, label: community.value.name }
+}
+
 function showToast(message) {
   toast.value = message
   if (toastTimer) window.clearTimeout(toastTimer)
   toastTimer = window.setTimeout(() => {
     toast.value = ''
   }, 5000)
+}
+
+// ?i?u h??ng sang trang chi ti?t b?i post khi b?m n?t Comment.
+function openPostComments(post) {
+  if (!post?.id || !community.value?.name) return
+  router.push({
+    name: 'community-post',
+    params: { name: community.value.name, postId: String(post.id) },
+  })
 }
 
 watch(
@@ -314,6 +412,10 @@ watch(
     actionError.value = ''
     composerOpen.value = false
     editingPost.value = null
+    draftTitle.value = ''
+    draftContent.value = ''
+    composerActive.value = false
+    createPostError.value = ''
     puzzles.value = []
     puzzlesError.value = ''
     communityTags.value = []
@@ -330,11 +432,26 @@ watch(activeTab, (tab) => {
   }
 })
 
+watch(
+  () => canMentionEveryone.value && community.value?.name,
+  async (communityName) => {
+    mentionRoles.value = []
+    if (!communityName) return
+    try {
+      mentionRoles.value = await fetchRoles(communityName)
+    } catch {
+      // Không tải được danh sách vai trò thì vẫn giữ gợi ý thành viên và @everyone.
+    }
+  },
+  { immediate: true },
+)
+
 // Điểm cuối chỉ tồn tại khi còn trang sau, nên theo dõi ref để gắn hoặc gỡ observer đúng lúc.
 watch(feedEnd, observeFeedEnd)
 
 onMounted(() => {
   authStore.initialize()
+  document.addEventListener('click', handleComposerOutsideClick)
   feedEndObserver = new IntersectionObserver(
     (entries) => {
       if (entries.some((entry) => entry.isIntersecting)) loadMore()
@@ -346,6 +463,7 @@ onMounted(() => {
 
 onBeforeUnmount(() => {
   if (toastTimer) window.clearTimeout(toastTimer)
+  document.removeEventListener('click', handleComposerOutsideClick)
   feedEndObserver?.disconnect()
 })
 </script>
@@ -356,36 +474,39 @@ onBeforeUnmount(() => {
     <CommunitySidebar class="left" :current-community="community" />
 
     <main class="content">
-      <div v-if="loadStatus === 'loading'" aria-busy="true" aria-label="Loading community">
-        <div class="skeleton banner"></div>
-        <div class="skeleton line"></div>
+      <div v-if="loadStatus === 'loading'" class="loading-skeleton">
+        <SkeletonCard height="176px" plain label="Loading community" />
+        <SkeletonCard height="56px" plain />
       </div>
 
       <div v-else-if="loadStatus !== 'ready'" class="state" role="alert">
         <h1>{{ loadStatus === 'missing' ? 'Community not found' : 'Could not load this community' }}</h1>
         <p>{{ loadStatus === 'missing' ? 'It may not exist, or it may be private.' : loadError }}</p>
-        <RouterLink class="btn" to="/communities">Back to communities</RouterLink>
+        <RouterLink class="btn" to="/explore/communities">Back to communities</RouterLink>
       </div>
 
       <template v-else>
         <div class="banner">
           <img v-if="community.bannerUrl" :src="community.bannerUrl" alt="" />
-          <svg v-else viewBox="0 0 1200 176" preserveAspectRatio="none" aria-hidden="true">
-            <path d="M0 176V124l160-52 140 42 180-72 200 84 150-42 190 62 180-32v62z" fill="var(--s3)" opacity=".55" />
-            <path d="M0 176V146l200-42 160 32 220-62 180 72 170-32 270 52v10z" fill="var(--ac)" opacity=".16" />
-          </svg>
+          <CommunityDefaultBanner v-else />
         </div>
 
         <header class="header">
           <Avatar class="community-avatar" :src="community.imageUrl" :name="community.name" :size="96" :show-name="false" :clickable="false" />
           <div class="identity">
-            <h1><span class="prefix">c/</span>{{ community.name }}</h1>
+            <h1>
+              <span class="prefix">c/</span>{{ community.name }}
+              <button type="button" class="copy-name" :aria-label="hasCopiedName ? 'Copied' : 'Copy community name'" :title="hasCopiedName ? 'Copied' : 'Copy community name'" @click="copyCommunityName">
+                <svg v-if="!hasCopiedName" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2" /><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" /></svg>
+                <svg v-else viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5" /></svg>
+              </button>
+            </h1>
             <p class="meta">
               <span class="badge">{{ community.isPublic ? 'public' : 'private' }}</span>
               <span><b>{{ community.memberCount }}</b> {{ community.memberCount === 1 ? 'member' : 'members' }}</span>
             </p>
           </div>
-          <CommunityHeaderActions :community="community" :active-tab="activeTab" :busy="isMembershipBusy" @join="changeMembership(joinCommunity)" @leave="changeMembership(leaveCommunity)" @create="openComposer" />
+          <CommunityHeaderActions :community="community" :active-tab="activeTab" :busy="isMembershipBusy" @join="changeMembership(joinCommunity)" @leave="changeMembership(leaveCommunity)" @report="reportCommunity" />
         </header>
         <p v-if="actionError" class="action-error" role="alert">{{ actionError }}</p>
 
@@ -397,6 +518,45 @@ onBeforeUnmount(() => {
             </div>
 
             <div v-if="activeTab === 'posts'" role="tabpanel" aria-labelledby="tab-posts" class="posts">
+              <form
+                v-if="canPost"
+                ref="inlineComposerRef"
+                class="inline-composer"
+                data-test="inline-post-composer"
+                @submit.prevent="submitInlinePost"
+              >
+                <RichTextEditor
+                  v-model="draftContent"
+                  v-model:title="draftTitle"
+                  v-model:active="composerActive"
+                  type="post"
+                  show-title
+                  collapsible
+                  title-placeholder="Post title (optional)"
+                  placeholder="Share something with the community..."
+                  :mention-members="members"
+                  :mention-roles="mentionRoles"
+                  :can-mention-everyone="canMentionEveryone"
+                  :current-user-id="currentUserId"
+                  :disabled="creatingPost"
+                >
+                  <template #footer>
+                    <div class="inline-composer__foot">
+                      <p v-if="createPostError" class="inline-composer__error" role="alert">{{ createPostError }}</p>
+                      <button
+                        type="submit"
+                        class="btn p"
+                        data-test="inline-post-submit"
+                        :tabindex="composerActive ? 0 : -1"
+                        :disabled="creatingPost"
+                      >
+                        <span v-if="creatingPost" class="spinner" aria-hidden="true"></span>
+                        {{ creatingPost ? 'Posting…' : 'Post' }}
+                      </button>
+                    </div>
+                  </template>
+                </RichTextEditor>
+              </form>
               <PinnedPosts :posts="pinnedPosts" :can-pin="canPinPosts" @unpin="togglePin" />
               <PostList
                 :posts="posts"
@@ -406,11 +566,14 @@ onBeforeUnmount(() => {
                 :can-remove-others="canRemoveContent"
                 :can-pin="canPinPosts"
                 :can-warn="canWarnMembers"
+                can-report
                 @retry="loadFeed"
                 @edit="handleEdit"
                 @delete="requestDelete"
                 @pin="togglePin"
                 @warn="warnTargetPost = $event"
+                @report="reportPost"
+                @comment="openPostComments"
               />
               <div v-if="nextCursor !== null && !postsLoading && !postsError" ref="feedEnd" class="feed-end" aria-hidden="true"></div>
               <p v-if="loadingMore" class="feed-status" role="status">Loading more posts…</p>
@@ -505,6 +668,8 @@ onBeforeUnmount(() => {
     @close="warnTargetPost = null"
     @warned="handleWarned"
   />
+
+  <ReportDialog :target="reportTarget" @close="reportTarget = null" @reported="showToast" />
 
   <Transition name="toast">
     <div v-if="toast" class="toast" role="status">{{ toast }}</div>

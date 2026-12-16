@@ -426,13 +426,13 @@ function openPuzzle() {
 }
 
 .locked-question-mark {
-  font: 700 28px/1 var(--f-mono);
+  font: 700 28px/1 var(--f-head);
   color: var(--tx2);
   user-select: none;
 }
 
 .locked-hint {
-  font: 500 11px/1.4 var(--f-mono);
+  font: 500 11px/1.4 var(--f-head);
   letter-spacing: 0.04em;
   text-transform: uppercase;
   color: var(--tx2);

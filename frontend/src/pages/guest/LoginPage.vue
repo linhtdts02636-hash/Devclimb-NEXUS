@@ -109,6 +109,8 @@ async function finishSignIn() {
   await authStore.resolveSession()
   if (authStore.status === 'authenticated') {
     router.push('/')
+  } else if (authStore.status === 'banned') {
+    router.push('/appeal')
   }
 }
 

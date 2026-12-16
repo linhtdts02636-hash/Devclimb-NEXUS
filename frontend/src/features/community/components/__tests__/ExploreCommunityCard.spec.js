@@ -11,13 +11,9 @@ function mountCard(bannerUrl, tags = []) {
 }
 
 describe('ExploreCommunityCard banner', () => {
-  it('uses the banner url as the background image', () => {
-    const style = mountCard('https://cdn.example.com/banner.png').get('.banner').attributes('style')
-    expect(style).toContain('https://cdn.example.com/banner.png')
-  })
-
-  it('falls back to a gradient without a banner', () => {
-    expect(mountCard(null).get('.banner').attributes('style')).toContain('linear-gradient')
+  it('uses the same shared banner whether or not the community has its own', () => {
+    expect(mountCard('https://cdn.example.com/banner.png').get('.banner').attributes('style')).toBeUndefined()
+    expect(mountCard(null).get('.banner').attributes('style')).toBeUndefined()
   })
 })
 

@@ -286,7 +286,7 @@ onMounted(loadTags)
 }
 
 .field-meta {
-  font: 400 var(--t-xs) var(--f-mono);
+  font: 400 var(--t-xs) var(--f-head);
   color: var(--tx3);
 }
 
@@ -383,7 +383,7 @@ onMounted(loadTags)
   gap: var(--s-2);
   align-items: center;
   justify-content: space-between;
-  font: 400 11px var(--f-mono);
+  font: 400 11px var(--f-head);
   text-transform: uppercase;
   letter-spacing: 0.06em;
   color: var(--tx2);
@@ -472,7 +472,7 @@ onMounted(loadTags)
 .tag-count {
   flex: none;
   margin-left: auto;
-  font: 400 11px var(--f-mono);
+  font: 400 11px var(--f-head);
   color: var(--tx3);
   font-variant-numeric: tabular-nums;
 }

@@ -17,7 +17,7 @@ const props = defineProps({
   followedUsers: { type: Object, default: () => ({}) },
 })
 
-const emit = defineEmits(['toggle-follow', 'toggle-join'])
+const emit = defineEmits(['toggle-follow', 'toggle-join', 'comment'])
 
 const puzzleProps = () => toHomePuzzleCard(props.item)
 const postProps = () => toHomePostCard(props.item)
@@ -27,7 +27,13 @@ const communityProps = () => toHomeCommunityCard(props.item, props.isJoined)
 
 <template>
   <PuzzleCard v-if="item.type === 'puzzle'" v-bind="puzzleProps()" />
-  <PostCard v-else-if="item.type === 'post'" :post="postProps()" />
+  <PostCard
+    v-else-if="item.type === 'post'"
+    :post="postProps()"
+    :community-name="item.communityName || item.comm || ''"
+    :comment-count="Number(item.commentCount || postProps().commentCount || 0)"
+    @comment="emit('comment', { ...postProps(), communityName: item.communityName || item.comm || '' })"
+  />
   <ContestCard v-else-if="item.type === 'contest'" v-bind="contestProps()" />
   <PrototypeCommunityCard
     v-else-if="item.type === 'community'"
@@ -68,7 +74,7 @@ const communityProps = () => toHomeCommunityCard(props.item, props.isJoined)
 }
 
 .people-card__label {
-  font: 400 11px var(--f-mono);
+  font: 400 11px var(--f-head);
   letter-spacing: 0.06em;
   text-transform: uppercase;
   color: var(--tx2);
@@ -100,7 +106,7 @@ const communityProps = () => toHomeCommunityCard(props.item, props.isJoined)
   width: 32px;
   height: 32px;
   color: var(--tx);
-  font: 500 11px var(--f-mono);
+  font: 500 11px var(--f-head);
   background: var(--s3);
   border-radius: 50%;
 }
@@ -117,7 +123,7 @@ const communityProps = () => toHomeCommunityCard(props.item, props.isJoined)
 .people-card__who small {
   overflow: hidden;
   color: var(--tx2);
-  font: 400 var(--t-xs) var(--f-mono);
+  font: 400 var(--t-xs) var(--f-head);
   text-overflow: ellipsis;
   white-space: nowrap;
 }

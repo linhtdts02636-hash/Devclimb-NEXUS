@@ -182,8 +182,7 @@ const layoutClass = computed(() => {
 }
 
 .post-images--single {
-  display: flex;
-  justify-content: center;
+  display: block;
   overflow: hidden;
   border-radius: var(--r-sm);
   background: var(--s2);
@@ -198,16 +197,16 @@ const layoutClass = computed(() => {
 }
 
 .post-images__open--single {
-  max-width: 100%;
+  width: 100%;
+  /* Mọi post một ảnh dùng chung khung 1:1 để các bài trong feed có kích thước đồng đều. */
+  aspect-ratio: 1 / 1;
 }
 
 .post-images__single {
   display: block;
-  width: auto;
-  max-width: 100%;
-  height: auto;
-  max-height: 560px;
-  object-fit: contain;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
 }
 
 .post-images--two,
@@ -326,7 +325,7 @@ const layoutClass = computed(() => {
   bottom: var(--s-4);
   left: 50%;
   transform: translateX(-50%);
-  font: 400 var(--t-xs) var(--f-mono);
+  font: 400 var(--t-xs) var(--f-head);
   color: var(--tx2);
 }
 
@@ -339,10 +338,6 @@ const layoutClass = computed(() => {
   .post-images--three .post-images__cell:last-child {
     grid-column: span 2;
     aspect-ratio: 2 / 1;
-  }
-
-  .post-images__single {
-    max-height: 420px;
   }
 }
 </style>

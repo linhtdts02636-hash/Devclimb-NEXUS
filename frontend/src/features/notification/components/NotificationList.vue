@@ -1,4 +1,5 @@
 <script setup>
+import SkeletonCard from '../../../components/common/SkeletonCard.vue'
 import { computed, onMounted } from 'vue'
 import { useNotificationStore } from '../notificationStore'
 import { groupNotifications, NOTIFICATION_TABS } from '../notificationDisplay'
@@ -78,7 +79,9 @@ onMounted(() => notificationStore.load())
       </button>
     </template>
 
-    <p v-else-if="notificationStore.isLoading" class="state" aria-busy="true">Loading…</p>
+    <div v-else-if="notificationStore.isLoading" class="loading-skeleton">
+      <SkeletonCard v-for="placeholder in 3" :key="placeholder" height="64px" plain :label="placeholder === 1 ? 'Loading notifications' : ''" />
+    </div>
     <p v-else class="state">
       {{ notificationStore.unreadOnly ? 'You are all caught up.' : 'Nothing here yet.' }}
     </p>
@@ -187,7 +190,7 @@ onMounted(() => notificationStore.load())
 
 .group-title {
   padding: var(--s-3) var(--s-4) var(--s-1);
-  font: 500 var(--t-xs) var(--f-mono);
+  font: 500 var(--t-xs) var(--f-head);
   color: var(--tx2);
   text-transform: uppercase;
   letter-spacing: 0.06em;
@@ -225,5 +228,11 @@ onMounted(() => notificationStore.load())
   .tab {
     height: 44px;
   }
+}
+
+.loading-skeleton {
+  display: grid;
+  gap: var(--s-2);
+  padding: var(--s-3);
 }
 </style>

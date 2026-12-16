@@ -68,6 +68,14 @@ public class PuzzleController {
 		return postService.listForPuzzle(firebaseUser, id, before);
 	}
 
+	@GetMapping("/{id}/posts/{postId}")
+	public PostDTO getPuzzlePost(
+			@PathVariable Integer id,
+			@PathVariable Integer postId,
+			@RequestAttribute(FirebaseAuthenticationFilter.AUTHENTICATED_USER_ATTRIBUTE) AuthenticatedFirebaseUser firebaseUser) {
+		return postService.getForPuzzle(firebaseUser, id, postId);
+	}
+
 	@PostMapping("/{id}/posts")
 	@ResponseStatus(HttpStatus.CREATED)
 	public PostDTO createPuzzlePost(

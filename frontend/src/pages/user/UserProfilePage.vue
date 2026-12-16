@@ -1,21 +1,28 @@
 <script setup>
+import SkeletonCard from '../../components/common/SkeletonCard.vue'
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { CalendarHeatmap } from 'vue3-calendar-heatmap'
 import 'vue3-calendar-heatmap/dist/style.css'
 import Avatar from '../../components/common/Avatar.vue'
 import ContestCatalog from '../../components/common/ContestCatalog.vue'
+import ExpandableText from '../../components/common/ExpandableText.vue'
 import PuzzleCatalog from '../../components/common/PuzzleCatalog.vue'
 import UserNavbar from '../../components/layouts/user/UserNavbar.vue'
+import SidebarShell from '../../components/layouts/user/SidebarShell.vue'
 import { describeApiError } from '../../config/apiClient'
 import SubscribeBellButton from '../../features/notification/components/SubscribeBellButton.vue'
 import { fetchUserBell, setUserBell } from '../../features/notification/notificationApi'
 import PostList from '../../features/post/components/PostList.vue'
+import { mentionsToPlainText } from '../../features/post/mentions'
 import { toPuzzleCard } from '../../features/puzzle/puzzleMapper'
+import ReportDialog from '../../features/report/components/ReportDialog.vue'
 import EditProfileModal from '../../features/user/components/EditProfileModal.vue'
 import ProfileAchievementsCarousel from '../../features/user/components/ProfileAchievementsCarousel.vue'
 import ProfileBreakdownChart from '../../features/user/components/ProfileBreakdownChart.vue'
 import TagList from '../../components/common/TagList.vue'
+import '../../styles/richText.css'
+import { isRichHtml, sanitizeRichHtml } from '../../utils/sanitizeRichHtml'
 import {
   fetchUserContests,
   fetchUserOverview,
@@ -71,6 +78,14 @@ const profile = ref(null)
 const isLoading = ref(true)
 const errorMessage = ref('')
 const editOpen = ref(false)
+
+// ?i?u h??ng sang trang chi ti?t b?i post khi b?m Comment ? profile.
+function openPostComments(post) {
+  if (!post?.id) return
+  // Phase 1: PostDTO c? th? ch?a c? communityName, n?n d?ng t?n c?ng ??ng fallback ?? route h?p l?.
+  const communityName = post.communityName || post.community?.name || 'community'
+  router.push({ name: 'community-post', params: { name: communityName, postId: String(post.id) } })
+}
 // followConfirmed: trạng thái server xác nhận gần nhất; followDesired: trạng thái hiển thị tức thì.
 const followConfirmed = ref({ following: false, followersCount: 0, followingCount: 0 })
 const followDesired = ref(false)
@@ -86,6 +101,27 @@ let overviewRequestId = 0
 const userId = computed(() => {
   const value = Number(route.params.id)
   return Number.isInteger(value) && value > 0 ? value : null
+})
+
+// Đối tượng đang báo cáo: { type, id, label }, null nghĩa là hộp thoại đóng.
+const reportTarget = ref(null)
+
+function reportPost(post) {
+  reportTarget.value = { type: 'POST', id: post.id, label: post.title || mentionsToPlainText(post.content ?? '') }
+}
+const reportToast = ref('')
+let reportToastTimer = null
+
+function showReportToast(message) {
+  reportToast.value = message
+  if (reportToastTimer) window.clearTimeout(reportToastTimer)
+  reportToastTimer = window.setTimeout(() => {
+    reportToast.value = ''
+  }, 4000)
+}
+
+onBeforeUnmount(() => {
+  if (reportToastTimer) window.clearTimeout(reportToastTimer)
 })
 
 const isOwnProfile = computed(
@@ -462,8 +498,12 @@ watch(() => route.params.id, loadProfile, { immediate: true })
 
 <template>
   <UserNavbar />
+  <SidebarShell>
   <main class="page">
-    <p v-if="isLoading" class="state" aria-busy="true">Loading profile…</p>
+    <div v-if="isLoading" class="loading-skeleton">
+      <SkeletonCard height="200px" label="Loading profile" />
+      <SkeletonCard v-for="placeholder in 2" :key="placeholder" height="120px" />
+    </div>
 
     <p v-else-if="errorMessage" class="state state--error" role="alert">{{ errorMessage }}</p>
 
@@ -482,10 +522,11 @@ watch(() => route.params.id, loadProfile, { immediate: true })
               type="user"
               :show-name="false"
               :clickable="false"
+              :admin="profile.admin === true"
             />
           </span>
 
-          <button v-if="isOwnProfile" type="button" class="btn" @click="editOpen = true">
+          <button v-if="isOwnProfile" type="button" class="btn" @click="router.push('/settings')">
             Edit Profile
           </button>
           <span v-else class="follow-actions">
@@ -504,12 +545,23 @@ watch(() => route.params.id, loadProfile, { immediate: true })
               :watch-key="profile.id"
               label="Notify me when this user posts"
             />
+            <button type="button" class="btn report-user" @click="reportTarget = { type: 'USER', id: profile.id, label: profile.name }">
+              <svg class="menu-flag" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 21V4M5 4h11l-2 4 2 4H5" /></svg>
+              Report user
+            </button>
           </span>
         </div>
 
         <p v-if="followError" class="follow-error" role="alert">{{ followError }}</p>
         <h1 class="name">{{ profile.name }}</h1>
-        <p v-if="profile.bio" class="bio">{{ profile.bio }}</p>
+        <ExpandableText v-if="profile.bio" :text="profile.bio" :max-height="168" class="bio-expandable">
+          <div
+            v-if="isRichHtml(profile.bio)"
+            class="bio rich-content"
+            v-html="sanitizeRichHtml(profile.bio)"
+          ></div>
+          <p v-else class="bio">{{ profile.bio }}</p>
+        </ExpandableText>
         <div v-if="joinedLabel" class="meta-row">
           <span class="meta-item">
             <svg class="ic" viewBox="0 0 24 24" aria-hidden="true">
@@ -693,7 +745,10 @@ watch(() => route.params.id, loadProfile, { immediate: true })
           :loading="postsLoading"
           :error="postsError"
           :current-user-id="authStore.profile?.id ?? null"
+          can-report
+          @report="reportPost"
           @retry="loadUserPosts"
+          @comment="openPostComments"
         />
         <div v-if="postsNextCursor !== null && !postsLoading" ref="postsEnd" class="feed-end" aria-hidden="true"></div>
       </div>
@@ -705,7 +760,13 @@ watch(() => route.params.id, loadProfile, { immediate: true })
       :profile="profile"
       @saved="handleProfileSaved"
     />
+
+    <ReportDialog :target="reportTarget" @close="reportTarget = null" @reported="showReportToast" />
+    <Transition name="toast">
+      <div v-if="reportToast" class="toast" role="status">{{ reportToast }}</div>
+    </Transition>
   </main>
+  </SidebarShell>
 </template>
 
 <style scoped>
@@ -765,8 +826,11 @@ watch(() => route.params.id, loadProfile, { immediate: true })
   overflow-wrap: anywhere;
 }
 
-.bio {
+.bio-expandable {
   margin-top: var(--s-2);
+}
+
+.bio {
   color: var(--tx);
   white-space: pre-wrap;
   overflow-wrap: anywhere;
@@ -778,7 +842,7 @@ watch(() => route.params.id, loadProfile, { immediate: true })
   align-items: center;
   gap: var(--s-4);
   margin-top: var(--s-3);
-  font: 400 var(--t-xs) var(--f-mono);
+  font: 400 var(--t-xs) var(--f-head);
   color: var(--tx2);
 }
 
@@ -814,7 +878,7 @@ watch(() => route.params.id, loadProfile, { immediate: true })
 }
 
 .counts b {
-  font: 500 var(--t-sm) var(--f-mono);
+  font: 500 var(--t-sm) var(--f-head);
   color: var(--tx);
 }
 
@@ -890,14 +954,14 @@ watch(() => route.params.id, loadProfile, { immediate: true })
 }
 
 .stat-label {
-  font: 400 var(--t-xs) var(--f-mono);
+  font: 400 var(--t-xs) var(--f-head);
   color: var(--tx2);
   text-transform: uppercase;
   letter-spacing: 0.04em;
 }
 
 .stat-value {
-  font: 500 22px / 1.15 var(--f-mono);
+  font: 500 22px / 1.15 var(--f-head);
   letter-spacing: -0.02em;
   color: var(--tx);
 }
@@ -940,7 +1004,7 @@ watch(() => route.params.id, loadProfile, { immediate: true })
 
 .heatmap-sub {
   margin-top: 2px;
-  font: 400 var(--t-xs) var(--f-mono);
+  font: 400 var(--t-xs) var(--f-head);
   color: var(--tx2);
 }
 
@@ -951,7 +1015,7 @@ watch(() => route.params.id, loadProfile, { immediate: true })
   background: var(--s2);
   border: 1px solid var(--line2);
   color: var(--tx);
-  font: 400 var(--t-xs) var(--f-mono);
+  font: 400 var(--t-xs) var(--f-head);
   cursor: pointer;
 }
 
@@ -973,7 +1037,7 @@ watch(() => route.params.id, loadProfile, { immediate: true })
 
 .heatmap-wrap :deep(.vch__container text) {
   fill: var(--tx2);
-  font-family: var(--f-mono);
+  font-family: var(--f-head);
   font-size: 9px;
 }
 
@@ -983,7 +1047,7 @@ watch(() => route.params.id, loadProfile, { immediate: true })
   justify-content: flex-end;
   gap: 4px;
   margin-top: var(--s-2);
-  font: 400 var(--t-xs) var(--f-mono);
+  font: 400 var(--t-xs) var(--f-head);
   color: var(--tx2);
 }
 
@@ -1143,9 +1207,50 @@ watch(() => route.params.id, loadProfile, { immediate: true })
     padding: 0 var(--s-3);
   }
 }
+.follow-actions .report-user {
+  color: var(--bad);
+}
+
+.follow-actions .menu-flag {
+  width: 16px;
+  height: 16px;
+  margin-right: var(--s-2);
+  vertical-align: -3px;
+}
+
 .follow-actions {
   display: inline-flex;
   align-items: center;
   gap: var(--s-2);
+}
+
+.toast {
+  position: fixed;
+  right: var(--s-5);
+  bottom: var(--s-5);
+  z-index: 60;
+  max-width: 360px;
+  padding: var(--s-3) var(--s-4);
+  background: var(--s1);
+  border: 1px solid var(--line2);
+  border-radius: var(--r);
+  box-shadow: var(--sh-card);
+  font-size: var(--t-sm);
+}
+
+.toast-enter-active,
+.toast-leave-active {
+  transition: opacity 0.25s var(--ease), transform 0.25s var(--ease);
+}
+
+.toast-enter-from,
+.toast-leave-to {
+  opacity: 0;
+  transform: translateY(16px);
+}
+
+.loading-skeleton {
+  display: grid;
+  gap: var(--s-4);
 }
 </style>

@@ -11,6 +11,10 @@ export const PERMISSIONS = [
   { id: 'COMMENT', label: 'Comment', hint: 'Comment on posts.', comingSoon: true },
 ]
 
+// Quyền được đặt cho vai trò mặc định (áp cho mọi thành viên). Quyền điều hành bị loại; backend kiểm tra lại
+// (CommunityPermission.ALLOWED_FOR_DEFAULT_ROLE) nên đây chỉ là danh sách để hiển thị.
+export const DEFAULT_ROLE_PERMISSION_IDS = ['CREATE_PUZZLES', 'RUN_CONTESTS', 'ATTACH_FILES', 'COMMENT']
+
 export function describePermission(permissionId) {
   return PERMISSIONS.find((permission) => permission.id === permissionId)?.label ?? permissionId
 }

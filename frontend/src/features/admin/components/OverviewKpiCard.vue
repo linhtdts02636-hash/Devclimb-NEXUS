@@ -75,14 +75,14 @@ function formatCount(value) {
 }
 
 .kpi-label {
-  font: 400 11px var(--f-mono);
+  font: 400 11px var(--f-head);
   letter-spacing: 0.06em;
   text-transform: uppercase;
   color: var(--tx2);
 }
 
 .kpi-value {
-  font: 500 28px / 1 var(--f-mono);
+  font: 500 28px / 1 var(--f-head);
   font-variant-numeric: tabular-nums;
   letter-spacing: -0.02em;
   color: var(--tx);
@@ -107,7 +107,7 @@ function formatCount(value) {
 }
 
 .kpi-meta {
-  font: 400 var(--t-xs) var(--f-mono);
+  font: 400 var(--t-xs) var(--f-head);
   line-height: 1.4;
   color: var(--tx2);
 }
@@ -115,7 +115,7 @@ function formatCount(value) {
 .delta {
   flex: none;
   padding: 1px 6px;
-  font: 400 11px var(--f-mono);
+  font: 400 11px var(--f-head);
   font-variant-numeric: tabular-nums;
   border-radius: 999px;
 }

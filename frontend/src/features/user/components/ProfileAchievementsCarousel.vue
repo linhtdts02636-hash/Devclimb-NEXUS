@@ -95,7 +95,7 @@ function next() {
 
 .card-sub {
   margin-top: 2px;
-  font: 400 var(--t-xs) var(--f-mono);
+  font: 400 var(--t-xs) var(--f-head);
   color: var(--tx2);
 }
 
@@ -178,7 +178,7 @@ function next() {
 
 .badge-date {
   margin-top: 4px;
-  font: 400 var(--t-xs) var(--f-mono);
+  font: 400 var(--t-xs) var(--f-head);
   color: var(--tx3);
 }
 

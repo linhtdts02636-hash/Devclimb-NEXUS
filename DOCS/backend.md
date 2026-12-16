@@ -29,7 +29,7 @@ Mã nguồn nằm trong `backend/src/main/java/com/devclimb/`. Mỗi package là
 | `upload` | Tạo presigned URL cho R2, và các lớp file đính kèm của bài viết (`Attachment*`) |
 | `common` | Lỗi (`ErrorCode`, `ApiException`), bảo mật, cấu hình |
 
-Các package `announcement`, `appeal`, `comment`, `ctag`, `notification`, `trophy`, `warn` hiện chưa có controller, tức chưa có API cho chúng.
+Các package `announcement`, `comment`, `ctag`, `notification`, `trophy`, `warn` hiện chưa có controller, tức chưa có API cho chúng. Package `appeal` có API kháng cáo (mục 5, "Kháng cáo").
 
 ## 2. Chạy ở máy local
 
@@ -83,7 +83,9 @@ Lỗi xác thực: `MISSING_TOKEN` (401), `INVALID_TOKEN` (401), `EMAIL_NOT_VERI
 
 ### Phân quyền trong cộng đồng
 - Owner có mọi quyền và không thể bị cảnh cáo, cấm hay kick.
-- Thành viên khác nhận quyền từ các vai trò được gán. Vai trò mặc định tên `Member`. Vai trò `Owner` và `Member` không sửa hay xóa được.
+- Thành viên khác nhận quyền từ các vai trò được gán, cộng với quyền của vai trò mặc định (mặc định tên `Member`, áp cho mọi thành viên còn hoạt động dù không có dòng gán nào).
+- `Owner` và `Member` là hai dòng dùng chung trong bảng `role`, không bao giờ bị sửa. Chủ cộng đồng đổi tên hoặc màu của một trong hai (và quyền của vai trò mặc định) thì cộng đồng đó được tạo dòng riêng, id lưu ở `community.comm_ownerroleid` hoặc `community.comm_defaultroleid` (NULL nghĩa là vẫn dùng dòng dùng chung). Hai vai trò này không xóa hay gán được. Quyền của Owner luôn là toàn bộ nên chỉ đổi được tên và màu. Vai trò mặc định chỉ được các quyền trong `CommunityPermission.ALLOWED_FOR_DEFAULT_ROLE`, không có quyền điều hành, nếu không mọi thành viên thành người điều hành (`ROLE_PERMISSION_NOT_ALLOWED`).
+- Vai trò riêng có thể vẫn mang tên `Owner` hay `Member`, nên chỉ mục `role_lower_idx` đã bị bỏ và `RoleRepository.findByNameIgnoreCase` lấy dòng có id nhỏ nhất, tức dòng dùng chung. Xóa cộng đồng xóa luôn hai dòng riêng này.
 - Người không còn là thành viên hoặc đang bị cấm thì không có quyền nào.
 - `CommunityAccessService` là nơi kiểm tra quyền.
 
@@ -145,7 +147,7 @@ Tạo bài cần quyền `ATTACH_FILES` nếu có file không phải ảnh. URL 
 | --- | --- | --- | --- |
 | GET | `/api/communities/{name}/roles` | xem được | Danh sách vai trò |
 | POST | `/api/communities/{name}/roles` | owner | Tạo vai trò |
-| PATCH / DELETE | `/api/communities/{name}/roles/{roleId}` | owner | Sửa / xóa vai trò |
+| PATCH / DELETE | `/api/communities/{name}/roles/{roleId}` | owner | Sửa / xóa vai trò. Sửa được cả Owner (tên, màu) và vai trò mặc định (tên, màu, quyền nhẹ); hai vai trò này không xóa được |
 | PUT / DELETE | `/api/communities/{name}/members/{userId}/roles/{roleId}` | `MANAGE_MEMBERS` | Gán / gỡ vai trò |
 | DELETE | `/api/communities/{name}/members/{userId}` | `MANAGE_MEMBERS` | Kick (giữ dòng `user_community`, đặt `ucom_ismember=false`) |
 
@@ -160,6 +162,29 @@ Tạo bài cần quyền `ATTACH_FILES` nếu có file không phải ảnh. URL 
 | GET | `/api/communities/{name}/max-warns/over-limit?maxWarns=N` | owner | Xem trước ai vượt giới hạn nếu hạ xuống N |
 | PUT | `/api/communities/{name}/max-warns` | owner | Đổi giới hạn. Body: `{maxWarns, endedWarnIds}` |
 
+### Kháng cáo
+| Method | Đường dẫn | Quyền | Mô tả |
+| --- | --- | --- | --- |
+| GET | `/api/appeals/mine` | đăng nhập, kể cả bị khoá | Cảnh cáo còn hiệu lực của mình (cảnh cáo tài khoản và cảnh cáo cộng đồng mình làm chủ), kèm `banned`, `canAppeal`, trạng thái kháng cáo |
+| POST | `/api/appeals` | đăng nhập, kể cả bị khoá | Gửi kháng cáo. Body: `{warnId, content}`. Trả 201 |
+| GET | `/api/admin/appeals?status=&page=&size=` | admin | Danh sách kháng cáo, mới nhất trước. `status`: `ALL`, `PENDING`, `APPROVED`, `REJECTED` |
+| GET | `/api/admin/appeals/pending-count` | admin | Số kháng cáo `PENDING` cho sidebar |
+| PATCH | `/api/admin/appeals/{id}/status` | admin | Duyệt hoặc từ chối. Body: `{status: "APPROVED" \| "REJECTED"}`. Trả 204 |
+
+### Báo cáo
+| Method | Đường dẫn | Quyền | Mô tả |
+| --- | --- | --- | --- |
+| POST | `/api/reports` | đăng nhập | Báo cáo bài viết, cộng đồng hoặc người dùng. Body: `{targetType: POST\|COMMUNITY\|USER, targetId, type, description?}`. Trả 201 |
+| GET | `/api/admin/reports?status=&targetType=&page=&size=` | admin | Danh sách báo cáo, mới nhất trước. `status`: ALL, PENDING, RESOLVED, DISMISSED; `targetType`: ALL, POST, COMMUNITY, USER |
+| GET | `/api/admin/reports/pending-count` | admin | Số báo cáo đang chờ, hiện ở sidebar admin |
+| PATCH | `/api/admin/reports/{id}/status` | admin | Body: `{status}` chỉ nhận RESOLVED hoặc DISMISSED. Trả 204 |
+
+### Bảo trì
+| Method | Đường dẫn | Quyền | Mô tả |
+| --- | --- | --- | --- |
+| GET | `/api/maintenance` | công khai | Trả `{enabled}`; trang bảo trì hỏi khi chưa đăng nhập |
+| PUT | `/api/admin/maintenance` | admin | Body: `{enabled: true \| false}`. Trả `{enabled}` |
+
 ### Puzzle, cuộc thi, nộp bài
 | Method | Đường dẫn | Mô tả |
 | --- | --- | --- |
@@ -171,6 +196,7 @@ Tạo bài cần quyền `ATTACH_FILES` nếu có file không phải ảnh. URL 
 | GET | `/api/contests?communityId&q&page&size` | Danh sách cuộc thi. `q` tìm không phân biệt hoa thường trong tiêu đề (tối đa 100 ký tự) và được ưu tiên hơn `communityId` |
 | GET | `/api/languages` | Danh sách tên ngôn ngữ lập trình (sắp theo tên, không phân biệt hoa thường) cho gợi ý lệnh `lang:` ở ô tìm trên navbar |
 | GET | `/api/users?q&size` | Tìm người dùng đang hoạt động theo tên, tên khớp đầu chuỗi xếp trước. `size` tối đa 20 (mặc định 8). `q` trống trả `[]`. Mỗi phần tử chỉ có `id, name, imageUrl`, không có email |
+| GET | `/api/users/me/following` | Những người dùng mình đang theo dõi (tối đa 20, sắp theo tên, chỉ tài khoản đang hoạt động) cho sidebar. Mỗi phần tử chỉ có `id, name, imageUrl` |
 | POST | `/api/contests` | Tạo cuộc thi. Body có `communityId`, người tạo cần `RUN_CONTESTS` trong cộng đồng đó |
 | GET | `/api/contests/{id}` | Chi tiết |
 | PATCH | `/api/contests/{id}` | Sửa, cần `RUN_CONTESTS` |
@@ -222,6 +248,28 @@ Các endpoint `GET /api/contests`, `GET /api/contests/{id}` và `GET /api/contes
 - Khi một người bị cấm (cấm tay, tự cấm do vượt `maxWarns`, hoặc bị cấm khi hạ giới hạn), mọi bài và bình luận của họ trong cộng đồng đó bị xoá (`BanService.banMember`). Bình luận con, file đính kèm và reaction bị xoá theo qua `ON DELETE CASCADE`. Puzzle họ đã tạo và bài thảo luận puzzle không bị xoá. File đính kèm của các bài bị xoá được xoá khỏi R2 (xem dưới).
 - Chưa có thông báo đẩy. Người bị cảnh cáo chỉ thấy khi vào trang cộng đồng.
 
+### Kháng cáo
+- Dùng lại bảng `appeal`, thêm cột `appe_reviewerid` và chỉ mục duy nhất `uq_appeal_warn` (mỗi cảnh cáo một kháng cáo; bị từ chối là kết thúc). Cảnh cáo tài khoản và cảnh cáo cộng đồng đều nằm ở bảng `warn` (`SystemWarn`): `comm_id` null là cảnh cáo tài khoản, có giá trị là cảnh cáo cộng đồng và `warn_warneeid` là chủ cộng đồng, nên chủ cộng đồng là người kháng cáo.
+- Hai route của người dùng dùng `AuthenticationService.findCurrentUserAllowBanned`: bỏ qua kiểm tra khoá để người bị khoá vẫn đọc được lý do và kháng cáo. Các route khác vẫn trả `ACCOUNT_DISABLED`.
+- Nội dung bắt buộc, tối đa 1000 ký tự. Chỉ kháng cáo cảnh cáo của chính mình và còn hiệu lực (`warn_isactive` và `warn_enddate` chưa qua).
+- Người (hoặc cộng đồng) đang bị khoá chỉ kháng cáo cảnh cáo mới nhất còn hiệu lực của đối tượng đó (`APPEAL_ONLY_LATEST`); người còn hoạt động kháng cáo được mọi cảnh cáo còn hiệu lực.
+- Duyệt (`APPROVED`): nếu đối tượng đang bị khoá thì gỡ khoá và vô hiệu mọi cảnh cáo của đối tượng (cùng hàm với bỏ khoá thủ công); nếu không thì chỉ vô hiệu cảnh cáo đó. Từ chối (`REJECTED`) chỉ đổi trạng thái. Đã quyết định thì không đổi lại (`APPEAL_ALREADY_CLOSED`).
+- Chưa có thông báo cho người kháng cáo về kết quả; họ thấy trên trang `/appeal`.
+
+### Báo cáo
+- Bảng `report`: người báo cáo `user_id`, đối tượng là một trong `post_id`, `comm_id`, `repo_targetuserid` theo `repo_targettype`. Ba khoá ngoại đều `ON DELETE SET NULL` nên xoá đối tượng không mất báo cáo; `repo_targetlabel` chụp lại tiêu đề hoặc tên lúc báo cáo.
+- Lý do dùng `ViolationType` (`repo_type`), mô tả tuỳ chọn tối đa 500 ký tự (`repo_reason`). Vượt thì trả `REPORT_DESCRIPTION_TOO_LONG`.
+- Không báo cáo chính mình hoặc bài của mình (`CANNOT_REPORT_SELF`). Bài hoặc cộng đồng riêng tư mà người báo cáo không xem được trả 404 như không tồn tại.
+- Đang có báo cáo `PENDING` cùng người, cùng đối tượng thì trả `REPORT_ALREADY_EXISTS` (chỉ mục duy nhất một phần `uq_report_pending`). Sau khi admin đóng thì báo cáo lại được.
+- Bình luận là dòng `post` có `post_parentid`, báo cáo được qua `targetType = POST`; link trong trang admin dẫn về bài cha.
+- Admin chỉ xem và đổi trạng thái `PENDING` thành `RESOLVED` hoặc `DISMISSED` (ghi `repo_reviewedat`, `repo_reviewerid`). Đã đóng thì không đổi lại (`REPORT_ALREADY_CLOSED`). Cảnh cáo hoặc cấm vẫn làm ở chức năng admin có sẵn.
+
+### Chế độ bảo trì
+- Bảng `maintenance` chỉ có một dòng (`maint_id = 1`) với cột `maint_enabled`. Thiếu bảng hoặc lỗi DB thì coi như tắt (không tự làm sập hệ thống).
+- Khi bật, `FirebaseAuthenticationFilter` sau khi xác thực token sẽ trả 503 `MAINTENANCE_MODE` kèm header `Retry-After` cho mọi người không phải admin (kể cả người chưa có tài khoản). Admin dùng bình thường.
+- Không bị chặn: `OPTIONS`, `/actuator/health*`, `GET /api/maintenance`, các GET công khai của announcements.
+- Trạng thái được cache khoảng 3 giây trong mỗi backend (blue/green có cache riêng); đổi công tắc xoá cache của backend đang xử lý.
+
 ### Upload và file đính kèm
 Luồng tải file lên gồm ba bước:
 
@@ -264,7 +312,8 @@ Luật kiểm tra:
 - Ảnh và banner: chỉ nhận URL do chính hệ thống cấp, nằm dưới thư mục `communities/`. URL khác bị từ chối bằng `IMAGE_URL_INVALID`.
 - Xóa cộng đồng: xóa theo thứ tự khiếu nại, cảnh cáo cũ, cảnh cáo của cộng đồng (`cwarn`), bài nộp, thành tích, cuộc thi, bài toán, vai trò tùy chỉnh, rồi dòng cộng đồng.
 - Bài viết: nội dung bắt buộc, tiêu đề tối đa 255 ký tự. Người bị cấm tạo bài nhận `USER_BANNED`, người không phải thành viên nhận `NOT_A_MEMBER`. Mọi file đính kèm được kiểm tra trước khi lưu, một file bị từ chối thì không lưu bài nào. File không phải ảnh cần `ATTACH_FILES`, ảnh thì thành viên nào cũng đính kèm được.
-- Vai trò: tên 1 đến 50 ký tự, không trùng `Owner` hoặc `Member` (không phân biệt hoa thường), không trùng vai trò khác trong cộng đồng. Màu dạng `#RRGGBB`. Quyền không tồn tại thì `PERMISSION_UNKNOWN`.
+- Vai trò: tên 1 đến 50 ký tự, không trùng `Owner` hoặc `Member` (không phân biệt hoa thường), không trùng vai trò khác trong cộng đồng, kể cả tên mới của Owner và vai trò mặc định. Riêng Owner và vai trò mặc định được giữ tên gốc của chính nó. Màu dạng `#RRGGBB`. Quyền không tồn tại thì `PERMISSION_UNKNOWN`.
+- Sửa Owner hoặc vai trò mặc định qua `PATCH /roles/{roleId}` với id nhận được từ `GET /roles`. Gửi id dòng dùng chung hay id dòng riêng đều tác động lên vai trò của cộng đồng này. Với Owner, phần `permissions` bị bỏ qua và có thể để trống. `memberCount` của Owner là 1, của vai trò mặc định là tổng số thành viên.
 
 ### Puzzle
 
@@ -346,9 +395,13 @@ Lỗi nghiệp vụ ném `ApiException(ErrorCode)`. `GlobalExceptionHandler` đ�
 | `USER_BANNED` | 403 | Đang bị cấm khỏi cộng đồng |
 | `COMMUNITY_NOT_FOUND`, `POST_NOT_FOUND`, `MEMBER_NOT_FOUND` | 404 | Không tìm thấy |
 | `ALREADY_MEMBER`, `ROLE_NAME_TAKEN`, `COMMUNITY_NAME_TAKEN` | 409 | Trùng lặp |
+| `ROLE_PERMISSION_NOT_ALLOWED` | 400 | Đặt quyền điều hành cho vai trò mặc định |
 | `MEMBER_NOT_BANNED` | 409 | Bỏ cấm người không bị cấm |
 | `WARN_CONTENT_EMPTY`, `WARN_CONTENT_TOO_LONG`, `WARN_DURATION_INVALID`, `WARN_POST_INVALID` | 400 | Cảnh cáo không hợp lệ |
 | `MAX_WARNS_INVALID` | 400 | Giới hạn ngoài khoảng 1 đến 20 |
+| `APPEAL_INVALID`, `APPEAL_CONTENT_TOO_LONG`, `APPEAL_STATUS_INVALID` | 400 | Kháng cáo trống, quá 1000 ký tự, hoặc trạng thái duyệt sai |
+| `APPEAL_WARN_NOT_FOUND`, `APPEAL_NOT_FOUND` | 404 | Cảnh cáo không phải của mình, hoặc không có kháng cáo |
+| `APPEAL_WARN_NOT_APPEALABLE`, `APPEAL_ONLY_LATEST`, `APPEAL_ALREADY_EXISTS`, `APPEAL_ALREADY_CLOSED` | 409 | Cảnh cáo hết hiệu lực, chỉ kháng cáo được cảnh cáo mới nhất khi bị khoá, đã kháng cáo, hoặc đã quyết định |
 | `ATTACHMENT_LIMIT_REACHED`, `ATTACHMENT_INVALID`, `ATTACHMENT_REJECTED` | 400 | Vấn đề về file đính kèm |
 | `TOO_MANY_IDS` | 400 | Gửi quá 20 id cộng đồng một lần |
 | `NOTIFICATION_NOT_FOUND` | 404 | Thông báo không có hoặc không thuộc về người gọi |

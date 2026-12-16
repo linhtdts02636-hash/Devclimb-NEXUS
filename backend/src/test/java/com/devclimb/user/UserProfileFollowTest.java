@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import java.util.List;
 import java.util.Optional;
 
 import org.junit.jupiter.api.Tag;
@@ -13,6 +14,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.test.util.ReflectionTestUtils;
 
 import com.devclimb.achievement.AchievementRepository;
@@ -95,6 +97,32 @@ class UserProfileFollowTest {
 		assertThat(dto.followingCount()).isEqualTo(3);
 		assertThat(dto.followersCount()).isEqualTo(12);
 		assertThat(dto.following()).isTrue();
+	}
+
+	@Test
+	void getProfile_exposesAdminFlagOfTheTargetUser() {
+		User adminTarget = new User("root@example.com", "root", "uid-root", null);
+		ReflectionTestUtils.setField(adminTarget, "id", 1);
+		ReflectionTestUtils.setField(adminTarget, "admin", true);
+		User normalTarget = new User("bob@example.com", "bob", "uid-bob", null);
+		ReflectionTestUtils.setField(normalTarget, "id", 2);
+		when(userRepository.findById(1)).thenReturn(Optional.of(adminTarget));
+		when(userRepository.findById(2)).thenReturn(Optional.of(normalTarget));
+
+		assertThat(userProfileService.getProfile(1).admin()).isTrue();
+		assertThat(userProfileService.getProfile(2).admin()).isFalse();
+	}
+
+	@Test
+	void getFollowedUsers_queriesViewerFollowsWithSidebarLimit() {
+		User viewer = new User("alice@example.com", "alice", "uid-alice", null);
+		ReflectionTestUtils.setField(viewer, "id", 10);
+		AuthenticatedFirebaseUser firebaseUser = new AuthenticatedFirebaseUser("uid-alice", "alice@example.com", "alice", null, true, "password");
+		List<UserSearchResultDTO> followed = List.of(new UserSearchResultDTO(20, "bob", null));
+		when(authenticationService.findCurrentUser(firebaseUser)).thenReturn(viewer);
+		when(followRepository.findFollowedUsers(10, PageRequest.of(0, 20))).thenReturn(followed);
+
+		assertThat(userProfileService.getFollowedUsers(firebaseUser)).isEqualTo(followed);
 	}
 
 	@Test

@@ -7,7 +7,8 @@ import java.util.List;
 public enum NotificationCategory {
 
 	ACTIVITY(NotificationKind.MENTION, NotificationKind.MENTION_EVERYONE, NotificationKind.MENTION_ROLE,
-			NotificationKind.FOLLOW, NotificationKind.POST_LIKES),
+			NotificationKind.COMMENT_REPLY, NotificationKind.COMMENT_MENTION, NotificationKind.FOLLOW,
+			NotificationKind.POST_LIKES),
 	CONTENT(NotificationKind.NEW_POST, NotificationKind.NEW_PUZZLE, NotificationKind.NEW_CONTEST),
 	MODERATION(NotificationKind.WARNED, NotificationKind.BANNED, NotificationKind.UNBANNED,
 			NotificationKind.CONTENT_REMOVED, NotificationKind.PLATFORM_WARNED, NotificationKind.PLATFORM_BANNED,

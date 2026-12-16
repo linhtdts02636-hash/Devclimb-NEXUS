@@ -46,6 +46,12 @@ public record NotificationEvent(
 				postId, puzzleId, contestId, null, List.of());
 	}
 
+	// Gắn puzzle để thông báo dẫn tới trang thảo luận của puzzle thay vì trang bài trong cộng đồng.
+	public NotificationEvent withPuzzle(Integer puzzleIdToLink) {
+		return new NotificationEvent(kind, actorId, recipientIds, excludedUserIds, everyone, roleIds,
+				notifySubscribers, communityId, postId, puzzleIdToLink, contestId, subject, excludedRoleIds);
+	}
+
 	// Nhắc tên trong bài: người cụ thể, @everyone hoặc vai trò.
 	public static NotificationEvent mention(NotificationKind kind, Integer actorId, List<Integer> userIds,
 			boolean everyone, List<Integer> roleIds, List<Integer> excludedUserIds, Integer communityId,

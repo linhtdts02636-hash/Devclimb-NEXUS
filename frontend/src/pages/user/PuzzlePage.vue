@@ -246,7 +246,7 @@ onBeforeUnmount(() => clearTimeout(searchTimer))
 }
 
 .active-query code {
-  font: 400 var(--t-xs) var(--f-mono);
+  font: 400 var(--t-xs) var(--f-head);
   color: var(--tx);
 }
 

@@ -1,6 +1,7 @@
 <script setup>
-import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
-import { useRoute } from 'vue-router'
+import SkeletonCard from '../../components/common/SkeletonCard.vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
 import PostCard from '../../components/common/PostCard.vue'
 import UserNavbar from '../../components/layouts/user/UserNavbar.vue'
 import CommunitySidebar from '../../features/community/components/CommunitySidebar.vue'
@@ -10,12 +11,17 @@ import HomeGreeting from '../../features/home/components/HomeGreeting.vue'
 import HomeRightRail from '../../features/home/components/HomeRightRail.vue'
 import UserCarousel from '../../features/home/components/UserCarousel.vue'
 import { fetchHomeSidebar } from '../../features/home/homeApi'
+import { usePostSearch } from '../../features/home/usePostSearch'
 import { useHomeRecommendation } from '../../features/home/useHomeRecommendation'
+import { mentionsToPlainText } from '../../features/post/mentions'
+import PostComposerModal from '../../features/post/components/PostComposerModal.vue'
 import PuzzleCard from '../../features/puzzle/components/PuzzleCard.vue'
 import { toPuzzleCard } from '../../features/puzzle/puzzleMapper'
+import ReportDialog from '../../features/report/components/ReportDialog.vue'
 import { useAuthStore } from '../../stores/authStore'
 
 const route = useRoute()
+const router = useRouter()
 const authStore = useAuthStore()
 const displayName = computed(() => authStore.profile?.name || 'Khoa')
 
@@ -54,6 +60,74 @@ function applySeed() {
   loadInitial(seedInput.value)
 }
 
+// Chế độ tìm bài viết: navbar đẩy ?q=chữ&tag=a&tag=b sang đây, khi đó thay feed đề xuất bằng kết quả tìm.
+const searchText = computed(() => {
+  const value = Array.isArray(route.query.q) ? route.query.q[0] : route.query.q
+  return typeof value === 'string' ? value.trim() : ''
+})
+const searchTags = computed(() => [route.query.tag].flat().filter((tag) => typeof tag === 'string' && tag))
+// Một giá trị tag "java||python" là nhóm có java hoặc python; hiện thành "#java or #python".
+function describeTagGroup(group) {
+  return group
+    .split('||')
+    .map((tag) => tag.trim())
+    .filter(Boolean)
+    .map((tag) => `#${tag.replace(/^#/, '')}`)
+    .join(' or ')
+}
+const isSearching = computed(() => Boolean(searchText.value || searchTags.value.length))
+const searchKey = computed(() => JSON.stringify([searchText.value, searchTags.value]))
+
+const {
+  posts: searchResults,
+  loading: searchLoading,
+  loadingMore: searchLoadingMore,
+  error: searchError,
+  nextCursor: searchNextCursor,
+  search: runPostSearch,
+  loadMore: loadMoreSearchResults,
+  replacePost: replaceSearchResult,
+} = usePostSearch()
+
+function startSearch() {
+  runPostSearch({ text: searchText.value, tags: searchTags.value })
+}
+
+function clearSearch() {
+  router.push('/home')
+}
+
+// Feed đề xuất chỉ tải khi cần: vào thẳng bằng kết quả tìm thì chưa tải, tới lúc bấm Clear mới tải.
+let recommendationRequested = false
+
+function showRecommendations() {
+  if (recommendationRequested) return
+  recommendationRequested = true
+  loadInitial()
+}
+
+watch(searchKey, () => {
+  if (isSearching.value) startSearch()
+  else showRecommendations()
+})
+
+const composerOpen = ref(false)
+const editingPost = ref(null)
+
+function handleEdit(targetPost) {
+  editingPost.value = targetPost
+  composerOpen.value = true
+}
+
+function handleUpdated(updated) {
+  replaceSearchResult(updated)
+  feedStream.value = feedStream.value.map((block) =>
+    block.kind === 'post' && block.item.post?.id === updated.id
+      ? { ...block, item: { ...block.item, post: { ...block.item.post, ...updated } } }
+      : block,
+  )
+}
+
 const sidebarLoading = ref(true)
 const upcomingContests = ref([])
 const trendingPuzzleTags = ref([])
@@ -73,6 +147,30 @@ async function loadSidebar() {
   }
 }
 
+// Đối tượng đang báo cáo: { type, id, label }, null nghĩa là hộp thoại đóng.
+const reportTarget = ref(null)
+const toast = ref('')
+let toastTimer = null
+
+function reportPost(post) {
+  reportTarget.value = { type: 'POST', id: post.id, label: post.title || mentionsToPlainText(post.content ?? '') }
+}
+
+function showToast(message) {
+  toast.value = message
+  if (toastTimer) window.clearTimeout(toastTimer)
+  toastTimer = window.setTimeout(() => {
+    toast.value = ''
+  }, 4000)
+}
+
+// Điều hướng sang trang chi tiết bài post khi bấm nút Comment từ Home feed.
+function openPostComments(post) {
+  if (!post?.id) return
+  const communityName = post.communityName || post.community?.name || 'community'
+  router.push({ name: 'community-post', params: { name: communityName, postId: String(post.id) } })
+}
+
 const loadMoreSentinel = ref(null)
 let sentinelObserver = null
 
@@ -83,7 +181,9 @@ function disconnectSentinelObserver() {
   }
 }
 
-// Theo dõi sentinel ở cuối feed để tải batch tiếp theo khi người dùng cuộn gần đáy (cách 50% chiều cao khung nhìn).
+const SENTINEL_ROOT_MARGIN = '0px 0px 700% 0px'
+
+// Theo dõi sentinel ở cuối feed để tải batch tiếp theo khi người dùng cuộn còn cách đáy 7 chiều cao khung nhìn.
 function observeSentinel(el) {
   disconnectSentinelObserver()
   if (!el || typeof IntersectionObserver === 'undefined') return
@@ -95,7 +195,7 @@ function observeSentinel(el) {
         loadMore()
       }
     },
-    { rootMargin: '0px 0px 50% 0px' },
+    { rootMargin: SENTINEL_ROOT_MARGIN },
   )
   sentinelObserver.observe(el)
 }
@@ -104,13 +204,23 @@ watch(loadMoreSentinel, (el) => {
   observeSentinel(el)
 })
 
+// Nếu sentinel vẫn nằm trong vùng tải trước sau khi batch trước vừa xong, gắn lại observer để kiểm tra tiếp.
+watch(loadingMore, async (isLoadingMore) => {
+  if (!isLoadingMore && hasMore.value && !loading.value && loadMoreSentinel.value) {
+    await nextTick()
+    observeSentinel(loadMoreSentinel.value)
+  }
+})
+
 onMounted(() => {
-  loadInitial()
+  if (isSearching.value) startSearch()
+  else showRecommendations()
   loadSidebar()
 })
 
 onBeforeUnmount(() => {
   disconnectSentinelObserver()
+  if (toastTimer) window.clearTimeout(toastTimer)
 })
 </script>
 
@@ -123,7 +233,17 @@ onBeforeUnmount(() => {
 
       <main>
         <div class="main-head">
-          <HomeGreeting :display-name="displayName" />
+          <HomeGreeting v-if="!isSearching" :display-name="displayName" />
+          <header v-else class="search-head">
+            <div class="search-summary">
+              <h1>Post results</h1>
+              <p>
+                <span v-if="searchText" class="search-text">“{{ searchText }}”</span>
+                <span v-for="tag in searchTags" :key="tag" class="search-tag">{{ describeTagGroup(tag) }}</span>
+              </p>
+            </div>
+            <button class="btn" type="button" @click="clearSearch">Clear</button>
+          </header>
           <form v-if="isDebugMode" class="seed-form" @submit.prevent="applySeed">
             <input
               v-model="seedInput"
@@ -139,11 +259,55 @@ onBeforeUnmount(() => {
           </form>
         </div>
 
-        <div class="feed-wrap">
+        <div v-if="isSearching" class="feed-wrap">
+          <div v-if="searchLoading" class="feed" aria-busy="true" aria-label="Searching posts">
+            <SkeletonCard height="180px" />
+            <SkeletonCard height="180px" />
+            <SkeletonCard height="180px" />
+          </div>
+
+          <div v-else-if="searchError && !searchResults.length" class="error-box" role="alert">
+            <p>{{ searchError }}</p>
+            <button class="btn p" type="button" @click="startSearch">Retry</button>
+          </div>
+
+          <p v-else-if="!searchResults.length" class="empty">No posts match your search.</p>
+
+          <div v-else class="feed" role="feed" aria-label="Post search results">
+            <div v-for="item in searchResults" :key="item.post.id" class="feed-item-wrap">
+              <PostCard
+                :post="item.post"
+                :images="item.post.images ?? []"
+                :files="item.post.files ?? []"
+                :tags="item.tags ?? []"
+                :community-name="item.communityName || ''"
+                :community-image-url="item.communityImageUrl || ''"
+                :current-user-id="authStore.profile?.id ?? null"
+                can-report
+                :comment-count="Number(item.post.commentCount || 0)"
+                @report="reportPost"
+                @edit="handleEdit"
+                @comment="openPostComments({ ...item.post, communityName: item.communityName || '' })"
+              />
+            </div>
+
+            <div v-if="searchError" class="error-box" role="alert">
+              <p>{{ searchError }}</p>
+              <button class="btn p" type="button" @click="loadMoreSearchResults">Retry</button>
+            </div>
+            <div v-else-if="searchNextCursor != null" class="load-more-wrap">
+              <button class="btn" type="button" :disabled="searchLoadingMore" @click="loadMoreSearchResults">
+                {{ searchLoadingMore ? 'Loading...' : 'Load more' }}
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div v-else class="feed-wrap">
           <div v-if="loading" class="feed" aria-busy="true" aria-label="Loading recommendations">
-            <div class="skeleton-block" />
-            <div class="skeleton-block" />
-            <div class="skeleton-block" />
+            <SkeletonCard height="180px" />
+            <SkeletonCard height="180px" />
+            <SkeletonCard height="180px" />
           </div>
 
           <div v-else-if="error && isEmpty" class="error-box" role="alert">
@@ -171,6 +335,11 @@ onBeforeUnmount(() => {
                   :community-name="block.item.communityName || ''"
                   :community-image-url="block.item.communityImageUrl || ''"
                   :current-user-id="authStore.profile?.id ?? null"
+                  can-report
+                  @report="reportPost"
+                  @edit="handleEdit"
+                  :comment-count="Number(block.item.post.commentCount || block.item.commentCount || 0)"
+                  @comment="openPostComments({ ...block.item.post, communityName: block.item.communityName || '' })"
                 />
                 <ClearGlassBreakdown
                   v-if="isDebugMode"
@@ -219,6 +388,16 @@ onBeforeUnmount(() => {
         :loading="sidebarLoading"
       />
     </div>
+
+    <ReportDialog :target="reportTarget" @close="reportTarget = null" @reported="showToast" />
+    <Transition name="toast">
+      <div v-if="toast" class="toast" role="status">{{ toast }}</div>
+    </Transition>
+    <PostComposerModal
+      v-model:open="composerOpen"
+      :post="editingPost"
+      @updated="handleUpdated"
+    />
   </div>
 </template>
 
@@ -245,6 +424,41 @@ main {
   gap: var(--s-3);
 }
 
+.search-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s-3);
+  width: 100%;
+}
+
+.search-summary {
+  display: grid;
+  min-width: 0;
+  gap: var(--s-1);
+}
+
+.search-summary h1 {
+  font: 500 var(--t-lg) / 1.3 var(--f-head);
+  letter-spacing: -0.01em;
+}
+
+.search-summary p {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s-2);
+  margin: 0;
+  color: var(--tx2);
+  font-size: var(--t-sm);
+  overflow-wrap: anywhere;
+}
+
+.search-tag {
+  color: var(--ac);
+  font-family: var(--f-head);
+}
+
 .seed-form {
   display: flex;
   align-items: center;
@@ -255,7 +469,7 @@ main {
   width: 170px;
   height: 30px;
   padding: 0 var(--s-2);
-  font: 400 var(--t-xs) var(--f-mono);
+  font: 400 var(--t-xs) var(--f-head);
   color: var(--tx);
   background: var(--s1);
   border: 1px solid var(--line2);
@@ -270,7 +484,7 @@ main {
 .seed-apply {
   height: 30px;
   padding: 0 var(--s-3);
-  font: 400 var(--t-xs) var(--f-mono);
+  font: 400 var(--t-xs) var(--f-head);
 }
 
 .feed {
@@ -310,7 +524,7 @@ main {
 
 .section-count {
   color: var(--tx2);
-  font: 400 var(--t-xs) var(--f-mono);
+  font: 400 var(--t-xs) var(--f-head);
   font-variant-numeric: tabular-nums;
 }
 
@@ -359,7 +573,7 @@ main {
 
 .person-info small {
   color: var(--tx2);
-  font: 400 var(--t-xs) var(--f-mono);
+  font: 400 var(--t-xs) var(--f-head);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -378,13 +592,6 @@ main {
 .follow-btn.is-following {
   background: var(--s2);
   color: var(--tx2);
-}
-
-.skeleton-block {
-  height: 120px;
-  border-radius: var(--r);
-  background: var(--s2);
-  border: 1px solid var(--line);
 }
 
 .error-box,
@@ -410,6 +617,35 @@ main {
 .left-rail {
   position: sticky;
   top: 92px;
+  /* Sidebar dài hơn màn hình thì tự cuộn bên trong thay vì bị cắt. */
+  max-height: calc(100vh - 108px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.toast {
+  position: fixed;
+  right: var(--s-5);
+  bottom: var(--s-5);
+  z-index: 60;
+  max-width: 360px;
+  padding: var(--s-3) var(--s-4);
+  background: var(--s1);
+  border: 1px solid var(--line2);
+  border-radius: var(--r);
+  box-shadow: var(--sh-card);
+  font-size: var(--t-sm);
+}
+
+.toast-enter-active,
+.toast-leave-active {
+  transition: opacity 0.25s var(--ease), transform 0.25s var(--ease);
+}
+
+.toast-enter-from,
+.toast-leave-to {
+  opacity: 0;
+  transform: translateY(16px);
 }
 
 @media (max-width: 1160px) {
@@ -419,8 +655,9 @@ main {
 }
 
 @media (max-width: 820px) {
+  /* Danh sách cộng đồng đã nằm trong menu điện thoại của navbar. */
   .left-rail {
-    position: static;
+    display: none;
   }
 
   .wrap {
