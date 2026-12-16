@@ -101,7 +101,9 @@ function closeSettings() {
 }
 
 function closeOnEscape(event) {
-  if (event.key !== 'Escape' || isDeleteDialogOpen.value || document.querySelector('dialog[open]')) return
+  // Chỉ tab General theo dõi thay đổi chưa lưu; ở Roles và Moderation, Escape thường dùng để đóng dropdown nên không được rời trang.
+  if (event.key !== 'Escape' || event.defaultPrevented || activeSection.value !== 'general') return
+  if (isDeleteDialogOpen.value || document.querySelector('dialog[open]')) return
   closeSettings()
 }
 
@@ -310,7 +312,7 @@ function closeDeleteDialog() {
 
 .menu-title {
   padding: 0 var(--s-3) var(--s-1);
-  font: 400 11px var(--f-mono);
+  font: 400 11px var(--f-head);
   color: var(--tx2);
   text-transform: uppercase;
   letter-spacing: 0.06em;
@@ -387,7 +389,7 @@ function closeDeleteDialog() {
 }
 
 .close kbd {
-  font: 600 10px var(--f-mono);
+  font: 600 10px var(--f-head);
 }
 
 .panel {

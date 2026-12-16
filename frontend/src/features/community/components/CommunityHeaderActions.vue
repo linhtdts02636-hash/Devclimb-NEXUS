@@ -74,15 +74,15 @@ onBeforeUnmount(() => {
       label="Notify me about new posts, puzzles and contests"
     />
 
-    <div v-if="community.membership?.isMember && !community.membership?.isOwner" class="anchor">
-      <button type="button" class="pill joined" aria-haspopup="menu" :aria-expanded="openMenu === 'joined'" @click.stop="toggleMenu('joined')">
-        Joined
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
-      </button>
-      <div v-show="openMenu === 'joined'" class="menu" role="menu">
-        <button type="button" role="menuitem" class="danger" :disabled="busy" @click="emit('leave')"><svg class="menu-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" /><path d="M16 17l5-5-5-5M21 12H9" /></svg>Leave community</button>
-      </div>
-    </div>
+    <button
+      v-if="community.membership?.isMember && !community.membership?.isOwner"
+      type="button"
+      class="pill leave"
+      :disabled="busy"
+      @click="emit('leave')"
+    >
+      Leave community
+    </button>
 
     <div class="anchor">
       <button type="button" class="pill icon" aria-haspopup="menu" :aria-expanded="openMenu === 'more'" aria-label="More options" @click.stop="toggleMenu('more')">
@@ -146,6 +146,30 @@ svg {
 .pill.icon {
   width: 34px;
   padding: 0;
+}
+
+/* Đồng bộ nút chuông thông báo theo kiểu nút tròn .pill.icon trên header cộng đồng. */
+.actions :deep(.bell) {
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  color: var(--tx);
+  background: var(--s1);
+  border: 1px solid var(--line2);
+  border-radius: 999px;
+}
+
+.actions :deep(.bell:hover) {
+  background: var(--s2);
+}
+
+.actions :deep(.bell[aria-pressed='true']) {
+  color: var(--ac);
+}
+
+.actions :deep(.bell svg) {
+  width: 16px;
+  height: 16px;
 }
 
 .anchor {

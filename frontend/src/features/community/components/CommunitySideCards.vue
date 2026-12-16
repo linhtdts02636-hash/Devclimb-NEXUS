@@ -26,7 +26,7 @@ defineProps({
 
 h2 {
   margin-bottom: var(--s-3);
-  font: 400 11px var(--f-mono);
+  font: 400 11px var(--f-head);
   letter-spacing: 0.06em;
   text-transform: uppercase;
   color: var(--tx2);

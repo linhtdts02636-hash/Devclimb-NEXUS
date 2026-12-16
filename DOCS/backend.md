@@ -83,7 +83,9 @@ Lỗi xác thực: `MISSING_TOKEN` (401), `INVALID_TOKEN` (401), `EMAIL_NOT_VERI
 
 ### Phân quyền trong cộng đồng
 - Owner có mọi quyền và không thể bị cảnh cáo, cấm hay kick.
-- Thành viên khác nhận quyền từ các vai trò được gán. Vai trò mặc định tên `Member`. Vai trò `Owner` và `Member` không sửa hay xóa được.
+- Thành viên khác nhận quyền từ các vai trò được gán, cộng với quyền của vai trò mặc định (mặc định tên `Member`, áp cho mọi thành viên còn hoạt động dù không có dòng gán nào).
+- `Owner` và `Member` là hai dòng dùng chung trong bảng `role`, không bao giờ bị sửa. Chủ cộng đồng đổi tên hoặc màu của một trong hai (và quyền của vai trò mặc định) thì cộng đồng đó được tạo dòng riêng, id lưu ở `community.comm_ownerroleid` hoặc `community.comm_defaultroleid` (NULL nghĩa là vẫn dùng dòng dùng chung). Hai vai trò này không xóa hay gán được. Quyền của Owner luôn là toàn bộ nên chỉ đổi được tên và màu. Vai trò mặc định chỉ được các quyền trong `CommunityPermission.ALLOWED_FOR_DEFAULT_ROLE`, không có quyền điều hành, nếu không mọi thành viên thành người điều hành (`ROLE_PERMISSION_NOT_ALLOWED`).
+- Vai trò riêng có thể vẫn mang tên `Owner` hay `Member`, nên chỉ mục `role_lower_idx` đã bị bỏ và `RoleRepository.findByNameIgnoreCase` lấy dòng có id nhỏ nhất, tức dòng dùng chung. Xóa cộng đồng xóa luôn hai dòng riêng này.
 - Người không còn là thành viên hoặc đang bị cấm thì không có quyền nào.
 - `CommunityAccessService` là nơi kiểm tra quyền.
 
@@ -145,7 +147,7 @@ Tạo bài cần quyền `ATTACH_FILES` nếu có file không phải ảnh. URL 
 | --- | --- | --- | --- |
 | GET | `/api/communities/{name}/roles` | xem được | Danh sách vai trò |
 | POST | `/api/communities/{name}/roles` | owner | Tạo vai trò |
-| PATCH / DELETE | `/api/communities/{name}/roles/{roleId}` | owner | Sửa / xóa vai trò |
+| PATCH / DELETE | `/api/communities/{name}/roles/{roleId}` | owner | Sửa / xóa vai trò. Sửa được cả Owner (tên, màu) và vai trò mặc định (tên, màu, quyền nhẹ); hai vai trò này không xóa được |
 | PUT / DELETE | `/api/communities/{name}/members/{userId}/roles/{roleId}` | `MANAGE_MEMBERS` | Gán / gỡ vai trò |
 | DELETE | `/api/communities/{name}/members/{userId}` | `MANAGE_MEMBERS` | Kick (giữ dòng `user_community`, đặt `ucom_ismember=false`) |
 
@@ -310,7 +312,8 @@ Luật kiểm tra:
 - Ảnh và banner: chỉ nhận URL do chính hệ thống cấp, nằm dưới thư mục `communities/`. URL khác bị từ chối bằng `IMAGE_URL_INVALID`.
 - Xóa cộng đồng: xóa theo thứ tự khiếu nại, cảnh cáo cũ, cảnh cáo của cộng đồng (`cwarn`), bài nộp, thành tích, cuộc thi, bài toán, vai trò tùy chỉnh, rồi dòng cộng đồng.
 - Bài viết: nội dung bắt buộc, tiêu đề tối đa 255 ký tự. Người bị cấm tạo bài nhận `USER_BANNED`, người không phải thành viên nhận `NOT_A_MEMBER`. Mọi file đính kèm được kiểm tra trước khi lưu, một file bị từ chối thì không lưu bài nào. File không phải ảnh cần `ATTACH_FILES`, ảnh thì thành viên nào cũng đính kèm được.
-- Vai trò: tên 1 đến 50 ký tự, không trùng `Owner` hoặc `Member` (không phân biệt hoa thường), không trùng vai trò khác trong cộng đồng. Màu dạng `#RRGGBB`. Quyền không tồn tại thì `PERMISSION_UNKNOWN`.
+- Vai trò: tên 1 đến 50 ký tự, không trùng `Owner` hoặc `Member` (không phân biệt hoa thường), không trùng vai trò khác trong cộng đồng, kể cả tên mới của Owner và vai trò mặc định. Riêng Owner và vai trò mặc định được giữ tên gốc của chính nó. Màu dạng `#RRGGBB`. Quyền không tồn tại thì `PERMISSION_UNKNOWN`.
+- Sửa Owner hoặc vai trò mặc định qua `PATCH /roles/{roleId}` với id nhận được từ `GET /roles`. Gửi id dòng dùng chung hay id dòng riêng đều tác động lên vai trò của cộng đồng này. Với Owner, phần `permissions` bị bỏ qua và có thể để trống. `memberCount` của Owner là 1, của vai trò mặc định là tổng số thành viên.
 
 ### Puzzle
 
@@ -392,6 +395,7 @@ Lỗi nghiệp vụ ném `ApiException(ErrorCode)`. `GlobalExceptionHandler` đ�
 | `USER_BANNED` | 403 | Đang bị cấm khỏi cộng đồng |
 | `COMMUNITY_NOT_FOUND`, `POST_NOT_FOUND`, `MEMBER_NOT_FOUND` | 404 | Không tìm thấy |
 | `ALREADY_MEMBER`, `ROLE_NAME_TAKEN`, `COMMUNITY_NAME_TAKEN` | 409 | Trùng lặp |
+| `ROLE_PERMISSION_NOT_ALLOWED` | 400 | Đặt quyền điều hành cho vai trò mặc định |
 | `MEMBER_NOT_BANNED` | 409 | Bỏ cấm người không bị cấm |
 | `WARN_CONTENT_EMPTY`, `WARN_CONTENT_TOO_LONG`, `WARN_DURATION_INVALID`, `WARN_POST_INVALID` | 400 | Cảnh cáo không hợp lệ |
 | `MAX_WARNS_INVALID` | 400 | Giới hạn ngoài khoảng 1 đến 20 |

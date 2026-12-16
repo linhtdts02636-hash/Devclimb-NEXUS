@@ -197,8 +197,10 @@ onMounted(load)
       </thead>
       <tbody>
         <tr v-if="isLoading && !result.items.length">
-          <td :colspan="isUser ? 6 : 7" class="loading-rows">
-            <SkeletonCard v-for="placeholder in 4" :key="placeholder" height="36px" plain :label="placeholder === 1 ? 'Loading list' : ''" />
+          <td :colspan="isUser ? 6 : 7" class="loading-cell">
+            <div class="loading-rows">
+              <SkeletonCard v-for="placeholder in 4" :key="placeholder" height="36px" plain :label="placeholder === 1 ? 'Loading list' : ''" />
+            </div>
           </td>
         </tr>
         <tr v-else-if="!result.items.length">
@@ -307,7 +309,7 @@ onMounted(load)
 }
 
 .table th {
-  font: 400 11px var(--f-mono);
+  font: 400 11px var(--f-head);
   letter-spacing: 0.06em;
   text-transform: uppercase;
   color: var(--tx2);
@@ -339,7 +341,7 @@ onMounted(load)
 
 .badge {
   padding: 2px var(--s-2);
-  font: 400 11px var(--f-mono);
+  font: 400 11px var(--f-head);
   border: 1px solid currentColor;
   border-radius: var(--r-sm);
 }
@@ -376,7 +378,7 @@ onMounted(load)
   align-items: center;
   justify-content: space-between;
   gap: var(--s-3);
-  font: 400 var(--t-xs) var(--f-mono);
+  font: 400 var(--t-xs) var(--f-head);
   color: var(--tx2);
 }
 
@@ -388,9 +390,13 @@ onMounted(load)
   clip: rect(0 0 0 0);
 }
 
+.loading-cell {
+  padding: var(--s-3);
+}
+
+/* Lưới đặt ở div bên trong vì display:grid trên td làm ô mất khả năng trải qua các cột. */
 .loading-rows {
   display: grid;
   gap: var(--s-2);
-  padding: var(--s-3);
 }
 </style>

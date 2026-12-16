@@ -100,7 +100,6 @@ onBeforeUnmount(() => {
 
 <template>
 <div class="landing-page">
-<RouterLink class="announce" to="/explore/communities">DevClimb Nexus is now in beta. Explore community-managed puzzle libraries, programming contests, and more.</RouterLink>
 <UserNavbar v-if="isSignedIn" />
 <GuestNavbar v-else />
 

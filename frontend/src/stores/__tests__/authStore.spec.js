@@ -76,6 +76,20 @@ describe('useAuthStore & authGuard', () => {
     expect(store.status).toBe('signedOut')
   })
 
+  it('giữ danh sách cộng đồng đã lưu và phiên Firebase khi backend trả 503 MAINTENANCE_MODE', async () => {
+    authMocks.auth.currentUser = { email: 'member@example.com' }
+    authMocks.createSession.mockRejectedValue({ response: { status: 503, data: { code: 'MAINTENANCE_MODE' } } })
+    localStorage.setItem(RECENT_COMMUNITIES_KEY, '[{"id":1}]')
+    localStorage.setItem(FAVORITE_COMMUNITIES_KEY, '[1]')
+
+    const store = useAuthStore()
+    await expect(store.resolveSession()).rejects.toBeTruthy()
+
+    expect(authMocks.signOutCurrentUser).not.toHaveBeenCalled()
+    expect(localStorage.getItem(RECENT_COMMUNITIES_KEY)).toBe('[{"id":1}]')
+    expect(localStorage.getItem(FAVORITE_COMMUNITIES_KEY)).toBe('[1]')
+  })
+
   it('checkRouteAccess điều hướng đúng theo requiresAuth và guestOnly', async () => {
     authMocks.auth.currentUser = { email: 'ok@example.com' }
     authMocks.createSession.mockResolvedValue({ id: 1, name: 'Climber' })

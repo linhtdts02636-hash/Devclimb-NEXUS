@@ -340,6 +340,19 @@ class AnnouncementServiceTest {
 	}
 
 	@Test
+	void list_summaryKeepsAngleBracketsInLegacyPlainText() {
+		Announcement legacy = announcement(7, Instant.now(), null, false, AnnouncementType.GENERAL, "Legacy",
+				"Use a <foo and c> d, x<y and z>w");
+		when(announcementRepository.findPage(any(Pageable.class))).thenReturn(List.of(legacy));
+		when(announcementRepository.countByPublishedTrue()).thenReturn(1L);
+		when(announcementRepository.countByPinnedTrueAndPublishedTrue()).thenReturn(0L);
+
+		AnnouncementPageDTO page = service.list(0, 20);
+
+		assertThat(page.items().getFirst().summary()).isEqualTo("Use a <foo and c> d, x<y and z>w");
+	}
+
+	@Test
 	void list_summaryStripsHtmlTagsFromRichContent() {
 		Announcement rich = announcement(6, Instant.now(), null, false, AnnouncementType.GENERAL, "Rich",
 				"<p>Hello <strong>world</strong> &amp; co</p><p>Second</p>");

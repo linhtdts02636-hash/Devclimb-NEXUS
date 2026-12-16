@@ -194,7 +194,7 @@ onMounted(() => {
   justify-content: space-between;
   width: 100%;
   padding: var(--s-1) var(--s-2) var(--s-2);
-  font: 400 11px var(--f-mono);
+  font: 400 11px var(--f-head);
   letter-spacing: 0.06em;
   text-transform: uppercase;
   color: var(--tx2);

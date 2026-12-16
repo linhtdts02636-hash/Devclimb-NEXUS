@@ -629,7 +629,7 @@ const filteredLeaderboard = computed(() => {
 }
 
 .state-desc {
-  font: 400 14px/1.6 var(--f-mono);
+  font: 400 14px/1.6 var(--f-head);
   color: var(--tx2);
   max-width: 440px;
   margin: 0 0 var(--s-6);
@@ -820,7 +820,7 @@ const filteredLeaderboard = computed(() => {
 }
 
 .hero-achievement-kicker {
-  font: 400 11px / 1.2 var(--f-mono);
+  font: 400 11px / 1.2 var(--f-head);
   text-transform: uppercase;
   letter-spacing: 0.04em;
   color: var(--tx2);
@@ -963,7 +963,7 @@ const filteredLeaderboard = computed(() => {
   background: var(--s2);
   border: 1px solid var(--line);
   border-radius: 999px;
-  font: 500 11px/1 var(--f-mono);
+  font: 500 11px/1 var(--f-head);
   font-variant-numeric: tabular-nums;
   color: var(--tx);
   white-space: nowrap;
@@ -1021,7 +1021,7 @@ const filteredLeaderboard = computed(() => {
 }
 
 .catalog-count {
-  font: 500 12px var(--f-mono);
+  font: 500 12px var(--f-head);
   color: var(--tx2);
 }
 
@@ -1052,7 +1052,7 @@ const filteredLeaderboard = computed(() => {
 }
 
 .standing-label {
-  font: 500 11px var(--f-mono);
+  font: 500 11px var(--f-head);
   text-transform: uppercase;
   letter-spacing: 0.06em;
   color: var(--tx2);
@@ -1071,7 +1071,7 @@ const filteredLeaderboard = computed(() => {
 }
 
 .standing-handle {
-  font: 500 12px var(--f-mono);
+  font: 500 12px var(--f-head);
   color: var(--ac);
   margin-top: 2px;
 }
@@ -1088,7 +1088,7 @@ const filteredLeaderboard = computed(() => {
 }
 
 .standing-penalty {
-  font: 400 11px var(--f-mono);
+  font: 400 11px var(--f-head);
   color: var(--tx2);
   margin-top: 2px;
 }
@@ -1114,7 +1114,7 @@ const filteredLeaderboard = computed(() => {
 }
 
 .live-pill {
-  font: 500 11px var(--f-mono);
+  font: 500 11px var(--f-head);
   color: var(--tx2);
 }
 
@@ -1182,7 +1182,7 @@ const filteredLeaderboard = computed(() => {
   align-items: center;
   justify-content: space-between;
   padding: 8px 12px;
-  font: 500 12px var(--f-mono);
+  font: 500 12px var(--f-head);
   transition: background 0.15s var(--ease);
 }
 

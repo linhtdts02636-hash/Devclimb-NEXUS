@@ -103,7 +103,7 @@ h1 {
 }
 
 .prefix {
-  font-family: var(--f-mono);
+  font-family: var(--f-head);
   font-weight: 400;
   color: var(--tx2);
 }
@@ -113,7 +113,7 @@ h1 {
   margin-top: var(--s-2);
   flex-wrap: wrap;
   gap: var(--s-4);
-  font: 400 var(--t-xs) var(--f-mono);
+  font: 400 var(--t-xs) var(--f-head);
   color: var(--tx2);
 }
 
@@ -199,7 +199,7 @@ h1 {
 }
 
 .card h2 {
-  font: 400 11px var(--f-mono);
+  font: 400 11px var(--f-head);
   letter-spacing: 0.06em;
   text-transform: uppercase;
   color: var(--tx2);
@@ -211,7 +211,7 @@ h1 {
 }
 
 .created {
-  font: 400 var(--t-xs) var(--f-mono);
+  font: 400 var(--t-xs) var(--f-head);
 }
 
 .mods {

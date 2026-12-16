@@ -1011,7 +1011,7 @@ onBeforeUnmount(() => {
 
 .panel-kicker {
   color: var(--tx2);
-  font: 500 10px var(--f-mono);
+  font: 500 10px var(--f-head);
   text-transform: uppercase;
   letter-spacing: 0.08em;
   white-space: nowrap;
@@ -1061,7 +1061,7 @@ onBeforeUnmount(() => {
   outline: none;
   background: transparent;
   color: var(--tx);
-  font: 500 12px/1 var(--f-mono);
+  font: 500 12px/1 var(--f-head);
   font-variant-numeric: tabular-nums;
   text-align: right;
 }
@@ -1095,7 +1095,7 @@ onBeforeUnmount(() => {
 
 .field-meta {
   color: var(--tx2);
-  font: 400 10px var(--f-mono);
+  font: 400 10px var(--f-head);
 }
 
 .field input:not(.title-input),
@@ -1189,7 +1189,7 @@ onBeforeUnmount(() => {
   padding: 2px 3px;
   border: 1px solid transparent;
   border-radius: 999px;
-  font: 500 11px/1.4 var(--f-mono);
+  font: 500 11px/1.4 var(--f-head);
   text-transform: uppercase;
   letter-spacing: 0.06em;
 }
@@ -1407,7 +1407,7 @@ onBeforeUnmount(() => {
   color: var(--ac);
   background: var(--ac-soft);
   border-radius: 999px;
-  font: 500 10px var(--f-mono);
+  font: 500 10px var(--f-head);
 }
 
 .menu {
@@ -1504,7 +1504,7 @@ onBeforeUnmount(() => {
   flex: none;
   margin-left: auto;
   color: var(--tx2);
-  font-family: var(--f-mono);
+  font-family: var(--f-head);
   font-size: 11px;
   font-variant-numeric: tabular-nums;
 }
@@ -1571,7 +1571,7 @@ onBeforeUnmount(() => {
   color: var(--tx2);
   border: 1px dashed var(--line2);
   border-radius: var(--r-sm);
-  font: 400 11px/1.6 var(--f-mono);
+  font: 400 11px/1.6 var(--f-head);
   text-align: center;
 }
 
@@ -1610,7 +1610,7 @@ onBeforeUnmount(() => {
   background: var(--s2);
   border: 1px solid var(--line2);
   border-radius: 4px;
-  font: 400 10px var(--f-mono);
+  font: 400 10px var(--f-head);
   white-space: nowrap;
 }
 
@@ -1678,7 +1678,7 @@ onBeforeUnmount(() => {
   color: var(--tx2);
   background: var(--s2);
   border-radius: 999px;
-  font: 400 10px var(--f-mono);
+  font: 400 10px var(--f-head);
 }
 
 .tests-scroll {
@@ -1708,14 +1708,14 @@ onBeforeUnmount(() => {
 
 .test-index {
   color: var(--tx2);
-  font: 500 10px var(--f-mono);
+  font: 500 10px var(--f-head);
   text-transform: uppercase;
   letter-spacing: 0.06em;
 }
 
 .test-label {
   color: var(--tx2);
-  font: 500 10px var(--f-mono);
+  font: 500 10px var(--f-head);
   text-transform: uppercase;
   letter-spacing: 0.06em;
 }
@@ -1778,7 +1778,7 @@ onBeforeUnmount(() => {
   background: var(--s2);
   border: 1px solid var(--line2);
   border-radius: 999px;
-  font: 500 11px var(--f-mono);
+  font: 500 11px var(--f-head);
   text-transform: uppercase;
   letter-spacing: 0.06em;
   white-space: nowrap;
@@ -1821,7 +1821,7 @@ onBeforeUnmount(() => {
   gap: 2px;
   min-width: 0;
   color: var(--tx2);
-  font: 400 11px/1.4 var(--f-mono);
+  font: 400 11px/1.4 var(--f-head);
 }
 
 .status-metrics {

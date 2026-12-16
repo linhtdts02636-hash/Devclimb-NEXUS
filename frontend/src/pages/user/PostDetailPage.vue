@@ -4,6 +4,7 @@ import { computed, onBeforeUnmount, ref, watch } from "vue"
 import { useRoute } from "vue-router"
 import PostCard from "../../components/common/PostCard.vue"
 import UserNavbar from "../../components/layouts/user/UserNavbar.vue"
+import SidebarShell from '../../components/layouts/user/SidebarShell.vue'
 import CommentSection from "../../features/comment/components/CommentSection.vue"
 import { useCommentMembers } from "../../features/comment/useCommentMembers"
 import {
@@ -366,6 +367,7 @@ watch(
 
 <template>
   <UserNavbar />
+  <SidebarShell>
   <main class="page">
     <RouterLink class="back" :to="`/community/${communityName}`">← c/{{ communityName }}</RouterLink>
 
@@ -415,6 +417,7 @@ watch(
       <div v-if="toast" class="toast" role="status">{{ toast }}</div>
     </Transition>
   </main>
+  </SidebarShell>
 
   <PostComposerModal
     v-model:open="composerOpen"

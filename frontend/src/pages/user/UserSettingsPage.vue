@@ -943,7 +943,7 @@ onBeforeUnmount(() => {
 
 .eyebrow {
   margin-bottom: var(--s-1);
-  font: 500 var(--t-xs) / 1.2 var(--f-mono);
+  font: 500 var(--t-xs) / 1.2 var(--f-head);
   letter-spacing: 0.06em;
   text-transform: uppercase;
   color: var(--tx2);
@@ -1126,14 +1126,14 @@ h1 {
 }
 
 .label {
-  font: 500 var(--t-xs) / 1.2 var(--f-mono);
+  font: 500 var(--t-xs) / 1.2 var(--f-head);
   letter-spacing: 0.06em;
   text-transform: uppercase;
   color: var(--tx2);
 }
 
 .counter {
-  font: 500 var(--t-xs) / 1.2 var(--f-mono);
+  font: 500 var(--t-xs) / 1.2 var(--f-head);
   font-variant-numeric: tabular-nums;
   color: var(--tx2);
 }
@@ -1191,7 +1191,7 @@ textarea:focus {
 }
 
 .mono-data {
-  font: 500 var(--t-sm) / 1.4 var(--f-mono);
+  font: 500 var(--t-sm) / 1.4 var(--f-head);
   color: var(--tx);
 }
 
@@ -1347,7 +1347,7 @@ textarea:focus {
 }
 
 .theme-card-state {
-  font: 500 var(--t-xs) / 1 var(--f-mono);
+  font: 500 var(--t-xs) / 1 var(--f-head);
   color: var(--tx2);
 }
 
@@ -1366,7 +1366,7 @@ textarea:focus {
   align-items: center;
   height: 22px;
   padding: 0 var(--s-2);
-  font: 500 var(--t-xs) / 1 var(--f-mono);
+  font: 500 var(--t-xs) / 1 var(--f-head);
   letter-spacing: 0.04em;
   border-radius: 999px;
   border: 1px solid var(--line2);
@@ -1406,7 +1406,7 @@ textarea:focus {
 
 .stat-value {
   margin-top: var(--s-1);
-  font: 500 var(--t-sm) / 1.4 var(--f-mono);
+  font: 500 var(--t-sm) / 1.4 var(--f-head);
   font-variant-numeric: tabular-nums;
   color: var(--tx);
 }
@@ -1435,7 +1435,7 @@ textarea:focus {
 }
 
 .table th {
-  font: 500 var(--t-xs) / 1.2 var(--f-mono);
+  font: 500 var(--t-xs) / 1.2 var(--f-head);
   letter-spacing: 0.06em;
   text-transform: uppercase;
   color: var(--tx2);
@@ -1449,7 +1449,7 @@ textarea:focus {
 }
 
 .mono-cell {
-  font: 400 var(--t-xs) / 1.4 var(--f-mono);
+  font: 400 var(--t-xs) / 1.4 var(--f-head);
   font-variant-numeric: tabular-nums;
   color: var(--tx2);
   white-space: nowrap;

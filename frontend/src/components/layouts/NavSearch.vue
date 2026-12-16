@@ -645,7 +645,7 @@ onBeforeUnmount(() => {
   padding: 1px 6px;
   border: 1px solid var(--line2);
   border-radius: 5px;
-  font: 400 11px var(--f-mono);
+  font: 400 11px var(--f-head);
   color: var(--tx2);
 }
 
@@ -663,7 +663,7 @@ onBeforeUnmount(() => {
   background: var(--s1);
   border: 1px solid var(--line2);
   border-radius: 5px;
-  font: 500 11px/1 var(--f-mono);
+  font: 500 11px/1 var(--f-head);
   color: var(--tx2);
   transition: color 0.15s var(--ease), border-color 0.15s var(--ease);
 }

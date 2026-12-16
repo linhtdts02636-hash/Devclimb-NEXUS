@@ -265,7 +265,7 @@ const sanitizedRichContent = computed(() => (isRichContent.value ? sanitizeRichH
   gap: 5px;
   align-items: center;
   padding: 1px 8px 1px 6px;
-  font: 500 var(--t-xs) var(--f-mono);
+  font: 500 var(--t-xs) var(--f-head);
   color: var(--role-color);
   white-space: nowrap;
   border: 1px solid var(--role-color);
@@ -376,7 +376,7 @@ const sanitizedRichContent = computed(() => (isRichContent.value ? sanitizeRichH
 
 .post__tag {
   margin-right: 6px;
-  font: 400 var(--t-xs) var(--f-mono);
+  font: 400 var(--t-xs) var(--f-head);
   color: var(--ac);
 }
 

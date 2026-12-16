@@ -11,6 +11,14 @@ import NotificationToast from '../../../features/notification/components/Notific
 import { useNotificationStore } from '../../../features/notification/notificationStore'
 import AnnouncementRibbon from '../../../features/announcement/components/AnnouncementRibbon.vue'
 import NavSearch from '../NavSearch.vue'
+import MobileNavMenu from '../MobileNavMenu.vue'
+
+const mobileLinks = [
+  { label: 'Puzzles', to: '/puzzles' },
+  { label: 'Contests', to: '/contests' },
+  { label: 'Communities', to: '/explore/communities' },
+  { label: 'Announcements', to: '/announcements' },
+]
 
 const authStore = useAuthStore()
 const router = useRouter()
@@ -44,6 +52,7 @@ async function handleLogout() {
         <NotificationBell v-if="authStore.status === 'authenticated'" />
         <AdminNavButton v-if="authStore.profile?.admin === true" />
         <UserMenu v-if="authStore.profile" :profile="authStore.profile" @logout="handleLogout" />
+        <MobileNavMenu :links="mobileLinks" show-communities />
       </div>
     </div>
     <NotificationToast />

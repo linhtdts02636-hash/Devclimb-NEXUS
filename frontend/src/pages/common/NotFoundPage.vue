@@ -162,7 +162,7 @@ onBeforeUnmount(() => {
   top: -8px;
   padding: 1px 2px;
   background: var(--bg);
-  font: 400 14px/1 var(--f-mono);
+  font: 400 14px/1 var(--f-head);
   color: var(--tx3);
   user-select: none;
 }
@@ -198,7 +198,7 @@ onBeforeUnmount(() => {
   border-radius: 999px;
   background: var(--s1);
   border: 1px solid var(--line2);
-  font: 500 11px/1.2 var(--f-mono);
+  font: 500 11px/1.2 var(--f-head);
   letter-spacing: 0.06em;
   text-transform: uppercase;
   color: var(--tx2);
@@ -216,7 +216,7 @@ onBeforeUnmount(() => {
 }
 
 .mono-meta {
-  font: 400 11px/1.2 var(--f-mono);
+  font: 400 11px/1.2 var(--f-head);
   letter-spacing: 0.06em;
   text-transform: uppercase;
   color: var(--tx2);
@@ -241,7 +241,7 @@ onBeforeUnmount(() => {
 }
 
 .code-404 {
-  font: 500 44px/1 var(--f-mono);
+  font: 500 44px/1 var(--f-head);
   letter-spacing: -0.03em;
   font-variant-numeric: tabular-nums;
   color: var(--tx);
@@ -278,7 +278,7 @@ onBeforeUnmount(() => {
   background: var(--editor-bg);
   border: 1px solid var(--line2);
   color: var(--editor-tx);
-  font: 400 12px/1.65 var(--f-mono);
+  font: 400 12px/1.65 var(--f-head);
   overflow-x: auto;
 }
 
@@ -305,7 +305,7 @@ onBeforeUnmount(() => {
   background: var(--s2);
   border: 1px solid var(--line2);
   color: var(--editor-tx);
-  font: 500 11px/1.2 var(--f-mono);
+  font: 500 11px/1.2 var(--f-head);
   transition: background 0.15s var(--ease);
 }
 
@@ -373,7 +373,7 @@ onBeforeUnmount(() => {
   background: var(--s2);
   border: 1px solid var(--line2);
   color: var(--tx);
-  font: 500 10px/1 var(--f-mono);
+  font: 500 10px/1 var(--f-head);
 }
 
 .btn.p .kbd {

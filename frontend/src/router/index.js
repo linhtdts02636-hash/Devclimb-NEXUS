@@ -1,5 +1,6 @@
 import { createRouter, createWebHistory } from 'vue-router'
 import { checkRouteAccess } from './guards/authGuard'
+import { checkMaintenanceAccess } from './guards/maintenanceGuard'
 
 export const router = createRouter({
   history: createWebHistory(),
@@ -53,4 +54,5 @@ export const router = createRouter({
   },
 })
 
+router.beforeEach(checkMaintenanceAccess)
 router.beforeEach(checkRouteAccess)

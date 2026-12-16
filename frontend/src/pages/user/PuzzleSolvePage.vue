@@ -570,7 +570,7 @@ onBeforeUnmount(() => {
 
 .tab-count {
   color: var(--tx2);
-  font: 400 10px var(--f-mono);
+  font: 400 10px var(--f-head);
 }
 
 .puzzle-pane-viewport {
@@ -616,7 +616,7 @@ onBeforeUnmount(() => {
   padding: 2px 8px;
   border: 1px solid transparent;
   border-radius: 999px;
-  font: 500 11px/1.4 var(--f-mono);
+  font: 500 11px/1.4 var(--f-head);
   text-transform: uppercase;
   letter-spacing: 0.06em;
 }
@@ -645,7 +645,7 @@ onBeforeUnmount(() => {
   min-height: 180px;
   padding: var(--s-4);
   color: var(--tx2);
-  font: 400 11px/1.6 var(--f-mono);
+  font: 400 11px/1.6 var(--f-head);
   text-align: center;
 }
 
@@ -666,7 +666,7 @@ onBeforeUnmount(() => {
   background: var(--s2);
   border: 1px solid var(--line2);
   border-radius: 999px;
-  font: 400 10px var(--f-mono);
+  font: 400 10px var(--f-head);
 }
 
 .rule {
@@ -741,7 +741,7 @@ onBeforeUnmount(() => {
   margin: var(--s-2) 0 0;
   padding-left: var(--s-4);
   color: var(--tx2);
-  font: 400 11px/1.7 var(--f-mono);
+  font: 400 11px/1.7 var(--f-head);
 }
 
 .sample-note {
@@ -749,7 +749,7 @@ onBeforeUnmount(() => {
   padding-top: var(--s-3);
   border-top: 1px solid var(--line);
   color: var(--tx2);
-  font: 400 10px var(--f-mono);
+  font: 400 10px var(--f-head);
   text-transform: uppercase;
   letter-spacing: 0.08em;
 }
@@ -774,7 +774,7 @@ onBeforeUnmount(() => {
 .editor-title,
 .tests-head > span:first-child {
   color: var(--tx2);
-  font: 500 10px var(--f-mono);
+  font: 500 10px var(--f-head);
   text-transform: uppercase;
   letter-spacing: 0.08em;
   white-space: nowrap;
@@ -821,7 +821,7 @@ onBeforeUnmount(() => {
   background: var(--s2);
   border: 1px solid var(--line2);
   border-radius: 4px;
-  font: 400 10px var(--f-mono);
+  font: 400 10px var(--f-head);
   white-space: nowrap;
 }
 
@@ -858,7 +858,7 @@ onBeforeUnmount(() => {
 
 .font-size {
   padding: 0 4px;
-  font: 400 10px var(--f-mono);
+  font: 400 10px var(--f-head);
 }
 
 .editor-scroll {
@@ -882,7 +882,7 @@ onBeforeUnmount(() => {
   color: var(--tx2);
   background: var(--s1);
   border-top: 1px solid var(--line2);
-  font: 400 10px var(--f-mono);
+  font: 400 10px var(--f-head);
 }
 
 .editor-status > div {
@@ -913,7 +913,7 @@ onBeforeUnmount(() => {
 
 .tests-count {
   color: var(--tx2);
-  font: 400 10px var(--f-mono);
+  font: 400 10px var(--f-head);
 }
 
 .tests-scroll {
@@ -930,7 +930,7 @@ onBeforeUnmount(() => {
   color: var(--tx2);
   border: 1px dashed var(--line2);
   border-radius: var(--r-sm);
-  font: 400 11px/1.6 var(--f-mono);
+  font: 400 11px/1.6 var(--f-head);
   text-align: center;
 }
 
@@ -942,7 +942,7 @@ onBeforeUnmount(() => {
 
 .result-output > span {
   color: var(--tx2);
-  font: 500 10px var(--f-mono);
+  font: 500 10px var(--f-head);
   text-transform: uppercase;
   letter-spacing: 0.08em;
 }
@@ -1071,7 +1071,7 @@ onBeforeUnmount(() => {
   justify-content: space-between;
   margin-top: 10px;
   color: var(--tx2);
-  font: 400 11px var(--f-mono);
+  font: 400 11px var(--f-head);
 }
 
 .tests-result > span:first-child {
@@ -1126,7 +1126,7 @@ onBeforeUnmount(() => {
   background: var(--s2);
   border: 1px solid var(--line2);
   border-radius: 999px;
-  font: 500 11px var(--f-mono);
+  font: 500 11px var(--f-head);
   text-transform: uppercase;
   letter-spacing: 0.06em;
   white-space: nowrap;
@@ -1155,7 +1155,7 @@ onBeforeUnmount(() => {
   gap: var(--s-3);
   min-width: 0;
   color: var(--tx2);
-  font: 400 11px var(--f-mono);
+  font: 400 11px var(--f-head);
   white-space: nowrap;
 }
 

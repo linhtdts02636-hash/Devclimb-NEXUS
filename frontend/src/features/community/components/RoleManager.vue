@@ -2,7 +2,7 @@
 import { computed, onMounted, ref } from 'vue'
 import { describeApiError } from '../../../config/apiClient'
 import { createRole, deleteRole, fetchRoles, updateRole } from '../communityApi'
-import { describePermission, PERMISSIONS } from '../permissions'
+import { DEFAULT_ROLE_PERMISSION_IDS, describePermission, PERMISSIONS } from '../permissions'
 
 const PRESET_COLORS = ['#e7b44c', '#6f93ff', '#4ad08a', '#f08a6c', '#c58bf2', '#5ec9d6', '#e86fa0', '#9c9b93']
 const PALETTE_KEY = 'dc-role-colors'
@@ -49,6 +49,7 @@ const allColors = computed(() => [...PRESET_COLORS, ...savedColors.value])
 const roleDialog = ref(null)
 const deleteDialog = ref(null)
 const editingRoleId = ref(null)
+const editingRoleType = ref('CUSTOM')
 const roleToDelete = ref(null)
 const draftName = ref('')
 const draftColor = ref(PRESET_COLORS[1])
@@ -58,9 +59,16 @@ const nameError = ref('')
 const deleteError = ref('')
 
 const isEditing = computed(() => editingRoleId.value !== null)
+const isBuiltInRole = computed(() => editingRoleType.value !== 'CUSTOM')
+// Owner luôn có mọi quyền nên không có phần chọn quyền; vai trò mặc định chỉ chọn được các quyền nhẹ.
+const editablePermissions = computed(() => {
+  if (editingRoleType.value === 'OWNER') return []
+  if (editingRoleType.value === 'DEFAULT') return PERMISSIONS.filter((permission) => DEFAULT_ROLE_PERMISSION_IDS.includes(permission.id))
+  return PERMISSIONS
+})
 
 function describeBuiltInRole(role) {
-  return role.type === 'OWNER' ? 'Owner of the community. Can do everything.' : 'Default for new members. Always grey.'
+  return role.type === 'OWNER' ? 'Owner of the community. Can do everything.' : 'Given to everyone who joins.'
 }
 
 function chooseColor(color) {
@@ -86,6 +94,7 @@ function removeColorFromPalette(color) {
 
 function openRoleDialog(role = null) {
   editingRoleId.value = role?.id ?? null
+  editingRoleType.value = role?.type ?? 'CUSTOM'
   draftName.value = role?.name ?? ''
   draftPermissions.value = [...(role?.permissions ?? [])]
   chooseColor(role?.color ?? PRESET_COLORS[1])
@@ -98,7 +107,9 @@ async function saveRole() {
   nameError.value = !name ? 'Enter a role name.' : !HEX_COLOR.test(draftColor.value) ? 'Enter a colour like #6f93ff.' : ''
   if (nameError.value) return
 
-  const details = { name, color: draftColor.value, permissions: [...draftPermissions.value] }
+  // Owner luôn có mọi quyền nên không gửi quyền. Các vai trò khác gửi cả quyền không hiển thị trong hộp thoại (như MENTION_EVERYONE) để không làm mất chúng.
+  const permissions = editingRoleType.value === 'OWNER' ? [] : [...draftPermissions.value]
+  const details = { name, color: draftColor.value, permissions }
   isSaving.value = true
   try {
     if (isEditing.value) {
@@ -160,7 +171,7 @@ function closeOnBackdropClick(event) {
           <div class="name">{{ role.name }}<span v-if="role.type !== 'CUSTOM'" class="chip">built-in</span></div>
           <div class="permissions">
             <span v-if="role.type !== 'CUSTOM'" class="chip">{{ describeBuiltInRole(role) }}</span>
-            <template v-else>
+            <template v-if="role.type !== 'OWNER'">
               <span v-for="permissionId in role.permissions" :key="permissionId" class="chip">{{ describePermission(permissionId) }}</span>
               <span v-if="!role.permissions.length" class="chip">No extra permissions</span>
             </template>
@@ -168,7 +179,7 @@ function closeOnBackdropClick(event) {
         </div>
         <span class="count">{{ role.memberCount }} {{ role.memberCount === 1 ? 'member' : 'members' }}</span>
         <div class="operations">
-          <button type="button" class="icon-button" :disabled="role.type !== 'CUSTOM'" :aria-label="`Edit ${role.name}`" :title="role.type !== 'CUSTOM' ? 'Built-in roles cannot be edited' : undefined" @click="openRoleDialog(role)">
+          <button type="button" class="icon-button" :aria-label="`Edit ${role.name}`" @click="openRoleDialog(role)">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z" /></svg>
           </button>
           <button type="button" class="icon-button" :disabled="role.type !== 'CUSTOM'" :aria-label="`Delete ${role.name}`" :title="role.type !== 'CUSTOM' ? 'Built-in roles cannot be deleted' : undefined" @click="askDeleteRole(role)">
@@ -191,6 +202,7 @@ function closeOnBackdropClick(event) {
           <div class="field">
             <label for="role-name">Role name</label>
             <input id="role-name" v-model="draftName" class="text-input" maxlength="50" autocomplete="off" placeholder="e.g. Teaching assistant" />
+            <p v-if="isBuiltInRole" class="hint">This is a built-in role. You can rename and recolour it, but it cannot be deleted.</p>
             <p v-if="nameError" class="error" role="alert">{{ nameError }}</p>
           </div>
 
@@ -220,10 +232,11 @@ function closeOnBackdropClick(event) {
             <div><span class="preview-chip" :style="{ '--role-color': draftColor }"><i></i>{{ draftName.trim() || 'New role' }}</span></div>
           </div>
 
-          <div class="field">
+          <div v-if="editablePermissions.length" class="field">
             <span class="label">Permissions</span>
+            <p v-if="editingRoleType === 'DEFAULT'" class="hint">Everyone in the community gets these. Moderation permissions are not available here.</p>
             <div class="permission-list">
-              <label v-for="permission in PERMISSIONS" :key="permission.id" class="permission">
+              <label v-for="permission in editablePermissions" :key="permission.id" class="permission">
                 <input v-model="draftPermissions" type="checkbox" :value="permission.id" />
                 <span><b>{{ permission.label }}<span v-if="permission.comingSoon" class="chip">coming soon</span></b><small>{{ permission.hint }}</small></span>
               </label>
@@ -243,7 +256,7 @@ function closeOnBackdropClick(event) {
       <div class="dialog-body">
         <p v-if="roleToDelete">
           {{ roleToDelete.memberCount
-            ? `${roleToDelete.memberCount} ${roleToDelete.memberCount === 1 ? 'member' : 'members'} will lose "${roleToDelete.name}". They keep the Member role.`
+            ? `${roleToDelete.memberCount} ${roleToDelete.memberCount === 1 ? 'member' : 'members'} will lose "${roleToDelete.name}". They keep the default role.`
             : `Delete "${roleToDelete.name}"? No one has this role.` }}
         </p>
         <p v-if="deleteError" class="error" role="alert">{{ deleteError }}</p>
@@ -309,7 +322,7 @@ svg {
 
 .chip {
   padding: 1px var(--s-2);
-  font: 400 var(--t-xs) var(--f-mono);
+  font: 400 var(--t-xs) var(--f-head);
   color: var(--tx2);
   white-space: nowrap;
   background: var(--s2);
@@ -362,7 +375,7 @@ svg {
 }
 
 .count {
-  font: 500 var(--t-sm) var(--f-mono);
+  font: 500 var(--t-sm) var(--f-head);
   font-variant-numeric: tabular-nums;
   color: var(--tx2);
 }
@@ -443,7 +456,7 @@ svg {
 }
 
 .label {
-  font: 400 11px var(--f-mono);
+  font: 400 11px var(--f-head);
   text-transform: uppercase;
   letter-spacing: 0.06em;
   color: var(--tx2);
@@ -560,7 +573,7 @@ svg {
 
 .hex {
   width: 110px;
-  font-family: var(--f-mono);
+  font-family: var(--f-head);
 }
 
 .preview-chip {

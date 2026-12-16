@@ -117,14 +117,12 @@ onBeforeUnmount(() => stopWordmark?.())
       </div>
       <div>
         <h3>Navigation</h3>
+        <RouterLink to="/home">Home</RouterLink>
         <RouterLink to="/puzzles">Puzzles</RouterLink>
-        <RouterLink to="/contest">Contests</RouterLink>
-        <RouterLink :to="{ path: '/', hash: '#compete' }">Leaderboards</RouterLink>
+        <RouterLink to="/contests">Contests</RouterLink>
         <RouterLink to="/explore/communities">Communities</RouterLink>
-      </div>
-      <div>
-        <h3>Help</h3>
-        <RouterLink :to="{ path: '/', hash: '#faq' }">FAQ</RouterLink>
+        <RouterLink to="/people">People</RouterLink>
+        <RouterLink to="/announcements">Announcements</RouterLink>
       </div>
       <div>
         <h3>Project</h3>
@@ -133,7 +131,7 @@ onBeforeUnmount(() => stopWordmark?.())
       </div>
     </div>
     <canvas ref="wordmarkCanvas" class="wordmark" aria-label="DEVCLIMB" role="img"></canvas>
-    <div class="legal"><span>© 2026 LKH Studio</span><span>version 0.5.0</span></div>
+    <div class="legal"><span>© 2026 LKH Studio</span><span>version 1.0</span></div>
   </footer>
 </template>
 
@@ -150,7 +148,7 @@ onBeforeUnmount(() => stopWordmark?.())
   z-index: 2;
   padding: 1px 2px;
   background: var(--bg);
-  font: 400 14px/1 var(--f-mono);
+  font: 400 14px/1 var(--f-head);
   color: var(--tx3);
 }
 
@@ -164,14 +162,14 @@ onBeforeUnmount(() => stopWordmark?.())
 
 .columns {
   display: grid;
-  grid-template-columns: 2fr repeat(3, 1fr);
+  grid-template-columns: 2fr repeat(2, 1fr);
   gap: var(--s-6);
   font-size: var(--t-sm);
 }
 
 .columns h3 {
   margin-bottom: var(--s-3);
-  font: 400 var(--t-xs) var(--f-mono);
+  font: 400 var(--t-xs) var(--f-head);
   letter-spacing: 0.06em;
   text-transform: uppercase;
   color: var(--tx2);
@@ -212,7 +210,7 @@ onBeforeUnmount(() => stopWordmark?.())
   justify-content: space-between;
   gap: var(--s-3);
   margin-top: var(--s-5);
-  font: 400 var(--t-xs) var(--f-mono);
+  font: 400 var(--t-xs) var(--f-head);
   color: var(--tx2);
 }
 

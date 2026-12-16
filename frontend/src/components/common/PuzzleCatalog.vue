@@ -741,7 +741,7 @@ const hasActiveFilters = computed(() => Boolean(localQuery.value.trim() || local
   background: var(--s1);
   border: 1px solid var(--line2);
   border-radius: 4px;
-  font: 500 11px/1 var(--f-mono);
+  font: 500 11px/1 var(--f-head);
   color: var(--tx2);
   user-select: none;
   transition: color 0.15s var(--ease), border-color 0.15s var(--ease), background 0.15s var(--ease);

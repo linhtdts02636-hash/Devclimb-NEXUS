@@ -438,7 +438,7 @@ onMounted(async () => {
 
 .eyebrow {
   color: var(--tx2);
-  font: 500 11px / 1.2 var(--f-mono);
+  font: 500 11px / 1.2 var(--f-head);
   letter-spacing: 0.06em;
   text-transform: uppercase;
 }
@@ -465,7 +465,7 @@ h1 {
   border: 1px solid var(--line2);
   border-radius: 999px;
   color: var(--tx2);
-  font: 500 10px / 1.2 var(--f-mono);
+  font: 500 10px / 1.2 var(--f-head);
   letter-spacing: 0.06em;
   text-transform: uppercase;
 }
@@ -529,7 +529,7 @@ h1 {
   align-items: center;
   gap: 6px;
   color: var(--tx2);
-  font: 500 11px / 1.2 var(--f-mono);
+  font: 500 11px / 1.2 var(--f-head);
   letter-spacing: 0.06em;
   text-transform: uppercase;
 }

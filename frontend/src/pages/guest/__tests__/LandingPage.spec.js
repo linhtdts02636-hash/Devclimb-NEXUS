@@ -84,8 +84,8 @@ describe('LandingPage', () => {
     expect(text.toLowerCase()).not.toContain('example communities')
     expect(text.toLowerCase()).not.toContain('problem')
 
-    // Kiểm tra các liên kết điều hướng tới trang thực tế.
-    expect(wrapper.find('a.announce').attributes('href')).toBe('/explore/communities')
+    // Kiểm tra các liên kết điều hướng tới trang thực tế và đã bỏ banner placeholder.
+    expect(wrapper.find('a.announce').exists()).toBe(false)
     expect(wrapper.find('#communities a.link').attributes('href')).toBe('/explore/communities')
     expect(wrapper.find('#ready a.btn:not(.p)').attributes('href')).toBe('/explore/communities')
   })

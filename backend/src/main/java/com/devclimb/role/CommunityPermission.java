@@ -33,6 +33,11 @@ public enum CommunityPermission {
 	public static final Set<CommunityPermission> MODERATION = Collections.unmodifiableSet(
 			EnumSet.of(PIN_POSTS, REMOVE_CONTENT, MANAGE_MEMBERS, WARN_MEMBERS, BAN_MEMBERS));
 
+	// Quyền được đặt cho vai trò mặc định. Vai trò này áp cho mọi thành viên nên không được chứa quyền điều hành,
+	// nếu không ai tham gia cộng đồng cũng thành người điều hành.
+	public static final Set<CommunityPermission> ALLOWED_FOR_DEFAULT_ROLE = Collections.unmodifiableSet(
+			EnumSet.of(CREATE_PUZZLES, RUN_CONTESTS, ATTACH_FILES, COMMENT, MENTION_EVERYONE));
+
 	public static List<String> namesOf(Collection<CommunityPermission> permissions) {
 		return permissions.stream().sorted().map(Enum::name).toList();
 	}

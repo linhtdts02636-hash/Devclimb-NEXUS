@@ -7,6 +7,8 @@ import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 import com.devclimb.auth.AuthenticationService;
 import com.devclimb.common.exception.ApiException;
@@ -84,6 +86,20 @@ public class MaintenanceService {
 		}
 	}
 
+	// Ghi giá trị mới vào cache sau khi commit: xoá cache trước commit thì request khác chen vào sẽ đọc lại dòng cũ và cache sai thêm vài giây.
+	private void publishAfterCommit(boolean enabled) {
+		if (!TransactionSynchronizationManager.isSynchronizationActive()) {
+			cachedState = new CachedState(enabled, nanoClock.getAsLong());
+			return;
+		}
+		TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+			@Override
+			public void afterCommit() {
+				cachedState = new CachedState(enabled, nanoClock.getAsLong());
+			}
+		});
+	}
+
 	@Transactional
 	public MaintenanceDTO setEnabled(AuthenticatedFirebaseUser firebaseUser, Boolean enabled) {
 		authenticationService.findCurrentAdmin(firebaseUser);
@@ -94,7 +110,7 @@ public class MaintenanceService {
 				.orElseGet(() -> new MaintenanceSetting(MaintenanceSetting.SINGLE_ROW_ID));
 		setting.change(enabled);
 		maintenanceRepository.save(setting);
-		cachedState = null;
+		publishAfterCommit(enabled);
 		return new MaintenanceDTO(enabled);
 	}
 }

@@ -184,7 +184,7 @@ onBeforeUnmount(() => window.clearTimeout(searchTimer))
 
 .chip small {
   margin-left: 6px;
-  font: 400 11px var(--f-mono);
+  font: 400 11px var(--f-head);
   color: var(--tx3);
 }
 
@@ -205,7 +205,7 @@ onBeforeUnmount(() => window.clearTimeout(searchTimer))
 }
 
 .hint {
-  font: 400 var(--t-xs) var(--f-mono);
+  font: 400 var(--t-xs) var(--f-head);
   color: var(--tx2);
 }
 

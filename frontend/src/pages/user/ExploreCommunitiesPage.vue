@@ -329,7 +329,7 @@ h1 {
 
 .count {
   margin-left: var(--s-2);
-  font: 400 var(--t-xs) var(--f-mono);
+  font: 400 var(--t-xs) var(--f-head);
   color: var(--tx2);
 }
 

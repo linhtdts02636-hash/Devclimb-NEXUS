@@ -119,7 +119,7 @@ async function submit() {
 
 .report-form__kind {
   padding: 1px var(--s-2);
-  font: 400 var(--t-xs) var(--f-mono);
+  font: 400 var(--t-xs) var(--f-head);
   color: var(--tx2);
   background: var(--s3);
   border-radius: 999px;
@@ -172,7 +172,7 @@ async function submit() {
 }
 
 .report-form__optional {
-  font: 400 11px var(--f-mono);
+  font: 400 11px var(--f-head);
   color: var(--tx2);
 }
 
@@ -189,7 +189,7 @@ async function submit() {
 }
 
 .report-form__counter {
-  font: 400 var(--t-xs) var(--f-mono);
+  font: 400 var(--t-xs) var(--f-head);
   color: var(--tx2);
   text-align: right;
 }

@@ -100,7 +100,7 @@ async function downloadFile(event, file) {
   flex: none;
   line-height: inherit;
   color: var(--tx2);
-  font-family: var(--f-mono);
+  font-family: var(--f-head);
   font-size: 11px;
 }
 </style>

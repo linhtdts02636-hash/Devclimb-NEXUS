@@ -456,7 +456,7 @@ main {
 
 .search-tag {
   color: var(--ac);
-  font-family: var(--f-mono);
+  font-family: var(--f-head);
 }
 
 .seed-form {
@@ -469,7 +469,7 @@ main {
   width: 170px;
   height: 30px;
   padding: 0 var(--s-2);
-  font: 400 var(--t-xs) var(--f-mono);
+  font: 400 var(--t-xs) var(--f-head);
   color: var(--tx);
   background: var(--s1);
   border: 1px solid var(--line2);
@@ -484,7 +484,7 @@ main {
 .seed-apply {
   height: 30px;
   padding: 0 var(--s-3);
-  font: 400 var(--t-xs) var(--f-mono);
+  font: 400 var(--t-xs) var(--f-head);
 }
 
 .feed {
@@ -524,7 +524,7 @@ main {
 
 .section-count {
   color: var(--tx2);
-  font: 400 var(--t-xs) var(--f-mono);
+  font: 400 var(--t-xs) var(--f-head);
   font-variant-numeric: tabular-nums;
 }
 
@@ -573,7 +573,7 @@ main {
 
 .person-info small {
   color: var(--tx2);
-  font: 400 var(--t-xs) var(--f-mono);
+  font: 400 var(--t-xs) var(--f-head);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -655,8 +655,9 @@ main {
 }
 
 @media (max-width: 820px) {
+  /* Danh sách cộng đồng đã nằm trong menu điện thoại của navbar. */
   .left-rail {
-    position: static;
+    display: none;
   }
 
   .wrap {

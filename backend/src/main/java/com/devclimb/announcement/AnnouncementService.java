@@ -37,6 +37,8 @@ public class AnnouncementService {
 	private static final Pattern REPEATED_WHITESPACE = Pattern.compile("\\s+");
 	private static final Pattern HTML_BREAK = Pattern.compile("(?i)</(p|h[1-6]|li|blockquote|pre)>|<br\\s*/?>");
 	private static final Pattern HTML_TAG = Pattern.compile("<[^>]*>");
+	private static final Pattern RICH_TEXT_TAG = Pattern
+			.compile("(?i)</?(p|br|h[1-6]|ul|ol|li|blockquote|pre|code|strong|em|b|i|u|s|a|img|span|div)\\b[^>]*>");
 	private static final Pattern HTML_IMAGE = Pattern.compile("(?i)<img\\b");
 
 	private final AnnouncementRepository announcementRepository;
@@ -269,6 +271,10 @@ public class AnnouncementService {
 
 	// Nội dung có thể là HTML từ trình soạn thảo: ngắt đoạn thành dấu cách, bỏ thẻ và giải mã vài thực thể cơ bản.
 	private String toPlainText(String content) {
+		// Thông báo cũ là văn bản thuần: chữ như "a <b and c> d" không phải thẻ nên không được cắt bỏ.
+		if (!RICH_TEXT_TAG.matcher(content).find()) {
+			return REPEATED_WHITESPACE.matcher(content).replaceAll(" ").strip();
+		}
 		String withBreaks = HTML_BREAK.matcher(content).replaceAll(" ");
 		String withoutTags = HTML_TAG.matcher(withBreaks).replaceAll("");
 		String decoded = withoutTags.replace("&nbsp;", " ").replace("&lt;", "<").replace("&gt;", ">")

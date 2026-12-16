@@ -291,7 +291,7 @@ onBeforeUnmount(() => {
 
 .chip {
   padding: 1px var(--s-2);
-  font: 400 var(--t-xs) var(--f-mono);
+  font: 400 var(--t-xs) var(--f-head);
   color: var(--tx2);
   white-space: nowrap;
   background: var(--s2);
@@ -351,14 +351,14 @@ blockquote {
 
 .facts dt,
 .eyebrow {
-  font: 400 11px var(--f-mono);
+  font: 400 11px var(--f-head);
   color: var(--tx2);
   text-transform: uppercase;
   letter-spacing: 0.06em;
 }
 
 .facts dd {
-  font: 500 var(--t-md) var(--f-mono);
+  font: 500 var(--t-md) var(--f-head);
 }
 
 blockquote {
@@ -380,7 +380,7 @@ blockquote.none {
 }
 
 .hint {
-  font: 400 var(--t-xs) var(--f-mono);
+  font: 400 var(--t-xs) var(--f-head);
   color: var(--tx2);
 }
 

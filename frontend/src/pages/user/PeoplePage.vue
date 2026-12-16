@@ -91,7 +91,7 @@ h1 {
 
 .query {
   margin-left: var(--s-2);
-  font: 400 var(--t-sm) var(--f-mono);
+  font: 400 var(--t-sm) var(--f-head);
   color: var(--tx2);
 }
 

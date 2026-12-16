@@ -300,7 +300,7 @@ input[aria-invalid='true'] {
 }
 
 .counter {
-  font: 400 var(--t-xs) var(--f-mono);
+  font: 400 var(--t-xs) var(--f-head);
   color: var(--tx2);
   text-align: right;
 }

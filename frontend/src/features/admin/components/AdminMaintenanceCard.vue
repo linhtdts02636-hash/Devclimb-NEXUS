@@ -141,7 +141,7 @@ h2 {
   align-items: center;
   gap: var(--s-2);
   height: 32px;
-  font: 500 var(--t-xs) var(--f-mono);
+  font: 500 var(--t-xs) var(--f-head);
   color: var(--tx2);
 }
 

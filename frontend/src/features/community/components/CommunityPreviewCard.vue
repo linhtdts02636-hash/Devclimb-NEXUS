@@ -69,7 +69,7 @@ const establishedLabel = computed(() => {
 }
 
 .caption {
-  font: 400 11px var(--f-mono);
+  font: 400 11px var(--f-head);
   color: var(--tx2);
   text-transform: uppercase;
   letter-spacing: 0.06em;
@@ -174,7 +174,7 @@ h3 {
 
 .tags li {
   padding: 2px var(--s-2);
-  font: 400 11px var(--f-mono);
+  font: 400 11px var(--f-head);
   color: var(--tx2);
   background: var(--s2);
   border: 1px solid var(--line2);

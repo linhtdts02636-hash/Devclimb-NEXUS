@@ -117,7 +117,7 @@ const memberLabel = computed(() => {
 .badge {
   flex: none;
   padding: 1px var(--s-2);
-  font: 400 var(--t-xs) var(--f-mono);
+  font: 400 var(--t-xs) var(--f-head);
   color: var(--tx2);
   background: var(--s2);
   border-radius: 999px;
@@ -149,7 +149,7 @@ const memberLabel = computed(() => {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font: 400 var(--t-xs) var(--f-mono);
+  font: 400 var(--t-xs) var(--f-head);
   color: var(--tx2);
   background: var(--s2);
   border-radius: var(--r-sm);
@@ -167,7 +167,7 @@ const memberLabel = computed(() => {
   display: inline-flex;
   gap: 6px;
   align-items: center;
-  font: 400 var(--t-xs) var(--f-mono);
+  font: 400 var(--t-xs) var(--f-head);
   color: var(--tx2);
   white-space: nowrap;
 }

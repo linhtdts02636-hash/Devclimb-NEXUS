@@ -10,6 +10,11 @@ function isAccountDisabled(error) {
   return error?.response?.status === 403 && error?.response?.data?.code === 'ACCOUNT_DISABLED'
 }
 
+// Bảo trì trả 503 cho người dùng thường: phiên Firebase vẫn hợp lệ nên không phải đăng xuất thật.
+function isMaintenanceError(error) {
+  return error?.response?.status === 503 && error.response.data?.code === 'MAINTENANCE_MODE'
+}
+
 function isClientError(error) {
   const statusCode = error?.response?.status
   return statusCode >= 400 && statusCode < 500
@@ -31,8 +36,8 @@ export const useAuthStore = defineStore('auth', () => {
     }
   }
 
-  function markSignedOut() {
-    forgetBrowserCommunityLists()
+  function markSignedOut({ keepCommunityLists = false } = {}) {
+    if (!keepCommunityLists) forgetBrowserCommunityLists()
     profile.value = null
     pendingVerificationEmail.value = ''
     status.value = 'signedOut'
@@ -68,7 +73,7 @@ export const useAuthStore = defineStore('auth', () => {
       if (isClientError(error)) {
         await signOutCurrentUser()
       }
-      markSignedOut()
+      markSignedOut({ keepCommunityLists: isMaintenanceError(error) })
       throw error
     }
   }

@@ -122,7 +122,7 @@ function togglePin() {
   align-items: center;
   gap: 4px;
   color: var(--tx2);
-  font: 500 10px / 1.2 var(--f-mono);
+  font: 500 10px / 1.2 var(--f-head);
   letter-spacing: 0.06em;
   text-transform: uppercase;
 }
@@ -142,7 +142,7 @@ function togglePin() {
   border: 1px solid color-mix(in srgb, var(--warn) 34%, transparent);
   border-radius: 999px;
   color: var(--warn);
-  font: 500 10px / 1.2 var(--f-mono);
+  font: 500 10px / 1.2 var(--f-head);
   letter-spacing: 0.06em;
   text-transform: uppercase;
 }
@@ -161,7 +161,7 @@ function togglePin() {
   align-items: center;
   gap: 6px;
   color: var(--tx2);
-  font: 400 11px / 1.5 var(--f-mono);
+  font: 400 11px / 1.5 var(--f-head);
 }
 
 .author {

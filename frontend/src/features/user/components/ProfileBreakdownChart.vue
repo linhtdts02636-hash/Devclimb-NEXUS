@@ -122,7 +122,7 @@ function formatPercent(count) {
 
 .chart-sub {
   margin-top: 2px;
-  font: 400 var(--t-xs) var(--f-mono);
+  font: 400 var(--t-xs) var(--f-head);
   color: var(--tx2);
 }
 
@@ -158,14 +158,14 @@ function formatPercent(count) {
 }
 
 .chart-center-val {
-  font: 500 22px / 1.1 var(--f-mono);
+  font: 500 22px / 1.1 var(--f-head);
   letter-spacing: -0.02em;
   color: var(--tx);
 }
 
 .chart-center-label {
   margin-top: 2px;
-  font: 400 var(--t-xs) var(--f-mono);
+  font: 400 var(--t-xs) var(--f-head);
   color: var(--tx2);
 }
 
@@ -201,7 +201,7 @@ function formatPercent(count) {
 }
 
 .legend-val {
-  font: 400 var(--t-xs) var(--f-mono);
+  font: 400 var(--t-xs) var(--f-head);
   color: var(--tx);
 }
 

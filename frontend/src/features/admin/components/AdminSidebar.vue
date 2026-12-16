@@ -112,7 +112,7 @@ function fullCount(value) {
 .rail-label {
   padding: 0 var(--s-3);
   margin-bottom: var(--s-2);
-  font: 400 11px var(--f-mono);
+  font: 400 11px var(--f-head);
   letter-spacing: 0.06em;
   text-transform: uppercase;
   color: var(--tx2);
@@ -172,7 +172,7 @@ function fullCount(value) {
 .rail-pending {
   margin-left: auto;
   padding: 0 var(--s-2);
-  font: 400 11px var(--f-mono);
+  font: 400 11px var(--f-head);
   font-variant-numeric: tabular-nums;
   color: var(--warn);
   background: color-mix(in srgb, var(--warn) 14%, transparent);
@@ -181,7 +181,7 @@ function fullCount(value) {
 
 .rail-count {
   margin-left: auto;
-  font: 400 11px var(--f-mono);
+  font: 400 11px var(--f-head);
   font-variant-numeric: tabular-nums;
   color: var(--tx2);
 }

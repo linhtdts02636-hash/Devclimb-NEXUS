@@ -6,6 +6,7 @@ import PuzzleCatalog from '../../components/common/PuzzleCatalog.vue'
 import RichTextEditor from '../../components/common/RichTextEditor.vue'
 import SiteFooter from '../../components/layouts/SiteFooter.vue'
 import UserNavbar from '../../components/layouts/user/UserNavbar.vue'
+import SidebarShell from '../../components/layouts/user/SidebarShell.vue'
 import { describeApiError } from '../../config/apiClient'
 import { fetchCommunity } from '../../features/community/communityApi'
 import ImageUploadField from '../../components/common/ImageUploadField.vue'
@@ -244,6 +245,7 @@ onMounted(() => {
   <div class="page">
     <UserNavbar />
 
+    <SidebarShell>
     <main class="contest-shell">
       <RouterLink class="back" :to="`/community/${communityName}`">&larr; Back to c/{{ communityName }}</RouterLink>
 
@@ -393,6 +395,7 @@ onMounted(() => {
         </div>
       </div>
     </main>
+    </SidebarShell>
 
     <SiteFooter />
   </div>
@@ -510,7 +513,7 @@ onMounted(() => {
 }
 
 .date-label {
-  font: 500 11px/1 var(--f-mono);
+  font: 500 11px/1 var(--f-head);
   text-transform: uppercase;
   letter-spacing: 0.06em;
   color: var(--tx2);
@@ -522,7 +525,7 @@ onMounted(() => {
   border: 0;
   outline: none;
   padding: 0;
-  font: 400 12px/1 var(--f-mono);
+  font: 400 12px/1 var(--f-head);
   font-variant-numeric: tabular-nums;
   color: var(--tx);
 }
@@ -722,7 +725,7 @@ onMounted(() => {
 }
 
 .catalog-count {
-  font: 500 12px var(--f-mono);
+  font: 500 12px var(--f-head);
   color: var(--tx2);
 }
 
@@ -757,7 +760,7 @@ onMounted(() => {
 .field-limit {
   display: block;
   text-align: right;
-  font: 400 11px var(--f-mono);
+  font: 400 11px var(--f-head);
   color: var(--tx2);
 }
 

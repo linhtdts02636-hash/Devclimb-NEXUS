@@ -109,7 +109,7 @@ const hasMore = computed(() => props.nextCursor != null)
 .comment-section__eyebrow {
   margin: 0 0 4px;
   color: var(--tx2);
-  font: 400 11px var(--f-mono);
+  font: 400 11px var(--f-head);
   letter-spacing: 0.06em;
   text-transform: uppercase;
 }

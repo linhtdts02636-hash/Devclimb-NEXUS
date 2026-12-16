@@ -190,7 +190,7 @@ onMounted(() => notificationStore.load())
 
 .group-title {
   padding: var(--s-3) var(--s-4) var(--s-1);
-  font: 500 var(--t-xs) var(--f-mono);
+  font: 500 var(--t-xs) var(--f-head);
   color: var(--tx2);
   text-transform: uppercase;
   letter-spacing: 0.06em;

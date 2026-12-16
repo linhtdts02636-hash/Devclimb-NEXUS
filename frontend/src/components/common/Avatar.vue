@@ -160,7 +160,7 @@ watch(
   background: var(--s2);
   border: 1px solid var(--line);
   border-radius: 2px;
-  font-family: var(--f-mono);
+  font-family: var(--f-head);
   font-weight: 500;
   line-height: 1;
   user-select: none;

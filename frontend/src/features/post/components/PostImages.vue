@@ -325,7 +325,7 @@ const layoutClass = computed(() => {
   bottom: var(--s-4);
   left: 50%;
   transform: translateX(-50%);
-  font: 400 var(--t-xs) var(--f-mono);
+  font: 400 var(--t-xs) var(--f-head);
   color: var(--tx2);
 }
 

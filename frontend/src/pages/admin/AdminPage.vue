@@ -390,7 +390,7 @@ onMounted(() => loadStatistics({ ...range.value }))
   gap: 2px;
   min-width: 220px;
   padding: var(--s-3) var(--s-4);
-  font: 400 var(--t-xs) var(--f-mono);
+  font: 400 var(--t-xs) var(--f-head);
   color: var(--tx2);
   background: var(--s1);
   border: 1px solid var(--line);
@@ -426,7 +426,7 @@ onMounted(() => loadStatistics({ ...range.value }))
 
 .filter-message {
   flex-basis: 100%;
-  font: 400 var(--t-xs) var(--f-mono);
+  font: 400 var(--t-xs) var(--f-head);
   color: var(--tx2);
 }
 
