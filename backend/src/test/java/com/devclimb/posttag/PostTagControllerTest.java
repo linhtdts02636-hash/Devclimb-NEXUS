@@ -19,6 +19,8 @@ import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 
 import com.devclimb.common.exception.GlobalExceptionHandler;
 
+// Test lớp HTTP #tag bài viết: chuẩn hóa tìm kiếm, ánh xạ postCount
+// và trả danh sách tối đa 10 kết quả kèm id/name/usage.
 @ExtendWith(MockitoExtension.class)
 @Tag("controller")
 class PostTagControllerTest {

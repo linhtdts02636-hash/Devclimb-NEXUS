@@ -50,6 +50,8 @@ import com.devclimb.role.RoleService;
 import com.devclimb.upload.AttachmentCleanupService;
 import com.devclimb.upload.PostAttachmentUploadService;
 
+// Test nghiệp vụ PostService: mention, quyền đăng bài/đính kèm, giới hạn nội dung/file,
+// cộng đồng công khai/rộng tư và notification khi tạo/chỉnh sửa bài.
 @ExtendWith(MockitoExtension.class)
 @Tag("unit")
 class PostServiceTest {

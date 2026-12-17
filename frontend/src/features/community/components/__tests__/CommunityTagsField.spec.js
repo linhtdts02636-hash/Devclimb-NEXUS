@@ -51,6 +51,8 @@ afterEach(() => {
   vi.restoreAllMocks()
 })
 
+// Kiểm tra picker tag: hiển thị chip, tải catalog, tạo/chọn/bỏ tag,
+// phát update/edit, giới hạn disabled và recovery khi API lỗi.
 describe('CommunityTagsField', () => {
   // Hiển thị chip từ modelValue và số liệu "N / MAX_TAGS".
   it('hiển thị chip và số lượng modelValue / MAX_TAGS', () => {

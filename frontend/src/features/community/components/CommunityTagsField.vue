@@ -59,6 +59,8 @@ async function loadTags() {
 
 function openPicker() {
   if (props.disabled) return
+  // Sao chép tag hiện tại thành draft để người dùng có thể thử bỏ/chọn tag
+  // mà không thay đổi community cho đến khi bấm Confirm.
   draftTags.value = [...props.modelValue]
   tagQuery.value = ''
   tagError.value = ''
@@ -134,6 +136,7 @@ function createTag() {
 
 function confirmTags() {
   const nextTags = [...draftTags.value]
+  // Chỉ emit nếu danh sách thay đổi để tránh gọi PUT/update thừa.
   if (!sameTags(nextTags, props.modelValue)) {
     emit('update:modelValue', nextTags)
     emit('edit')

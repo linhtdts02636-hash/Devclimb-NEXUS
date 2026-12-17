@@ -10,6 +10,8 @@ import {
   validateStatisticsRange,
 } from '../adminStatisticsDates'
 
+// Kiểm tra range thống kê theo múi giờ Việt Nam, định dạng ISO,
+// validation ngày và số ngày inclusive dùng cho so sánh kỳ trước.
 describe('admin statistics date helpers', () => {
   // Range mặc định phải tính theo giờ Việt Nam, không phụ thuộc múi giờ máy chạy test.
   it('computes the default thirty-day range in Vietnam time', () => {

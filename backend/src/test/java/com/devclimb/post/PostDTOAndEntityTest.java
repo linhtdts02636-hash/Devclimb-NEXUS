@@ -12,6 +12,8 @@ import com.devclimb.puzzle.PuzzleDifficulty;
 import com.devclimb.user.User;
 
 @Tag("unit")
+// Test ánh xạ entity Post sang PostDTO: giữ communityId trong bài thường
+// và để communityId null cho bài thảo luận puzzle.
 class PostDTOAndEntityTest {
 
 	@Test

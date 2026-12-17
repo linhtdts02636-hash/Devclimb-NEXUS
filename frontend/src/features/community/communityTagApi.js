@@ -2,7 +2,7 @@ import { apiClient } from '../../config/apiClient'
 
 const communityPath = (name) => `/communities/${encodeURIComponent(name)}`
 
-/** Danh mục tag toàn hệ thống, đã sắp xếp theo số community đang dùng giảm dần. */
+/** Danh mục tag community; backend chuẩn hóa chữ thường và dấu gạch ngang, sắp xếp theo độ phổ biến. */
 export async function fetchCommunityTags(search = '') {
   const response = await apiClient.get('/community-tags', {
     params: search ? { search } : undefined,

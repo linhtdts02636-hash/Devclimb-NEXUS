@@ -76,6 +76,8 @@ public class CommentService {
 
 	@Transactional
 	public CommentDTO create(AuthenticatedFirebaseUser firebaseUser, Integer postId, CreateCommentRequest request) {
+		// Luồng tạo comment/reply: xác thực -> tìm root post -> kiểm tra cộng đồng/puzzle
+		// -> validate nội dung và mention -> lưu cây comment -> phát thông báo.
 		User author = authenticationService.findCurrentUser(firebaseUser);
 		Post rootPost = requireCommentableRootPost(postId);
 		Community community = requireActiveCommunity(rootPost);

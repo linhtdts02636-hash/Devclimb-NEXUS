@@ -66,6 +66,8 @@ async function mountPage() {
   return { wrapper, router }
 }
 
+// Kiểm tra trang chi tiết tải đồng thời bài/comment, reload khi đổi route
+// và truyền đúng cursor để load thêm reply thay vì dùng id của phần tử cuối.
 describe('PostDetailPage comments', () => {
   beforeEach(() => {
     vi.clearAllMocks()

@@ -34,6 +34,8 @@ import com.devclimb.post.Post;
 import com.devclimb.post.PostRepository;
 import com.devclimb.user.User;
 
+// Test ReactionService: upsert cùng một bản ghi, bỏ reaction idempotent,
+// tổng up/down, reaction của người xem hiện tại và chặn post/comment orphan.
 @ExtendWith(MockitoExtension.class)
 @Tag("unit")
 class ReactionServiceTest {

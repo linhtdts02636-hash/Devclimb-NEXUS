@@ -1,6 +1,6 @@
 ﻿import { apiClient } from '../../config/apiClient'
 
-// Tạo comment cấp 1 hoặc reply cho một post cộng đồng.
+// Tạo comment cấp 1 hoặc reply:
 // - parentId = null  -> comment cấp 1
 // - parentId != null -> reply cho comment trong cùng cây comment
 export async function createPostComment(postId, { content, parentId = null }) {

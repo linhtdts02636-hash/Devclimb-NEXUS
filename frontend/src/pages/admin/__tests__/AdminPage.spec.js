@@ -185,6 +185,8 @@ function deferred() {
   return { promise, resolve, reject }
 }
 
+// Kiểm tra dashboard: KPI, hero chart, breakdown, loading/empty/error,
+// validate range, race request cũ/mới và retry đúng range vừa thất bại.
 describe('AdminPage page', () => {
   beforeEach(() => {
     vi.clearAllMocks()

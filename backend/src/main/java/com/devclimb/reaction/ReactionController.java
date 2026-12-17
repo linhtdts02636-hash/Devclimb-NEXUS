@@ -13,6 +13,8 @@ import com.devclimb.common.security.FirebaseAuthenticationFilter;
 @RestController
 public class ReactionController {
 
+	// Reaction dùng chung cho bài cộng đồng và comment/reply.
+	// PUT set/đổi reaction, DELETE bỏ reaction; cả hai đều trả summary mới để frontend đồng bộ.
 	private static final String FIREBASE_USER = FirebaseAuthenticationFilter.AUTHENTICATED_USER_ATTRIBUTE;
 
 	private final ReactionService reactionService;

@@ -49,6 +49,8 @@ afterEach(() => {
   vi.useRealTimers() // Trở lại bộ đếm thời gian thật sau mỗi test.
 })
 
+// Kiểm tra reaction optimistic UI: render số phiếu, debounce request,
+// bỏ reaction, rollback khi lỗi, gom bấm nhanh và accessible name.
 describe('Reaction', () => {
   // Kiểm tra render ban đầu: số up/down, trạng thái active, không có lỗi.
   it('hiển thị số up/down và trạng thái active đúng', () => {

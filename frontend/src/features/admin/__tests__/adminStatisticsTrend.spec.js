@@ -6,6 +6,8 @@ import {
   trendTotal,
 } from '../adminStatisticsTrend'
 
+// Kiểm tra cộng daily trend, format tỷ lệ thay đổi, trạng thái New/—
+// và tạo sparkline SVG khi dữ liệu rỗng hoặc có min/max khác nhau.
 describe('admin statistics trend helpers', () => {
   it('sums daily points and tolerates missing counts', () => {
     const points = [

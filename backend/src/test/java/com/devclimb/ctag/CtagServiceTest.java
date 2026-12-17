@@ -35,6 +35,8 @@ import com.devclimb.community.UserCommunityRepository;
 import com.devclimb.user.User;
 
 @Tag("unit")
+// Test nghiệp vụ tag community: chuẩn hóa, tối đa 5 tag, tối đa 50 ký tự,
+// cộng đồng công khai/rộng tư, quyền owner và thay thế danh sách tag.
 @ExtendWith(MockitoExtension.class)
 class CtagServiceTest {
 

@@ -36,6 +36,8 @@ function mountThread(comment = baseComment) {
   })
 }
 
+// Kiểm tra render reply level-2, mở/đóng nhánh và emit reaction/report
+// với đúng commentId cho root hoặc reply.
 describe('CommentThread', () => {
   it('renders the content of level-2 replies, not only author and time', async () => {
     const wrapper = mountThread()

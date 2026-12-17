@@ -18,6 +18,8 @@ const props = defineProps({
   },
 })
 
+// Optimistic UI: desired là lựa chọn đang hiển thị, confirmed là phản hồi cuối từ server.
+// Timer gom các lần bấm trong 300ms thành một request để tránh tạo nhiều trạng thái trung gian.
 // confirmed: lần cuối server xác nhận. desired: điều người dùng đang chọn, hiện ngay trên màn hình.
 const confirmed = ref({ upvotes: 0, downvotes: 0, myReaction: null })
 const desired = ref(null)

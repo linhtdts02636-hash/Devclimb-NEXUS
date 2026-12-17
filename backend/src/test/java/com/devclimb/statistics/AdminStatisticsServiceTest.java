@@ -37,6 +37,8 @@ import com.devclimb.user.UserRepository;
 
 // Kiểm tra service với repository được mock để không phụ thuộc dữ liệu thật:
 // quyền admin, range mặc định, validate ngày và cách tính successRate.
+// Test dashboard admin: range mặc định 30 ngày theo Vietnam time,
+// KPI, breakdown, trend, kỳ trước, success rate và validation khoảng ngày.
 @ExtendWith(MockitoExtension.class)
 @Tag("unit")
 class AdminStatisticsServiceTest {

@@ -8,6 +8,8 @@ vi.mock('../../../config/apiClient', () => ({
   },
 }))
 
+// Kiểm tra apiClient chỉ gửi from/to khi range được chọn;
+// khi không truyền range, backend áp dụng mặc định 30 ngày.
 describe('adminStatisticsApi', () => {
   beforeEach(() => {
     vi.clearAllMocks()

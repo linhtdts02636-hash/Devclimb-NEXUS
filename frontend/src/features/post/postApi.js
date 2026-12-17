@@ -1,7 +1,9 @@
 import { apiClient } from '../../config/apiClient'
 
-// Tiêu đề không bắt buộc; backend sẽ trim và lưu null nếu để trống.
-// attachments: [{ url, name, size }] đã được upload lên R2 bằng uploadPostAttachment.
+// Luồng frontend tạo bài:
+// 1) upload file qua uploadPostAttachment để nhận publicUrl/contentType;
+// 2) gửi title/content/attachments và interceptor tự gắn Firebase ID token;
+// 3) backend trả PostDTO đã có reaction, tag, số comment và role của tác giả.
 export async function createPost(communityId, { title, content, attachments = [] }) {
   const { data } = await apiClient.post(`/communities/${communityId}/posts`, { title, content, attachments })
   return data

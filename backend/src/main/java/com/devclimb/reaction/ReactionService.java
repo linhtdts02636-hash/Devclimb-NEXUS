@@ -34,6 +34,8 @@ public class ReactionService {
 	@Transactional
 	public ReactionSummaryDTO setReaction(AuthenticatedFirebaseUser firebaseUser, Integer postId,
 			SetReactionRequest request) {
+		// Mỗi user chỉ có một reaction cho một post/comment; upsert làm thay thế reaction cũ
+		// thay vì tạo thêm bản ghi trùng.
 		User user = authenticationService.findCurrentUser(firebaseUser);
 		ReactionType type = request == null ? null : request.type();
 		if (type == null) {

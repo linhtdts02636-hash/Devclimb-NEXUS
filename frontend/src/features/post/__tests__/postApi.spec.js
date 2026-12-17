@@ -11,6 +11,8 @@ vi.mock('../../../config/apiClient', () => ({
   },
 }))
 
+// Kiểm tra contract giữa frontend và backend cho thảo luận puzzle:
+// trang đầu không có cursor, trang sau truyền before và payload tạo bài đúng.
 describe('postApi puzzle discussion endpoints', () => {
   beforeEach(() => {
     vi.clearAllMocks()

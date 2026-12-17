@@ -20,6 +20,8 @@ import com.devclimb.common.security.FirebaseAuthenticationFilter;
 @RestController
 public class PostController {
 
+	// Controller chỉ nhận request, ánh xạ route và truyền sang service:
+	// xác thực Firebase, quyền cộng đồng, validation nội dung/file đều thuộc PostService.
 	private static final String FIREBASE_USER = FirebaseAuthenticationFilter.AUTHENTICATED_USER_ATTRIBUTE;
 
 	private final PostService postService;

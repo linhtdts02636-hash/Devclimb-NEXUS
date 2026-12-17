@@ -51,6 +51,8 @@ import com.devclimb.upload.AttachmentCleanupService;
 import com.devclimb.upload.PostAttachmentUploadService;
 import com.devclimb.user.User;
 
+// Test thảo luận puzzle: người dùng phải có submission ACCEPTED, quyền cộng đồng
+// riêng tư, validation tiêu đề/nội dung và bài không gắn community.
 @ExtendWith(MockitoExtension.class)
 @Tag("unit")
 class PostServicePuzzleTest {

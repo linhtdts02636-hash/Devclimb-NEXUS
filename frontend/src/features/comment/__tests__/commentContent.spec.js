@@ -2,6 +2,8 @@
 import { describe, expect, it } from 'vitest'
 import { commentToDisplayHtml, commentToEditorHtml, commentToPlainText, isCommentEmpty } from '../commentContent'
 
+// Kiểm tra chuyển đổi giữa HTML comment và text thuần, escape script/attribute
+// nguy hiểm, lấy text cho nhãn báo cáo và nhận diện nội dung rỗng.
 describe('commentContent', () => {
   it('đổi comment chữ thuần cũ sang HTML có escape và xuống dòng', () => {
     expect(commentToEditorHtml('a <b> & c\nd')).toBe('<p>a &lt;b&gt; &amp; c<br>d</p>')

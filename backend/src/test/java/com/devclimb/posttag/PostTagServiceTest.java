@@ -17,6 +17,8 @@ import org.mockito.junit.jupiter.MockitoExtension;
 
 import com.devclimb.post.Post;
 
+// Test thẻ #tag bài viết: trích xuất từ HTML/text, tạo thẻ mới,
+// đồng bộ liên kết post-tag khi sửa bài và gom thẻ theo lô post.
 @ExtendWith(MockitoExtension.class)
 class PostTagServiceTest {
 

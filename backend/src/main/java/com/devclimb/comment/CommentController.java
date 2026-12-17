@@ -18,6 +18,8 @@ import com.devclimb.common.security.FirebaseAuthenticationFilter;
 @RestController
 public class CommentController {
 
+	// Comment và reply đều lưu trong cùng mô hình Post: parentId xác định cấp cha,
+	// root post xác định bài cộng đồng/puzzle và mọi endpoint đều yêu cầu Firebase ID token.
 	private static final String FIREBASE_USER = FirebaseAuthenticationFilter.AUTHENTICATED_USER_ATTRIBUTE;
 
 	private final CommentService commentService;

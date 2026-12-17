@@ -34,6 +34,7 @@ public class AdminController {
 
 	@GetMapping("/stats/overview")
 	public AdminOverviewDTO overview(@RequestAttribute(FIREBASE_USER) AuthenticatedFirebaseUser firebaseUser) {
+		// Tổng nhanh cho sidebar; số liệu tổng thể không dựng chuỗi trend theo ngày.
 		return statsService.overview(firebaseUser);
 	}
 

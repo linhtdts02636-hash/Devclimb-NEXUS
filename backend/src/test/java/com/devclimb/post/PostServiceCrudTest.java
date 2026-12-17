@@ -53,6 +53,8 @@ import com.devclimb.upload.PostAttachmentUploadService;
 
 // Phủ phần CRUD còn thiếu của PostService: xem/sửa/ghim/xoá bài, phân trang feed,
 // bài ghim, bài theo người dùng. Các test mention/attachment nằm trong PostServiceTest.
+// Test CRUD PostService: xem/sửa/ghim/xóa, phân trang feed và bài theo người dùng.
+// Các kịch bản mention/attachment tập trung trong PostServiceTest.
 @Tag("unit")
 @ExtendWith(MockitoExtension.class)
 class PostServiceCrudTest {

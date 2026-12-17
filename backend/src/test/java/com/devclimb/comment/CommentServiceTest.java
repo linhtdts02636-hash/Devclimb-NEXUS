@@ -54,6 +54,8 @@ import com.devclimb.submission.SubmissionStatus;
 import com.devclimb.upload.AttachmentCleanupService;
 import com.devclimb.user.User;
 
+// Test service comment/reply: mention và notification, quyền công khai/rộng tư,
+// giới hạn 5000 ký tự, thảo luận puzzle và quyền xóa của moderator/admin.
 @ExtendWith(MockitoExtension.class)
 class CommentServiceTest {
 

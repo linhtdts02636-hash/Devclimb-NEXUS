@@ -10,6 +10,8 @@ import {
   updateCommentTree,
 } from '../commentTree'
 
+// Kiểm tra các helper biến đổi cây comment/reply: chuẩn hóa dữ liệu,
+// cập nhật bất biến, tìm root và xử lý cascade khi xóa reply.
 describe('commentTree helpers', () => {
   it('normalizeComment fills reply/thread defaults', () => {
     const normalized = normalizeComment({ id: 1, content: 'hi' })
