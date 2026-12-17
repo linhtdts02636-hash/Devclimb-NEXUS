@@ -1,6 +1,6 @@
 # DevClimb Nexus
 
-> **Version:** `1.0.0-stable` · English | [Tiếng Việt](README-vn.md)
+> **Version:** `1.0.0-stable` · **Live:** [nexus.devclimb.online](https://nexus.devclimb.online) · English | [Tiếng Việt](README-vn.md)
 
 ## Overview
 
